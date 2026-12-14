@@ -12,7 +12,7 @@ const en = locale === 'en';
 const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 
-const endpoint = 'https://www.tsalon.tech/api/reset/mcp';
+const endpoint = 'https://www.tsalon.tech/api/reset/mcp/';
 const config = JSON.stringify({ mcpServers: { 'tsalon-whenreset': { type: 'http', url: endpoint } } }, null, 2);
 const cursorConfig = JSON.stringify({ mcpServers: { 'tsalon-whenreset': { url: endpoint } } }, null, 2);
 const codexConfig = `[mcp_servers.tsalon-whenreset]\nurl = "${endpoint}"`;
@@ -193,6 +193,29 @@ const jsonLd = [
                   <a class="lab-link" href={url('/templates/')}>{t('项目配置模板', 'Templates')}</a>
                   <a class="lab-link" href={url('/tools/')}>{t('全部工具', 'All tools')}</a>
                 </nav>
+              </section>
+              <section>
+                <h2>{t('目录收录与在线检测', 'Directory & verification')}</h2>
+                <p style="margin:0 0 10px;font-size:13px;line-height:1.55;color:var(--ink-2);">
+                  {t(
+                    'WhenReset 远程 MCP 已收录于 Glama 连接器目录，可在线查看端点状态与工具定义。',
+                    'WhenReset is listed on the Glama MCP Connectors directory with live endpoint health and schema inspection.',
+                  )}
+                </p>
+                <a
+                  href="https://glama.ai/mcp/connectors/tech.tsalon/when-reset-t-salon"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style="display:inline-block;"
+                >
+                  <img
+                    src="https://glama.ai/mcp/connectors/tech.tsalon/when-reset-t-salon/badges/score.svg"
+                    alt="WhenReset (T Salon) MCP connector on Glama"
+                    width="110"
+                    height="20"
+                    loading="lazy"
+                  />
+                </a>
               </section>
             </div>
           </aside>
