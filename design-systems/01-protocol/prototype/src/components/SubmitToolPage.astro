@@ -93,7 +93,7 @@ const jsonLd = [
                 </li>
                 <li>
                   <Fragment set:html={checkSvg} />
-                  <span>{t('清晰说明当前状态：开源免费、免费层、公测或候补', 'Clear current availability: open source, free tier, beta, or waitlist')}</span>
+                  <span>{t('清晰说明当前状态：开源免费、免费层、公测或候补', 'Clear access model: open source, free tier, beta, or waitlist')}</span>
                 </li>
               </ul>
             </div>
@@ -133,7 +133,7 @@ const jsonLd = [
               <span>
                 {t(
                   '填写下方信息一键提交进入审核队列，审核通过后将自动上架并邮件通知你；如遇网络异常也可一键复制邮件发送至 a342332978@gmail.com。',
-                  'Submit directly into our review queue below. Once approved, your tool is listed automatically and we follow up by email.',
+                  'Submit directly to our review queue below. Once approved, it goes live automatically and we’ll email you.',
                 )}
               </span>
             </div>
@@ -218,7 +218,7 @@ const jsonLd = [
                   maxlength="1000"
                   placeholder={t(
                     '它有哪些差异化亮点？可附上定价、开源协议、GitHub 链接或使用场景。',
-                    'What makes it distinctive? Add pricing, open-source license, demo link, or current status.',
+                    'What sets it apart? Share pricing, license, a live demo link, or current status.',
                   )}
                 ></textarea>
               </div>
@@ -226,7 +226,7 @@ const jsonLd = [
               <div class="submit-feedback" role="status" aria-live="polite" hidden></div>
 
               <div class="submit-badge-box" data-submit-badge hidden>
-                <h3>{t('已入队！可选挂上你的专属收录徽章', 'Queued! Optional: embed your T Salon badge')}</h3>
+                <h3>{t('已入队！可选挂上你的专属收录徽章', 'You’re in the queue! Optional: add your T Salon badge')}</h3>
                 <div class="submit-badge-code">
                   <pre><code>{defaultBadgeCode}</code></pre>
                   <div>

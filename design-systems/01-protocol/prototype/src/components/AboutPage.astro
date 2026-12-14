@@ -15,10 +15,10 @@ const en = locale === 'en';
 const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 
-const title = mode === 'contact' ? t('联系 T Salon', 'Contact T Salon') : t('十年，和同行在场', 'A decade among peers');
+const title = mode === 'contact' ? t('联系 T Salon', 'Contact T Salon') : t('十年，和同行在场', 'Ten years in the room');
 const description = t(
   '2016 年，T Salon 始于苹果开发者社区。十年来，我们在五座城市相遇，从 Swift 一路聊到 AI Agent。',
-  'From a circle of Apple developers in 2016 to AI engineering today, our community has met in five cities over ten years.',
+  'Started by Apple developers in 2016, we’ve spent ten years gathering engineers across five cities—from Swift to AI agents.',
 );
 
 const years = [
@@ -44,10 +44,10 @@ const years = [
   ],
   [
     '2022',
-    t('把追问留在镜头里', 'Keeping the follow-up on record'),
+    t('把追问留在镜头里', 'Putting the follow-ups on camera'),
     t(
       'T Salon 和老司机周报共同推出 T Chat。半场讲实践，半场一对一问答，17 期对谈从编译器聊到团队协作。',
-      'With Laosiji Weekly we launched T Chat. In 17 sessions, a talk followed by a one-on-one conversation took us from compilers to team practices.',
+      'With Laosiji Weekly, we launched T Chat: 17 recorded sessions pairing a deep-dive talk with a candid one-on-one interview, from compilers to team culture.',
     ),
     'gallery/gallery-1.jpeg',
     t('深圳，大前端技术现场', 'Frontend salon in Shenzhen'),
@@ -57,10 +57,10 @@ const years = [
     t('从 Demo 到生产', 'From demo to production'),
     t(
       '十年后，在上海的 AI 工程现场，问题换成了模型路由、记忆迁移和上线后的成本。会场散了，同行之间的讨论还在继续。',
-      'A decade later in Shanghai, engineers compare model routing, memory migrations and operating costs. The discussion continues over dinner.',
+      'A decade later in Shanghai, the room is debating model routing, memory migrations, and production inference costs—and the conversation still carries on over dinner.',
     ),
     'community-dinner.jpeg',
-    t('社区成员围桌夜聊', 'An evening with the community'),
+    t('社区成员围桌夜聊', 'Dinner after the salon'),
   ],
 ] as const;
 
@@ -134,7 +134,7 @@ const jsonLd = {
           <p>
             {t(
               '微信扫码联系 Black。请发来你的姓名、城市、工程问题与分享提纲。',
-              'Scan to contact Black on WeChat. Include your name, city, engineering question and talk outline.',
+              'Scan to reach Black on WeChat with your name, city, problem statement, and a rough talk outline.',
             )}
           </p>
           <button

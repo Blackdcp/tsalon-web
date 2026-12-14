@@ -10,8 +10,8 @@ export const archiveEn: Record<string, { title: string; summary: string; city: s
     city: 'Shenzhen',
   },
   'hdx-6704677921900': {
-    title: 'ChatGPT Practice Day — T Salon',
-    summary: 'A Shenzhen developer gathering on the opportunities and practical challenges of building products with large language models.',
+    title: 'ChatGPT Builders Day — T Salon',
+    summary: 'A Shenzhen developer gathering on the opportunities and practical challenges of shipping products with large language models.',
     city: 'Shenzhen',
   },
   'hdx-1703870201300': {
@@ -25,8 +25,8 @@ export const archiveEn: Record<string, { title: string; summary: string; city: s
     city: 'Shenzhen',
   },
   'hdx-8699104705200': {
-    title: 'GPT Prompt Engineering Practice Day',
-    summary: 'A Shanghai gathering focused on real-world work with large language model applications, open-source projects and prompt engineering.',
+    title: 'GPT & Prompt Engineering Day',
+    summary: 'A Shanghai gathering focused on shipping real-world LLM applications, open-source projects, and prompt engineering.',
     city: 'Shanghai',
   },
 };
@@ -39,13 +39,13 @@ export const talkTitleEn: Record<string, string> = {
   'tchat-13': 'Client Architecture at 1688',
   'tchat-12': 'Analytics Instrumentation and A/B Testing at Zhihu',
   'tchat-11': 'Reading Webpack Source Code with Fan Wenjie',
-  'tchat-10': 'Building a Reader at Baidu',
-  'tchat-9': 'Internationalization in a Large Technology Company',
+  'tchat-10': 'Building Baidu’s Reading Engine',
+  'tchat-9': 'Internationalization at Scale',
   'tchat-8': 'Audio and Video Engineering at UC',
   'tchat-7': 'Mobile Engineering at LinkedIn',
   'tchat-6': 'Exploring LLVM with Dai Ming',
   'tchat-5': 'Application Performance Monitoring at ByteDance',
-  'tchat-4': 'A Conversation About Redundancy',
+  'tchat-4': 'Navigating Layoffs & Career Transitions',
   'tchat-3': 'Architecture at bilibili',
   'tchat-2': 'Flutter Engineering at Xianyu',
   'tchat-1': 'Engineering at Google',
@@ -76,7 +76,7 @@ export const cityEn: Record<string, string> = {
 };
 
 export const partnerEn: Record<string, string> = {
-  lalamove: 'Lalamove Technology',
+  lalamove: 'Lalamove Tech',
   cmp: 'China Machine Press',
   kuaishou: 'Kuaishou School',
   juejin: 'Juejin',
@@ -93,5 +93,5 @@ export const partnerEn: Record<string, string> = {
   iosclub: 'iOS Club',
   gitwork: 'GitWork',
   ostech: 'OSTech',
-  'fe-zaodu': 'Frontend Morning Reading',
+  'fe-zaodu': 'Frontend Zaodu',
 };

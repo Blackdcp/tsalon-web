@@ -54,7 +54,7 @@ const highlights = ['cui-minghui', 'zhang-zeya', 'ren-kai', 'shao-xiaochun', 'ch
 );
 
 const events = [
-  ['/events/hdx-7870619038900/', '2026', t('上海 · AI 从 Demo 到生产', 'Shanghai · AI, from demo to production')],
+  ['/events/hdx-7870619038900/', '2026', t('上海 · AI 从 Demo 到生产', 'Shanghai · AI from Demo to Production')],
   ['/events/archive/hdx-3711187585200/', '2023', t('深圳 · 货拉拉移动技术开放日', 'Shenzhen · Lalamove Mobile Open Day')],
   ['/events/archive/hdx-1703870201300/', '2023', t('北京 · WWDC 之夜', 'Beijing · WWDC Night')],
 ] as const;
@@ -86,7 +86,7 @@ const stats = [
     accent: '+',
     unit: '',
     label: t('覆盖一线开发者', 'Developers reached'),
-    detail: t('十年线下现场与线上双语读者', 'A decade of live events and bilingual readership'),
+    detail: t('十年线下现场与线上双语读者', 'Ten years of meetups and bilingual readers'),
   },
   {
     value: '10',
@@ -182,11 +182,11 @@ const albumSlides = [
   <main class="v2-main">
     <section id="hero">
       <div class="intro">
-        <h1 set:html={t('把真实的工程经验<br>留在同行之间', 'Real engineering<br>shared among peers')} />
+        <h1 set:html={t('把真实的工程经验<br>留在同行之间', 'Real engineering<br>shared peer to peer')} />
         <p
           set:html={t(
             '2016 年始于苹果开发者社区。<br>百余场线下沙龙、17 期对谈与双语文章，<br class="narrow-break">记录一线工程师的实践。',
-            'T Salon began in the Apple developer community in 2016. Since then, engineers have shared their work through 100+ salons, 17 interviews and bilingual essays.',
+            'Started by Apple developers in 2016. Over 100 salons, 17 deep-dive interviews, and bilingual essays from working engineers.',
           )}
         />
         <div class="actions">
@@ -265,7 +265,7 @@ const albumSlides = [
               <p>
                 {t(
                   '把一次故障的来龙去脉写清楚，让下一个遇到它的人，少走一段弯路。',
-                  'Trace a failure back to its cause, so the next engineer knows where to start.',
+                  'Trace a production failure to its root cause so the next engineer knows where to look.',
                 )}
               </p>
               <div class="field-links">
@@ -290,7 +290,7 @@ const albumSlides = [
               <p>
                 {t(
                   '三十分钟讲一次真实实践，再用三十分钟追问。讲到一个技术选择，就回到当时的代码和约束。',
-                  'A half hour to tell the story, a half hour for questions. We go back to the code and constraints behind each decision.',
+                  'Thirty minutes for the talk, thirty minutes for Q&A. We dig into the code and trade-offs behind every decision.',
                 )}
               </p>
               <div class="guest-row">
@@ -312,7 +312,7 @@ const albumSlides = [
               <p>
                 {t(
                   '五座城，百余场。把没解开的难题带到周末的会场，把没聊完的话题带去晚餐。',
-                  'Five cities, a hundred gatherings. Bring an open question on a Saturday and stay for the discussion over dinner.',
+                  'Five cities, 100+ meetups. Bring an unsolved problem on a Saturday—and stay for dinner after.',
                 )}
               </p>
               {events.map(([href, year, label]) => (
@@ -338,7 +338,7 @@ const albumSlides = [
                   ))}
                 </div>
                 <div data-panel="paper">
-                  <b>{t('一次错订，三份日志', 'Three logs for one wrong booking')}</b>
+                  <b>{t('一次错订，三份日志', 'One wrong booking, three logs')}</b>
                   <ol>
                     {logSteps.map((step, i) => (
                       <li>
@@ -468,7 +468,7 @@ const albumSlides = [
         <p>
           {t(
             '社区与同行开发者顺手做的实用小工具，也欢迎把你的作品放上来。',
-            'Small, practical tools made by fellow developers. Share yours here, too.',
+            'Practical tools built by engineers in the community. Built something useful? Add yours.',
           )}
         </p>
         <div class="shelf-grid">
@@ -502,7 +502,7 @@ const albumSlides = [
     <div class="fade-out"></div>
 
     <section class="decade wrap" id="decade">
-      <h2>{t('十年，真实在场', 'Ten years together')}</h2>
+      <h2>{t('十年，真实在场', 'Ten years in the room')}</h2>
       <ul class="stats">
         {stats.map((item) => (
           <li class="stat">
@@ -559,14 +559,14 @@ const albumSlides = [
     </section>
 
     <section class="invitation wrap">
-      <h2>{t('下一次，把你的工程故事讲给同行听', 'Share your engineering story at the next salon')}</h2>
+      <h2>{t('下一次，把你的工程故事讲给同行听', 'Share your story at the next salon')}</h2>
       <a class="invitation-organizers" href={`${url('/about/')}#organizers`}>
         <span class="organizer-faces" aria-hidden="true">
           {ORGANIZERS.map((person) => (
             <img class="organizer-avatar" src={person.avatar} width="30" height="30" alt="" />
           ))}
         </span>
-        <span>{t('由 MM、EyreFree 与 Black 持续维护', 'Organized by MM, EyreFree and Black')}</span>
+        <span>{t('由 MM、EyreFree 与 Black 持续维护', 'Run by MM, EyreFree, and Black')}</span>
         <Fragment set:html={chevronSvg} />
       </a>
       <div class="actions">

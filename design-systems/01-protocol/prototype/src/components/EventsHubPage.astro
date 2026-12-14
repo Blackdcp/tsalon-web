@@ -197,7 +197,7 @@ const desc =
     ? t('按上传时间回看社区录播，每段均可直达原片。', 'Browse community recordings by upload date. Each chapter links to the original video.')
     : t(
         '从周末的线下沙龙到一对一的 T Chat，回看工程师们的演示、追问与讨论。',
-        'Revisit demos, questions and conversations from weekend meetups and one-on-one T Chat interviews.',
+        'Revisit live demos, Q&As, and candid conversations from weekend meetups and one-on-one T Chat interviews.',
       ));
 
 const jsonLd = {
@@ -310,7 +310,7 @@ const jsonLd = {
       {!recordingOnly && (
         <>
           <div class="archive-empty" hidden>
-            <p>{t('该筛选下还没有记录。', 'No entries match these filters.')}</p>
+            <p>{t('该筛选下还没有记录。', 'Nothing matches those filters.')}</p>
             <button class="pill outline" type="button" data-clear>{t('清除筛选', 'Clear filters')}</button>
           </div>
           <div class="archive-end">

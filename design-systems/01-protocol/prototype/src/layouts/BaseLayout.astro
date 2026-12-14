@@ -36,7 +36,7 @@ const {
   ogType = 'website',
   keywords = locale === 'zh'
     ? 'T Salon, 开发者社区, 技术沙龙, Apple 开发者, iOS 研发, AI Agent, 具身智能, TokenRank, WhenReset, 软件工程'
-    : 'T Salon, developer community, tech salon, Apple developers, iOS engineering, AI agents, embodied intelligence, TokenRank, WhenReset, software engineering',
+    : 'T Salon, developer community, tech salon, Apple developers, iOS engineering, AI agents, embodied AI, TokenRank, WhenReset, software engineering',
 } = Astro.props;
 
 const resolvedImage =
@@ -58,7 +58,7 @@ const metaDescription =
   cleanDesc.length < 115
     ? locale === 'zh'
       ? `${cleanDesc.replace(/[。.\s]+$/, '')}。在 T Salon（tsalon.tech）探索一线开发者工程实践、AI 编程配额重置雷达（WhenReset）、Token 成本与缓存计算器、常见报错速查库及 TokenRank 开源消耗排行榜。`
-      : `${cleanDesc.replace(/[.\s]+$/, '')}. Explore T Salon (tsalon.tech) for first-hand developer engineering guides, Codex & Claude quota reset radar, AI token cost calculator, error troubleshooting wiki, and TokenRank benchmarks.`
+      : `${cleanDesc.replace(/[.\s]+$/, '')}. Explore T Salon (tsalon.tech) for hands-on engineering guides, Codex & Claude quota reset radar, AI token cost calculator, error troubleshooting wiki, and TokenRank benchmarks.`
     : cleanDesc;
 
 const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];

@@ -151,7 +151,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
           </span>
           <button type="button" class="wr-copy" data-copy={agentPayload}>
             <Fragment set:html={copyIcon} />
-            {t('复制给 Agent 阅读', 'Copy for an agent')}
+            {t('复制给 Agent 阅读', 'Copy for AI agent')}
           </button>
         </div>
 
@@ -166,7 +166,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
               <a class="wr-credit-event" href={primaryEventHref}>
                 <span>
                   <small>{t('关联现场活动', 'Related event')}</small>
-                  <b>{t('查看对应沙龙 / 对谈完整现场记录', 'View the corresponding salon or T Chat session')}</b>
+                  <b>{t('查看对应沙龙 / 对谈完整现场记录', 'View the salon or T Chat session')}</b>
                 </span>
                 <Fragment set:html={chevronSvg} />
               </a>
