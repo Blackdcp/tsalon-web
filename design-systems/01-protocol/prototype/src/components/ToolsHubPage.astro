@@ -18,7 +18,7 @@ const localText = (value?: string) => en && /\p{Script=Han}/u.test(value ?? '') 
 const heading = t('工具', 'Tools');
 const intro = t(
   '社区与同行开发者做的实用小工具，开源、免费、随手可用。',
-  'Free, open-source tools built by T Salon and fellow engineers—ready to use out of the box.',
+  'Free, open-source tools shared by the community and fellow engineers—ready to use out of the box.',
 );
 const searchLabel = t('搜索工具或关键词', 'Search tools');
 
@@ -69,7 +69,7 @@ const jsonLd = {
 
     <section class="tools-theatre theatre" data-dark>
       <div class="wrap">
-        <h2>{t('T Salon 自研工具', 'Built at T Salon')}</h2>
+        <h2>{t('常用工具', 'Featured tools')}</h2>
         <div class="showcase">
           {BUILTIN_TOOLS.filter(tool => ['/whenreset/', '/tokenrank/', '/calculator/', '/errors/'].includes(tool.path)).map(tool => (
             <a class="instrument" href={url(tool.path)}>
@@ -132,21 +132,23 @@ const jsonLd = {
         })}
 
       </div>
-      <div class="catalog-grid makers">
-        <h2>{t('同行作品', 'Community makers')}</h2>
-        {communityTools.map((tool) => (
-          <article class="tool-card" data-category="3" data-label={t('社区推荐工具', 'Community tools')}>
-            <a class="tool-main" href={url(`/tools/${tool.slug}/`)}>
-              <h2>
-                <Fragment set:html={toolIconSvg('code')} />
-                {(localText(tool.name) || tool.slug).replace(/[.。]+$/, '')}
-              </h2>
-              <p>{en ? localText(tool.taglineEn) || localText(tool.tagline) || 'View this community tool' : tool.tagline}</p>
-            </a>
-            <small>{localText(tool.maker) || t('社区开发者提交', 'Community maker')}</small>
-          </article>
-        ))}
-      </div>
+      {communityTools.length > 0 && (
+        <div class="catalog-grid makers">
+          <h2>{t('同行作品', 'Community makers')}</h2>
+          {communityTools.map((tool) => (
+            <article class="tool-card" data-category="3" data-label={t('社区推荐工具', 'Community tools')}>
+              <a class="tool-main" href={url(`/tools/${tool.slug}/`)}>
+                <h2>
+                  <Fragment set:html={toolIconSvg('code')} />
+                  {(localText(tool.name) || tool.slug).replace(/[.。]+$/, '')}
+                </h2>
+                <p>{en ? localText(tool.taglineEn) || localText(tool.tagline) || 'View this community tool' : tool.tagline}</p>
+              </a>
+              <small>{localText(tool.maker) || t('社区开发者提交', 'Community maker')}</small>
+            </article>
+          ))}
+        </div>
+      )}
 
       <div class="tools-empty wr-empty" hidden>
         <p role="status">{t('没有找到符合条件的工具。', 'No tools match those filters.')}</p>
