@@ -29,6 +29,7 @@ const userData = await getUserRankData(id as string);
 if (!userData) {
   return Astro.redirect('/tokenrank');
 }
+const canonicalUserId = String(userData.userId);
 const profileMetrics: Record<string, number> = userData.metrics || rankMetricsFromTokens(userData.tokens);
 
 // --- Derived, per-user facts to replace the old hardcoded "远程协作节点" ---
@@ -60,13 +61,22 @@ if (userData.tokens) {
 }
 const topToolLabel = topTool ? (TOOL_LABELS[topTool] || topTool) : '';
 
-// 3. Lifetime rank on the global leaderboard (0-based → +1).
-const lifetimeRows = await getLeaderboard(Number.MAX_SAFE_INTEGER, 'all', metricFilter);
-const rankIndex = lifetimeRows.findIndex(row => row.userId === id);
+// 3. Lifetime rank on the global leaderboard (deduplicated by GitHub id to match main board).
+const rawLifetimeRows = await getLeaderboard(Number.MAX_SAFE_INTEGER, 'all', metricFilter);
+const seenLifetimeGh = new Set<string>();
+const lifetimeRows = rawLifetimeRows.filter((row: any) => {
+  const m = /avatars\.githubusercontent\.com\/u\/(\d+)/.exec(row?.image || '');
+  const gh = m ? m[1] : null;
+  if (!gh) return true;
+  if (seenLifetimeGh.has(gh)) return false;
+  seenLifetimeGh.add(gh);
+  return true;
+});
+const rankIndex = lifetimeRows.findIndex(row => String(row.userId) === canonicalUserId);
 const lifetimeRank = rankIndex >= 0 ? rankIndex + 1 : null;
 
-// Fetch analytics
-const rawEvents = await getUserAnalytics(id as string, days);
+// Fetch analytics using canonical userId (supports username lookup URLs too)
+const rawEvents = await getUserAnalytics(canonicalUserId, days);
 
 // Dates setup
 const todayDateStr = beijingDateString();
@@ -141,14 +151,7 @@ if (timeFilter === 'all' && userData?.tokens) {
 const presentation = personalRankPresentation(timeFilter, events, userData.tokens);
 const toolsUsed = presentation.toolsUsed;
 
-// Daily averages
-const effectiveDays = timeFilter === 'today' || timeFilter === 'yesterday' ? 1 : days;
-const avgTokens = effectiveDays > 0 ? windowMetricTotal / effectiveDays : 0;
-const windowLabel = timeFilter === 'all' ? '可用事件窗口（最多 365 天）' : `所选 ${effectiveDays} 天窗口`;
-
-// Group by Date for tables and streaks, tracking per-tool tokens dynamically
-// (no hardcoded Codex/Antigravity columns) and a DETERMINISTIC session count
-// derived from that day's volume (was Math.random() before).
+// Group by Date for tables and streaks, tracking per-tool tokens dynamically.
 const dailyMap: Record<string, any> = {};
 events.forEach(e => {
   const d = beijingDateString(new Date(e.timestamp));
@@ -160,6 +163,18 @@ events.forEach(e => {
   dailyMap[d].cache += Number(e.cacheReadTokens) || 0;
   dailyMap[d].tools[e.tool] = (dailyMap[d].tools[e.tool] || 0) + eventMetric(e);
 });
+
+// Daily averages: fixed windows divide by window length; all-time divides by
+// actual active days (never blindly dividing a 20-day user by 365).
+const activeDaysCount = Object.keys(dailyMap).length;
+const effectiveDays = timeFilter === 'today' || timeFilter === 'yesterday' ? 1 : days;
+const avgTokens = timeFilter === 'all'
+  ? (activeDaysCount > 0 ? periodTokens / activeDaysCount : periodTokens)
+  : (effectiveDays > 0 ? windowMetricTotal / effectiveDays : 0);
+const avgLabel = timeFilter === 'all'
+  ? (activeDaysCount > 0 ? `活跃日均（共 ${activeDaysCount} 天）` : '历史总量')
+  : `所选 ${effectiveDays} 天窗口`;
+const windowLabel = timeFilter === 'all' ? '可用事件窗口（最多 365 天）' : `所选 ${effectiveDays} 天窗口`;
 // Real period composition (in/out/cache) straight from events; fall back to the
 // persistent user breakdown when the timeseries window has expired (e.g. 'all').
 const periodInTokens = presentation.inTokens;
@@ -239,8 +254,10 @@ const modelBreakdown: Record<string, number> = breakdown.models;
 
 const toolKeys = Object.keys(toolBreakdown).sort((a,b) => toolBreakdown[b] - toolBreakdown[a]);
 const toolValues = toolKeys.map(k => toolBreakdown[k]);
-const modelKeys = Object.keys(modelBreakdown).sort((a,b) => modelBreakdown[b] - modelBreakdown[a]);
+const toolTotalSum = toolValues.reduce((sum, v) => sum + v, 0);
+const modelKeys = Object.keys(modelBreakdown).sort((a,b) => modelBreakdown[b] - modelBreakdown[a]).slice(0, 8);
 const modelValues = modelKeys.map(k => modelBreakdown[k]);
+const modelTotalSum = Object.values(modelBreakdown).reduce((sum, v) => sum + v, 0);
 
 // Distinct tools present in the period, for the dynamic by-day table columns
 // (top 8 by volume — replaces the old hardcoded Codex / Antigravity columns).
@@ -249,7 +266,8 @@ const tableTools = [...new Set(events.map(e => e.tool))]
   .slice(0, 8);
 
 const chartData = {
-  lastXDays: lastXDays.map(d => days > 90 ? d.substring(0, 7) : d.substring(5)),
+  // Chart always displays individual daily bars (capped at 30 days), so always label MM-DD.
+  lastXDays: lastXDays.map(d => d.substring(5)),
   dailyUsage, dailyCost, metric: metricFilter
 };
 const profilePageUrl = new URL(`/tokenrank/user/${id}/`, Astro.site).toString();
@@ -318,7 +336,7 @@ const profileJsonLd = [
           <span class="label">{timeFilter === 'today' ? '当日' : timeFilter === 'yesterday' ? '昨日' : timeFilter === 'all' ? '历史' : `近${days}天`} {metricLabel} ❔</span>
         </div>
         <div class="value">{periodTokensObj.val}<span class="unit">{periodTokensObj.unit}</span></div>
-        <div class="subtext">日均 {formatAmountStr(avgTokens)} · {windowLabel}</div>
+        <div class="subtext">日均 {formatAmountStr(avgTokens)} · {avgLabel}</div>
       </div>
       <div class="stat-card">
         <div class="stat-top">
@@ -419,11 +437,11 @@ const profileJsonLd = [
             <div class="progress-item">
               <span class="p-label">{k === 'codex' ? 'Codex' : k === 'antigravity' ? 'Antigravity' : k}</span>
               <div class="p-bar-wrapper">
-                <div class="p-bar" style={`width: ${periodTokens > 0 ? (toolValues[i]/periodTokens*100) : 0}%; background-color: ${i===0 ? '#2563EB' : '#93C5FD'};`}></div>
+                <div class="p-bar" style={`width: ${toolTotalSum > 0 ? Math.min(100, toolValues[i]/toolTotalSum*100) : 0}%; background-color: ${i===0 ? '#2563EB' : '#93C5FD'};`}></div>
               </div>
               <div class="p-values">
                 <span class="p-val-amount">{formatAmountStr(toolValues[i], metricFilter)}</span>
-                <span class="p-val-pct">{(periodTokens > 0 ? (toolValues[i]/periodTokens*100) : 0).toFixed(1)}%</span>
+                <span class="p-val-pct">{(toolTotalSum > 0 ? (toolValues[i]/toolTotalSum*100) : 0).toFixed(1)}%</span>
               </div>
             </div>
           ))}
@@ -439,11 +457,11 @@ const profileJsonLd = [
             <div class="progress-item">
               <span class="p-label">{k}</span>
               <div class="p-bar-wrapper">
-                <div class="p-bar" style={`width: ${periodTokens > 0 ? (modelValues[i]/periodTokens*100) : 0}%; background-color: ${i===0 ? '#2563EB' : '#93C5FD'};`}></div>
+                <div class="p-bar" style={`width: ${modelTotalSum > 0 ? Math.min(100, modelValues[i]/modelTotalSum*100) : 0}%; background-color: ${i===0 ? '#2563EB' : '#93C5FD'};`}></div>
               </div>
               <div class="p-values">
                 <span class="p-val-amount">{formatAmountStr(modelValues[i], metricFilter)}</span>
-                <span class="p-val-pct">{(periodTokens > 0 ? (modelValues[i]/periodTokens*100) : 0).toFixed(1)}%</span>
+                <span class="p-val-pct">{(modelTotalSum > 0 ? (modelValues[i]/modelTotalSum*100) : 0).toFixed(1)}%</span>
               </div>
             </div>
           ))}
@@ -510,7 +528,7 @@ const profileJsonLd = [
       </div>
     </div>
 
-    <TokenRankBadgeEmbed userId={id as string} userName={userData.name} locale="zh" />
+    <TokenRankBadgeEmbed userId={canonicalUserId} userName={userData.name} locale="zh" />
 
   </div>
 </BaseLayout>

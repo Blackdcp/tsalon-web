@@ -694,19 +694,33 @@ export async function updateTokenUsageWithRedis(
       aggregatedTokens[tool] = {
         total: 0, raw_total: 0, norm: 0, in: 0, out: 0,
         cache_read: 0, cache_write: 0, cost: 0, turns: 0,
+        model: value.model || 'unknown',
+        models: {} as Record<string, { total: number; norm: number; cost: number }>,
       };
     }
     const target = aggregatedTokens[tool];
     const total = Number(value.total) || 0;
+    const norm = Number.isFinite(Number(value.norm)) ? Number(value.norm) : total;
+    const cost = Number(value.cost) || 0;
     target.total += total;
     target.raw_total += Number(value.raw_total ?? value.total) || 0;
-    target.norm += Number.isFinite(Number(value.norm)) ? Number(value.norm) : total;
+    target.norm += norm;
     target.in += Number(value.in) || 0;
     target.out += Number(value.out) || 0;
     target.cache_read += Number(value.cache_read) || 0;
     target.cache_write += Number(value.cache_write) || 0;
-    target.cost += Number(value.cost) || 0;
+    target.cost += cost;
     target.turns += Number(value.turns) || 0;
+    if (value.model && value.model !== 'unknown') {
+      if (!target.model || target.model === 'unknown') target.model = value.model;
+    }
+    const modelKey = value.model || 'unknown';
+    if (total > 0) {
+      if (!target.models[modelKey]) target.models[modelKey] = { total: 0, norm: 0, cost: 0 };
+      target.models[modelKey].total += total;
+      target.models[modelKey].norm += norm;
+      target.models[modelKey].cost += cost;
+    }
   };
   
   if (deviceKeys.length > 0) {
@@ -745,6 +759,9 @@ export async function updateTokenUsageWithRedis(
       pricing_snapshot_date: PRICING_SNAPSHOT_DATE,
       turns: canonicalTurnCount,
     });
+    if (codexSummary.models && Object.keys(codexSummary.models).length > 0) {
+      aggregatedTokens.codex.models = codexSummary.models;
+    }
   }
   
   // 3. Calculate final total

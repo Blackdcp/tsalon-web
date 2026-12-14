@@ -12,7 +12,7 @@ import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
 import { spawn } from 'child_process';
-import { sendUploadPayload, normalizeCodexUsage, readOfficialCodexAudit, scanCodexLedger } from './codex-ledger.mjs';
+import { sendUploadPayload, normalizeCodexUsage, normalizeCachedModelId, readOfficialCodexAudit, scanCodexLedger } from './codex-ledger.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -432,7 +432,7 @@ async function getCodexTokens(home) {
           if (ts) {
             let t = ts;
             if (t > 1e11) t /= 1000;
-            dtStr = new Date(t * 1000).toISOString().slice(0, 10);
+            dtStr = beijingDateStr(new Date(t * 1000).toISOString());
           }
           const u = d.usage || {};
           const inp = parseInt(u.inputTokens) || 0;
@@ -441,7 +441,7 @@ async function getCodexTokens(home) {
           const cw = parseInt(u.cacheCreationInputTokens) || 0;
           const rawTotal = parseInt(u.totalTokens) || (inp + out);
           if (rawTotal > 0) {
-            const s = { total: Math.max(0, rawTotal - cr), raw_total: rawTotal, in: inp, out, cache_read: cr, cache_write: cw };
+            const s = { total: rawTotal, raw_total: rawTotal, in: Math.max(0, rawTotal - out), out, cache_read: cr, cache_write: cw };
             for (const k of Object.keys(s)) tokens.codex_proxy[k] += s[k];
             addHistory(dtStr, 'codex_proxy', s);
           }
@@ -507,7 +507,7 @@ async function getCodexTokens(home) {
             cache_write: usage.cache_write,
           });
         } else if (source !== 'openai_account') {
-          const s = { total: Math.max(0, resolvedRawTotal - cache), raw_total: resolvedRawTotal, in: inp, out, cache_read: cache, cache_write: 0 };
+          const s = { total: resolvedRawTotal, raw_total: resolvedRawTotal, in: Math.max(0, resolvedRawTotal - out), out, cache_read: cache, cache_write: 0 };
           for (const k of Object.keys(s)) tokens.codex_proxy[k] += s[k];
           addHistory(dt, 'codex_proxy', s);
         }
@@ -519,16 +519,13 @@ async function getCodexTokens(home) {
 }
 
 // ---------------------------------------------------------------------------
-// Claude Code — per-day history from session jsonl
-// Modern Claude Code stores cumulative usage per session in
-//   ~/.claude/projects/<encoded-path>/<session>.jsonl
-// Each assistant/result entry carries a cumulative `usage` for that session.
-// We take the FINAL cumulative usage of each session (overwriting as we scan,
-// so we never double-count mid-session increments) and bucket it by the
-// session's Beijing date. This yields both a true lifetime total AND a proper
-// per-day history (like codex), instead of the old single-lump snapshot.
-// We still read the per-project lastTotal*Tokens snapshot as a fallback for
-// machines where the projects dir is absent or empty.
+// Claude Code — per-turn & per-day history from session jsonl
+// Claude Code writes per-request usage on each assistant message under
+// `d.message.usage` (and some legacy/result entries under top-level `d.usage`).
+// Streaming chunks for the same assistant response share `d.message.id` (or
+// `d.requestId`), so we dedupe by message/request ID within each session file
+// (keeping the highest-token final snapshot for that single turn), then SUM
+// across all distinct turns and bucket each turn onto its own Beijing date.
 // ---------------------------------------------------------------------------
 function getClaudeTokens(home) {
   // --- snapshot fallback (per-project lastTotal*Tokens / legacy usage) ---
@@ -538,7 +535,7 @@ function getClaudeTokens(home) {
     path.join(process.env.APPDATA || '', 'Claude', 'usage.json'),
     path.join(process.env.LOCALAPPDATA || '', 'Claude', 'usage.json'),
   ];
-  let snapIn = 0, snapOut = 0, snapCr = 0, snapCw = 0;
+  let snapNetIn = 0, snapOut = 0, snapCr = 0, snapCw = 0;
   for (const cp of claudePaths) {
     if (!cp || !fileExists(cp)) continue;
     try {
@@ -547,7 +544,7 @@ function getClaudeTokens(home) {
       if (projects && typeof projects === 'object') {
         for (const pv of Object.values(projects)) {
           if (!pv || typeof pv !== 'object') continue;
-          snapIn += Number(pv.lastTotalInputTokens) || 0;
+          snapNetIn += Number(pv.lastTotalInputTokens) || 0;
           snapOut += Number(pv.lastTotalOutputTokens) || 0;
           snapCr += Number(pv.lastTotalCacheReadInputTokens) || 0;
           snapCw += Number(pv.lastTotalCacheCreationInputTokens) || 0;
@@ -555,75 +552,139 @@ function getClaudeTokens(home) {
       }
       const u = data.usage;
       if (u && typeof u === 'object') {
-        snapIn += Number(u.input_tokens) || 0;
+        snapNetIn += Number(u.input_tokens) || 0;
         snapOut += Number(u.output_tokens) || 0;
         snapCr += Number(u.cache_read_input_tokens) || 0;
         snapCw += Number(u.cache_creation_input_tokens) || 0;
       }
     } catch {}
   }
-  const snapTotal = snapIn + snapOut + snapCr + snapCw;
+  const snapInclusiveIn = snapNetIn + snapCr + snapCw;
+  const snapTotal = snapInclusiveIn + snapOut;
 
   // --- true lifetime + per-day history from session jsonl ---
-  const dayMap = {}; // dateStr -> {total,in,out,cache_read,cache_write}
+  const dayMap = {}; // dateStr -> {total,raw_total,in,out,cache_read,cache_write,modelCounts}
+  const globalModelTotals = {}; // model -> total
   let jsonlTotal = 0;
   const projectsDir = path.join(home, '.claude', 'projects');
   if (dirExists(projectsDir)) {
     const files = [];
     walk(projectsDir, (f) => { if (f.endsWith('.jsonl')) files.push(f); });
     for (const sf of files) {
-      let lastUsage = null;
-      let sessDate = null;
+      const turnsByKey = new Map();
+      let lastKnownDate = null;
+      let fileMtimeDate = null;
+      try {
+        fileMtimeDate = beijingDateStr(fs.statSync(sf).mtime.toISOString());
+      } catch {}
       try {
         const content = fs.readFileSync(sf, 'utf8');
-        for (const line of content.split('\n')) {
+        const lines = content.split('\n');
+        for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+          const line = lines[lineIdx];
           if (!line.trim()) continue;
           let d;
           try { d = JSON.parse(line); } catch { continue; }
           if (!d || typeof d !== 'object') continue;
-          if (!sessDate) {
-            const bd = beijingDateStr(d.timestamp);
-            if (bd) sessDate = bd;
-          }
-          const u = d.usage;
-          if (u && typeof u === 'object') {
-            const inT = Number(u.input_tokens) || 0;
-            const outT = Number(u.output_tokens) || 0;
-            const cwT = Number(u.cache_creation_input_tokens) || 0;
-            const crT = Number(u.cache_read_input_tokens) || 0;
-            if (inT || outT || cwT || crT) {
-              lastUsage = { in: inT, out: outT, cache_read: crT, cache_write: cwT };
-            }
+          const lineDate = beijingDateStr(d.timestamp);
+          if (lineDate) lastKnownDate = lineDate;
+          // Skip top-level CLI `result` rollups when message-level turns are
+          // present, to avoid double-counting a session's assistant turns.
+          if (d.type === 'result' && turnsByKey.size > 0) continue;
+          const msgObj = d.message && typeof d.message === 'object' ? d.message : null;
+          const u = (msgObj?.usage && typeof msgObj.usage === 'object')
+            ? msgObj.usage
+            : (d.usage && typeof d.usage === 'object' ? d.usage : null);
+          if (!u) continue;
+          const netIn = Number(u.input_tokens) || 0;
+          const outT = Number(u.output_tokens) || 0;
+          const cwT = Number(u.cache_creation_input_tokens) || 0;
+          const crT = Number(u.cache_read_input_tokens) || 0;
+          const inclusiveIn = netIn + crT + cwT;
+          const turnTotal = inclusiveIn + outT;
+          if (turnTotal <= 0) continue;
+          const rawModel = msgObj?.model || d.model || '';
+          const model = rawModel ? normalizeCachedModelId(rawModel) : 'claude-3-5-sonnet';
+          const resolvedModel = model === 'unknown' ? 'claude-3-5-sonnet' : model;
+          const dedupKey = msgObj?.id
+            ? `msg:${msgObj.id}`
+            : (d.requestId ? `req:${d.requestId}` : `line:${lineIdx}`);
+          const prev = turnsByKey.get(dedupKey);
+          if (!prev || turnTotal >= prev.total) {
+            turnsByKey.set(dedupKey, {
+              date: lineDate || lastKnownDate || fileMtimeDate,
+              model: resolvedModel,
+              total: turnTotal,
+              in: inclusiveIn,
+              out: outT,
+              cache_read: crT,
+              cache_write: cwT,
+            });
           }
         }
       } catch {}
-      if (lastUsage && sessDate) {
-        const tot = lastUsage.in + lastUsage.out + lastUsage.cache_read + lastUsage.cache_write;
-        if (!dayMap[sessDate]) dayMap[sessDate] = { total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 };
-        const m = dayMap[sessDate];
-        m.total += tot; m.in += lastUsage.in; m.out += lastUsage.out;
-        m.cache_read += lastUsage.cache_read; m.cache_write += lastUsage.cache_write;
-        jsonlTotal += tot;
+
+      for (const turn of turnsByKey.values()) {
+        if (!turn.date) continue;
+        if (!dayMap[turn.date]) {
+          dayMap[turn.date] = {
+            total: 0, raw_total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0,
+            modelCounts: {},
+          };
+        }
+        const m = dayMap[turn.date];
+        m.total += turn.total;
+        m.raw_total += turn.total;
+        m.in += turn.in;
+        m.out += turn.out;
+        m.cache_read += turn.cache_read;
+        m.cache_write += turn.cache_write;
+        m.modelCounts[turn.model] = (m.modelCounts[turn.model] || 0) + turn.total;
+        globalModelTotals[turn.model] = (globalModelTotals[turn.model] || 0) + turn.total;
+        jsonlTotal += turn.total;
       }
     }
   }
 
-  // Prefer the true jsonl lifetime; fall back to snapshot only if no jsonl data.
-  const useJsonl = jsonlTotal > 0;
-  const total = useJsonl ? Math.max(jsonlTotal, snapTotal) : snapTotal;
-  const inT = useJsonl ? Object.values(dayMap).reduce((a, m) => a + m.in, 0) : snapIn;
+  const pickDominantModel = (counts) => {
+    let best = 'claude-3-5-sonnet';
+    let bestVal = 0;
+    for (const [k, v] of Object.entries(counts || {})) {
+      if (v > bestVal) { bestVal = v; best = k; }
+    }
+    return best;
+  };
+
+  // Only treat jsonl as authoritative & history-complete when it covers at least
+  // as much usage as the legacy .claude.json snapshot (avoiding wiping older
+  // server history if local session files were pruned).
+  const useJsonl = jsonlTotal > 0 && jsonlTotal >= snapTotal;
+  const total = useJsonl ? jsonlTotal : snapTotal;
+  const inT = useJsonl ? Object.values(dayMap).reduce((a, m) => a + m.in, 0) : snapInclusiveIn;
   const outT = useJsonl ? Object.values(dayMap).reduce((a, m) => a + m.out, 0) : snapOut;
   const crT = useJsonl ? Object.values(dayMap).reduce((a, m) => a + m.cache_read, 0) : snapCr;
   const cwT = useJsonl ? Object.values(dayMap).reduce((a, m) => a + m.cache_write, 0) : snapCw;
 
-  // history[date][tool] matches the codex shape the server already consumes.
   const history = {};
   for (const [dateStr, m] of Object.entries(dayMap)) {
     history[dateStr] = {
-      claude: { total: m.total, in: m.in, out: m.out, cache_read: m.cache_read, cache_write: m.cache_write },
+      claude: {
+        total: m.total,
+        raw_total: m.raw_total,
+        in: m.in,
+        out: m.out,
+        cache_read: m.cache_read,
+        cache_write: m.cache_write,
+        model: pickDominantModel(m.modelCounts),
+      },
     };
   }
-  return { claude: formatTokens(total, inT, outT, crT, cwT), history, historyComplete: useJsonl };
+  const claudePayload = {
+    ...formatTokens(total, inT, outT, crT, cwT),
+    raw_total: Math.floor(total),
+    model: useJsonl ? pickDominantModel(globalModelTotals) : 'claude-3-5-sonnet',
+  };
+  return { claude: claudePayload, history, historyComplete: useJsonl };
 }
 
 // ---------------------------------------------------------------------------

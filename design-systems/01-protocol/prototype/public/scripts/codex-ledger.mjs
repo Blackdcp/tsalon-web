@@ -70,6 +70,36 @@ function derivedCounters(counters) {
 const CANONICAL_MODELS = new Set([
   'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna',
   'claude-fable-5', 'claude-3-5-sonnet', 'gemini-2.5-pro',
+  'gpt-5.4', 'gpt-5.3-codex', 'gpt-5.2-codex', 'gpt-5.2', 'gpt-5.1-codex', 'gpt-5.1',
+  'gpt-5-codex', 'gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'codex-mini',
+  'gpt-4.1', 'gpt-4.1-mini', 'gpt-4o', 'o3', 'o4-mini',
+  'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-opus-4-5', 'claude-sonnet-4-5', 'claude-haiku-4-5',
+  'claude-opus-4', 'claude-sonnet-4', 'claude-3-7-sonnet', 'claude-3-5-haiku',
+  'gemini-3-pro', 'gemini-3-flash', 'gemini-2.5-flash',
+  'deepseek-chat', 'deepseek-reasoner', 'grok-4', 'grok-3',
+]);
+const MODEL_PREFIX_MAP = Object.freeze([
+  ['gpt-5.6-sol', 'gpt-5.6-sol'], ['gpt-5.6-terra', 'gpt-5.6-terra'], ['gpt-5.6-luna', 'gpt-5.6-luna'],
+  ['gpt-5.4', 'gpt-5.4'], ['gpt-5.3-codex', 'gpt-5.3-codex'], ['gpt-5.2-codex', 'gpt-5.2-codex'],
+  ['gpt-5.2', 'gpt-5.2'], ['gpt-5.1-codex', 'gpt-5.1-codex'], ['gpt-5.1', 'gpt-5.1'],
+  ['gpt-5-codex', 'gpt-5-codex'], ['gpt-5-mini', 'gpt-5-mini'], ['gpt-5-nano', 'gpt-5-nano'], ['gpt-5', 'gpt-5'],
+  ['codex-mini', 'codex-mini'], ['gpt-4.1-mini', 'gpt-4.1-mini'], ['gpt-4.1', 'gpt-4.1'], ['gpt-4o', 'gpt-4o'],
+  ['o4-mini', 'o4-mini'], ['o3', 'o3'],
+  ['claude-opus-4-6', 'claude-opus-4-6'], ['claude-opus-4.6', 'claude-opus-4-6'],
+  ['claude-sonnet-4-6', 'claude-sonnet-4-6'], ['claude-sonnet-4.6', 'claude-sonnet-4-6'],
+  ['claude-opus-4-5', 'claude-opus-4-5'], ['claude-opus-4.5', 'claude-opus-4-5'],
+  ['claude-sonnet-4-5', 'claude-sonnet-4-5'], ['claude-sonnet-4.5', 'claude-sonnet-4-5'],
+  ['claude-haiku-4-5', 'claude-haiku-4-5'], ['claude-haiku-4.5', 'claude-haiku-4-5'],
+  ['claude-opus-4', 'claude-opus-4'], ['claude-sonnet-4', 'claude-sonnet-4'],
+  ['claude-3-7-sonnet', 'claude-3-7-sonnet'], ['claude-3.7-sonnet', 'claude-3-7-sonnet'],
+  ['claude-3-5-sonnet', 'claude-3-5-sonnet'], ['claude-3.5-sonnet', 'claude-3-5-sonnet'],
+  ['claude-3-5-haiku', 'claude-3-5-haiku'], ['claude-3.5-haiku', 'claude-3-5-haiku'],
+  ['claude-fable-5', 'claude-fable-5'],
+  ['gemini-3-pro', 'gemini-3-pro'], ['gemini-3-flash', 'gemini-3-flash'],
+  ['gemini-2.5-pro', 'gemini-2.5-pro'], ['gemini-2.5-flash', 'gemini-2.5-flash'],
+  ['deepseek-reasoner', 'deepseek-reasoner'], ['deepseek-r1', 'deepseek-reasoner'],
+  ['deepseek-chat', 'deepseek-chat'], ['deepseek-v3', 'deepseek-chat'],
+  ['grok-4', 'grok-4'], ['grok-3', 'grok-3'],
 ]);
 const MODEL_ALIASES = Object.freeze({
   antigravity: 'gemini-2.5-pro',
@@ -276,13 +306,18 @@ function hash(value) {
   return createHash('sha256').update(value).digest('hex');
 }
 
-function normalizeCachedModelId(raw) {
+export function normalizeCachedModelId(raw) {
   const id = String(raw || '').trim().toLowerCase().split('/').at(-1) || '';
+  if (!id || id.includes('@') || /\s/.test(id)) return 'unknown';
   if (id === 'gpt-5.6') return 'gpt-5.6-sol';
   if (CANONICAL_MODELS.has(id)) return id;
-  if (id.startsWith('claude-3-5-sonnet')) return 'claude-3-5-sonnet';
-  if (id.startsWith('gpt-5.6-sol')) return 'gpt-5.6-sol';
-  return Object.hasOwn(MODEL_ALIASES, id) ? MODEL_ALIASES[id] : 'unknown';
+  if (Object.hasOwn(MODEL_ALIASES, id)) return MODEL_ALIASES[id];
+  for (const [prefix, canonical] of MODEL_PREFIX_MAP) {
+    if (id === prefix || id.startsWith(`${prefix}-`) || id.startsWith(`${prefix}_`) || id.startsWith(`${prefix}.`) || id.startsWith(`${prefix}:`)) {
+      return canonical;
+    }
+  }
+  return 'unknown';
 }
 
 function sanitizedCachedCounters(raw) {
@@ -417,6 +452,9 @@ async function parseSessionFile(filePath, relativePath, prefixBytes) {
   let model = null;
   let previous = null;
   let tokenEventSequence = 0;
+  const pathDateMatch = /(?:^|[\\/])(\d{4})[\\/](\d{2})[\\/](\d{2})(?:[\\/]|$)/.exec(relativePath || '');
+  const pathFallbackDay = pathDateMatch ? `${pathDateMatch[1]}-${pathDateMatch[2]}-${pathDateMatch[3]}` : null;
+  let lastValidDay = pathFallbackDay;
   const seenLastUsage = new Set();
   const input = fs.createReadStream(filePath, { encoding: 'utf8', ...(prefixBytes ? { end: prefixBytes - 1 } : {}) });
   const lines = createInterface({ input, crlfDelay: Infinity });
@@ -451,6 +489,8 @@ async function parseSessionFile(filePath, relativePath, prefixBytes) {
       }
       fragmented = '';
       fragmentLines = 0;
+      const eventDay = beijingDate(event.timestamp);
+      if (eventDay) lastValidDay = eventDay;
       if (event.type === 'session_meta') {
         // session_id identifies the root shared by full-history forks. Metadata
         // is also appended on resume; it is not a counter or turn boundary.
@@ -465,8 +505,9 @@ async function parseSessionFile(filePath, relativePath, prefixBytes) {
         continue;
       }
       if (event.type === 'turn_context') {
-        turnId = event.payload?.turn_id || null;
-        model = event.payload?.model || null;
+        if (event.payload?.turn_id !== undefined) turnId = event.payload.turn_id || null;
+        const nextModel = event.payload?.model || event.payload?.collaboration_mode?.settings?.model || null;
+        if (nextModel) model = nextModel;
         continue;
       }
       const info = event.payload?.type === 'token_count' ? event.payload.info : null;
@@ -485,17 +526,19 @@ async function parseSessionFile(filePath, relativePath, prefixBytes) {
       if (isLastUsage) seenLastUsage.add(fingerprint);
       const delta = isLastUsage ? current : usageDelta(current, previous);
       if (!isLastUsage) previous = current;
+      const day = eventDay || lastValidDay;
+      // Server validDaily requires sum(record.daily) === record.total. Never add
+      // a dateless delta to record totals without a valid calendar day bucket.
+      if (!day) continue;
       const key = hash(`${sessionId}|${recordTurnId}`);
       if (!records.has(key)) records.set(key, makeRecord(sessionId, recordTurnId, model));
       const record = records.get(key);
+      if (record.model === 'unknown' && model) record.model = normalizeCachedModelId(model);
       addCounters(record, delta);
-      const day = beijingDate(event.timestamp);
       const tierName = delta.input_total > 272_000 ? 'long' : 'base';
-      if (day) {
-        if (!record.daily[day]) record.daily[day] = emptyDailyUsage();
-        addCounters(record.daily[day], delta);
-        addTier(record.daily[day].pricing_tiers[tierName], delta);
-      }
+      if (!record.daily[day]) record.daily[day] = emptyDailyUsage();
+      addCounters(record.daily[day], delta);
+      addTier(record.daily[day].pricing_tiers[tierName], delta);
       addTier(record.pricing_tiers[tierName], delta);
     }
     return fragmented ? { status: 'invalid', records: [] } : { status: 'ok', records: [...records.values()] };
@@ -525,7 +568,7 @@ export async function scanCodexLedger(home, options = {}) {
   let cacheVersion = 0;
   try {
     const cache = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-    if ([6, 7, 8].includes(cache?.version) && cache.files && typeof cache.files === 'object') {
+    if ([6, 7, 8, 9].includes(cache?.version) && cache.files && typeof cache.files === 'object') {
       cacheVersion = cache.version;
       cachedFiles = cache.files;
     }
@@ -541,17 +584,25 @@ export async function scanCodexLedger(home, options = {}) {
   for (let index = 0; index < files.length; index++) {
     const filePath = files[index];
     const relativePath = path.relative(sessionsDir, filePath);
-    const sourceKey = hash(`codex-session-cache-v8|${relativePath}`);
-    const rawCached = cacheVersion === 8 ? cachedFiles[sourceKey]
-      : cacheVersion === 7 ? cachedFiles[hash(`codex-session-cache-v7|${relativePath}`)] : cachedFiles[relativePath];
+    const sourceKey = hash(`codex-session-cache-v9|${relativePath}`);
+    const rawCached = cacheVersion === 9 ? cachedFiles[sourceKey]
+      : cacheVersion === 8 ? cachedFiles[hash(`codex-session-cache-v8|${relativePath}`)]
+      : cacheVersion === 7 ? cachedFiles[hash(`codex-session-cache-v7|${relativePath}`)]
+      : cachedFiles[relativePath];
     const cachedRecords = sanitizedCachedRecords(rawCached?.records);
+    const hasUnknownModel = Boolean(cachedRecords?.some((record) => record.model === 'unknown'));
     const cached = cachedRecords ? {
       size: Number(rawCached?.size) || 0,
       mtimeMs: Number(rawCached?.mtimeMs) || 0,
       records: cachedRecords,
-      // A corrected component delta may cross a pricing threshold. Only the
-      // original event boundaries can reconstruct the right pricing tiers.
-      needsReparse: Boolean(cacheVersion !== 8 || rawCached?.needsReparse || cachedCountersNeedRepair(rawCached?.records)),
+      // Reparse pre-v8 caches always, and reparse v8 caches whose models were
+      // previously collapsed to `unknown` so expanded canonical models recover.
+      needsReparse: Boolean(
+        cacheVersion < 8
+        || (cacheVersion === 8 && hasUnknownModel)
+        || rawCached?.needsReparse
+        || cachedCountersNeedRepair(rawCached?.records),
+      ),
     } : null;
     let stat;
     try { stat = fs.statSync(filePath); } catch (error) {
@@ -612,7 +663,7 @@ export async function scanCodexLedger(home, options = {}) {
   try {
     fs.mkdirSync(cacheDir, { recursive: true });
     const temporary = `${cachePath}.tmp`;
-    fs.writeFileSync(temporary, JSON.stringify({ version: 8, files: nextCachedFiles }));
+    fs.writeFileSync(temporary, JSON.stringify({ version: 9, files: nextCachedFiles }));
     fs.renameSync(temporary, cachePath);
   } catch {}
   const existingFileCount = Math.max(0, files.length - deletedCount);

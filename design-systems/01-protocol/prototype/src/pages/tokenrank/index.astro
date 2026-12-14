@@ -26,10 +26,28 @@ const rankValue = (user: any) => Number(user?.metrics?.[metricFilter]) || 0;
 const secondaryMetric = secondaryRankMetric(metricFilter);
 const secondaryValue = (user: any) => Number(user?.metrics?.[secondaryMetric]) || 0;
 
+// GitHub numeric id embedded in the avatar URL — a reliable per-person key that
+// survives multiple profiles (device / legacy-agent dupes) for the same GitHub user.
+const githubIdOf = (u: any): string | null => {
+  const m = /avatars\.githubusercontent\.com\/u\/(\d+)/.exec(u?.image || '');
+  return m ? m[1] : null;
+};
+
 let leaderboard: any[] = [];
 let stats = { totalUsers: 0, totalTokens: 0 };
 try {
-  leaderboard = await getLeaderboard(100, timeFilter, metricFilter);
+  const rawLeaderboard = await getLeaderboard(100, timeFilter, metricFilter);
+  // Deduplicate duplicate profiles of the same GitHub person BEFORE computing
+  // dashboard totals, tool benchmarks, and ranks so global stats and ranks
+  // stay 100% consistent with rendered rows (no double-counting, no rank gaps).
+  const seenGh = new Set<string>();
+  leaderboard = rawLeaderboard.filter((u: any) => {
+    const gh = githubIdOf(u);
+    if (!gh) return true;
+    if (seenGh.has(gh)) return false;
+    seenGh.add(gh);
+    return true;
+  });
   stats = await getGlobalStats(leaderboard, metricFilter);
   if (sortMode === 'cache') {
     leaderboard = [...leaderboard].sort((a, b) => userCacheRate(b) - userCacheRate(a) || rankValue(b) - rankValue(a));
@@ -47,17 +65,6 @@ let sessionUserId: string | null = null;
 // a display name (e.g. a stale orphan profile left by an old agent build), and
 // matching by name would wrongly collapse or hide them.
 const userMatchesSession = (u: any) => !!sessionUserId && String(u.userId) === sessionUserId;
-
-// GitHub numeric id embedded in the avatar URL — a reliable per-person key that
-// survives multiple profiles (device / legacy-agent dupes) for the same GitHub user.
-const githubIdOf = (u: any): string | null => {
-  const m = /avatars\.githubusercontent\.com\/u\/(\d+)/.exec(u?.image || '');
-  return m ? m[1] : null;
-};
-
-// Tracks GitHub ids already rendered so duplicate profiles of the same person
-// collapse into a single row during the list render below.
-const seenGithubIds = new Set<string>();
 
 try {
   session = await getSession(Astro.request);
@@ -429,16 +436,9 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
         <div class="content-section" style="margin-top: 1rem;"><p>该时间段内暂无数据，快去抢首发吧！</p></div>
       ) : (
         leaderboard.map((user, idx) => {
-            // Collapse duplicate profiles of the SAME GitHub person (e.g. a stale
-            // orphan left by an old agent build) into a single row. The board is
-            // sorted by total desc, so the first occurrence is the canonical/highest
-            // one; later dupes sharing the same GitHub avatar id are hidden.
-            const gh = githubIdOf(user);
-            if (gh && seenGithubIds.has(gh)) return null;
-            if (gh) seenGithubIds.add(gh);
-            const rank = idx + 1;
+          const rank = idx + 1;
           const toolsBreakdown = Object.entries(user.tokens || {})
-            .filter(([k]) => k !== 'total')
+            .filter(([k]) => k !== 'total' && k !== 'history')
             .map(([tool, rawAmount]: [string, any]) => {
               const amount = typeof rawAmount === 'object' && rawAmount !== null
                 ? Number(rawAmount[metricFilter] ?? rawAmount.total) || 0
