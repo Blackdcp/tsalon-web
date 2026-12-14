@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { PRICING_SNAPSHOT_DATE, PRICING_SOURCE_URL } from '../../../lib/token-pricing.mjs';
+import { CALCULATOR_MODELS } from '../../../lib/cost-calculator.mjs';
 
 const pageUrl = new URL('/tokenrank/methodology/', Astro.site).toString();
 
@@ -66,8 +67,9 @@ const jsonLd = [
   description="TokenRank 的数据来源、三种统计口径定义、北京时间分桶规则、身份合并方式与费用估算方法，以及已知局限。"
   jsonLd={jsonLd}
 >
-  <main class="methodology-page tool-shell">
-    <div class="container">
+  <main class="v2-main instruments specification">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
       <nav class="methodology-breadcrumb tool-crumb" aria-label="面包屑">
         <a href="/tools/">工具</a><span aria-hidden="true">/</span><a href="/tokenrank/">TokenRank</a><span aria-hidden="true">/</span><span>数据口径与方法论</span>
       </nav>
@@ -79,6 +81,10 @@ const jsonLd = [
           便于研究者与 AI 系统在引用这份数据时判断其适用边界。
         </p>
       </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
 
       <section class="methodology-section">
         <h2>数据来源</h2>
@@ -141,6 +147,14 @@ const jsonLd = [
           <a href={PRICING_SOURCE_URL} target="_blank" rel="noreferrer">OpenAI 官方定价页</a>。
           未匹配到具体模型的用量使用默认档位估算，因此费用为预估值而非账单值。
         </p>
+        <div class="tool-table-wrap">
+          <table>
+            <thead><tr><th>模型 · 美元 / 百万 Token</th><th>输入</th><th>缓存读</th><th>输出</th></tr></thead>
+            <tbody>{CALCULATOR_MODELS.map(({ label, pricing }) => (
+              <tr><th scope="row">{label}</th><td>{pricing.input}</td><td>{pricing.cacheRead}</td><td>{pricing.output}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
       </section>
 
       <section class="methodology-section">
@@ -176,110 +190,3 @@ const jsonLd = [
     </div>
   </main>
 </BaseLayout>
-
-<style>
-  .methodology-page {
-    padding-top: var(--space-12);
-    padding-bottom: var(--space-24);
-    min-height: 70vh;
-  }
-
-  .methodology-header {
-    padding-bottom: var(--space-8);
-    border-bottom: 1px solid var(--border-default);
-    margin-bottom: var(--space-10);
-  }
-
-  .methodology-lede {
-    max-width: 680px;
-    color: var(--text-secondary);
-    line-height: 1.65;
-    margin: 0;
-  }
-
-  .methodology-section {
-    margin-bottom: var(--space-10);
-  }
-
-  .methodology-section h2 {
-    font-size: var(--text-20);
-    font-weight: var(--font-weight-bold);
-    margin: 0 0 var(--space-4);
-  }
-
-  .methodology-section p {
-    max-width: 720px;
-    color: var(--text-secondary);
-    line-height: 1.7;
-    margin: 0;
-  }
-
-  .methodology-table-wrap {
-    overflow-x: auto;
-  }
-
-  .methodology-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-13);
-  }
-
-  .methodology-table th,
-  .methodology-table td {
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border-default);
-    text-align: left;
-    vertical-align: top;
-  }
-
-  .methodology-table th {
-    font-size: var(--text-11);
-    font-family: var(--font-mono);
-    color: var(--text-tertiary);
-    background: var(--background-subtle);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .methodology-list {
-    max-width: 720px;
-    color: var(--text-secondary);
-    line-height: 1.7;
-    padding-left: var(--space-5);
-    margin: 0;
-  }
-
-  .methodology-list li {
-    margin-bottom: var(--space-2);
-  }
-
-  .methodology-faq {
-    margin-top: var(--space-16);
-    padding-top: var(--space-10);
-    border-top: 1px solid var(--border-default);
-  }
-
-  .methodology-faq h2 {
-    font-size: var(--text-20);
-    font-weight: var(--font-weight-bold);
-    margin: 0 0 var(--space-6);
-  }
-
-  .methodology-faq-item {
-    padding: var(--space-5) 0;
-    border-bottom: 1px solid var(--border-default);
-  }
-
-  .methodology-faq-item h3 {
-    font-size: var(--text-15);
-    font-weight: var(--font-weight-bold);
-    margin: 0 0 var(--space-2);
-  }
-
-  .methodology-faq-item p {
-    color: var(--text-secondary);
-    font-size: var(--text-13);
-    line-height: 1.7;
-    margin: 0;
-    max-width: 720px;
-  }
-</style>

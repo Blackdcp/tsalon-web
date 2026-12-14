@@ -59,8 +59,9 @@ const jsonLd = [
   languageSwitchPath={altPath}
   jsonLd={jsonLd}
 >
-  <main class="cmp-detail-page tool-shell">
-    <div class="container cmp-detail-container">
+  <main class="v2-main instruments matrix">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
       <nav class="cmp-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
         <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span>/</span>
@@ -76,11 +77,15 @@ const jsonLd = [
         <div class="cmp-verdict-box">
           <span class="mono cmp-verdict-label">{isEn ? 'Verdict' : '一句话选型结论（TL;DR）'}</span>
           <p>{isEn ? entry.directVerdictEn : entry.directVerdictZh}</p>
-          <a class="btn btn-dark" href={isEn ? entry.toolPathEn : entry.toolPathZh}>
+          <a class="pill" href={isEn ? entry.toolPathEn : entry.toolPathZh}>
             {isEn ? entry.toolLabelEn : entry.toolLabelZh}
           </a>
         </div>
       </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
 
       <section class="cmp-section">
         <h2>{isEn ? '1. Side-by-Side Parameter & Quota Matrix' : '一、核心参数与配额机制横向对比表'}</h2>
@@ -146,30 +151,3 @@ const jsonLd = [
     </div>
   </main>
 </BaseLayout>
-
-<style>
-  .cmp-detail-page { padding-top: var(--space-12); padding-bottom: var(--space-24); }
-  .cmp-detail-container { max-width: 960px; }
-  .cmp-badge { font-size: 0.74rem; color: var(--ink); font-weight: 700; display: block; margin-bottom: 0.5rem; }
-  .cmp-verdict-box { padding: 1.35rem 1.5rem; border-radius: 14px; background: var(--mist); border-left: 4px solid var(--ink); margin-bottom: 2.25rem; }
-  .cmp-verdict-label { font-size: 0.74rem; color: var(--ink); font-weight: 700; display: block; margin-bottom: 0.45rem; }
-  .cmp-verdict-box p { margin: 0 0 1rem; line-height: 1.7; color: var(--text-primary); font-size: 0.96rem; }
-  .cmp-section { margin-bottom: 2.5rem; }
-  .cmp-section h2 { font-size: 1.3rem; margin: 0 0 1rem; }
-  .cmp-table-wrap { overflow-x: auto; border: 1px solid var(--border-default, var(--line)); border-radius: 12px; }
-  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-  .cmp-table th, .cmp-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-default, var(--line)); text-align: left; vertical-align: top; line-height: 1.55; }
-  .cmp-table th { background: var(--mist); font-weight: 700; color: var(--text-primary); }
-  .cmp-choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
-  .cmp-choice-card { padding: 1.15rem; border: 1px solid var(--border-default, var(--line)); border-radius: 12px; background: #ffffff; }
-  .cmp-choice-card strong { display: block; font-size: 0.98rem; color: var(--ink); margin-bottom: 0.4rem; }
-  .cmp-choice-card p { margin: 0; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6; }
-  .cmp-faq-list { display: flex; flex-direction: column; gap: 1rem; }
-  .cmp-faq-item { padding: 1.15rem 1.25rem; border: 1px solid var(--border-default, var(--line)); border-radius: 12px; background: #ffffff; }
-  .cmp-faq-item h3 { font-size: 1rem; margin: 0 0 0.45rem; }
-  .cmp-faq-item p { margin: 0; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.65; }
-  .cmp-other-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.85rem; }
-  .cmp-other-card { padding: 1rem 1.15rem; border: 1px solid var(--border-default, var(--line)); border-radius: 10px; text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 0.3rem; }
-  .cmp-other-card span { font-size: 0.7rem; color: var(--ink); }
-  .cmp-other-card strong { font-size: 0.92rem; line-height: 1.4; }
-</style>

@@ -73,8 +73,9 @@ const jsonLd = [
   locale="zh"
   jsonLd={jsonLd}
 >
-  <main class="reset-page tool-shell">
-    <div class="container">
+  <main class="v2-main instruments radar">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
       <nav class="tool-crumb" aria-label="面包屑"><a href="/tools/">工具</a><span aria-hidden="true">/</span><span>WhenReset</span></nav>
       <!-- Top Title & Live Status -->
       <section class="reset-hero tool-head">
@@ -83,27 +84,25 @@ const jsonLd = [
           <span>{status === 'unavailable' ? '暂时无法读取 WhenReset.dev 记录' : status === 'empty' ? 'WhenReset.dev 暂无可用记录' : 'WhenReset.dev 事件记录'}{updatedAtBeijing && ` · 北京时间 ${updatedAtBeijing} 读取`}</span>
         </div>
         <h1 class="hero-title">AI 编程额度重置雷达</h1>
-        <p class="hero-desc">实时监控 OpenAI Codex、Anthropic Claude 与 xAI Grok 的全网重置与发卡记录，支持每周配额节奏规划与多渠道消息订阅。全局重置、指定范围重置与重置卡均不代表个人额度恢复时间。</p>
-
-        <!-- Unified 4-Provider At-a-Glance Strip -->
-        <div class="unified-overview-strip" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.75rem; margin: 1.25rem 0;">
+        <p class="hero-desc">追踪四个平台的重置与发卡记录，规划每周用量。个人额度以产品内显示为准。</p>
+        <div class="provider-console">
           {[codex, claude, grok, google].map((p) => (
-            <div style="padding:0.85rem 1rem; border-radius:20px; border:1px solid var(--line); background:var(--background-page, #ffffff); text-align:left; display:flex; flex-direction:column; gap:0.25rem;">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:0.9rem;">{p.name}</strong>
-                <span class="mono" style="font-size:0.72rem; padding:0.15rem 0.45rem; border-radius:99px; background:var(--mist); color:#334155;">
+            <div class="provider-dial">
+              <div>
+                <strong>{p.name}</strong>
+                <span class="signal">
                   {p.latestEvent?.categoryLabelZh || (p.dailySchedule ? `每日 ${p.dailySchedule.resetHourBeijing}` : '监控中')}
                 </span>
               </div>
-              <div style="font-size:0.82rem; color:var(--text-secondary);">
+              <div>
                 {p.dailySchedule && !p.latestEvent ? (
                   <>下次日清零：<strong>{p.dailySchedule.nextDateBeijing} {p.dailySchedule.nextTimeBeijing}</strong></>
                 ) : (
                   <>距上次全局重置：<strong>{p.sinceLastReset.textZh}</strong> · 近30天 {p.resets30d} 重置 / {p.cards30d} 发卡</>
                 )}
               </div>
-              <div style="font-size:0.76rem; color:var(--text-tertiary);">
-                {p.dailySchedule ? p.dailySchedule.countdownZh : `参考点：${p.nextEstimated.relativeTextZh}`} · <a href={`/whenreset/${p.provider}/`} style="color:var(--action-link);">详情</a>
+              <div>
+                {p.dailySchedule ? p.dailySchedule.countdownZh : `参考点：${p.nextEstimated.relativeTextZh}`} · <a href={`/whenreset/${p.provider}/`}>详情</a>
               </div>
             </div>
           ))}
@@ -128,17 +127,7 @@ const jsonLd = [
             <span class="tab-badge">每日清零+事件</span>
           </button>
         </div>
-        <nav class="provider-direct-links mono" aria-label="模型专属监控页与实操指南" style="margin-top: 1rem; font-size: 0.8125rem; display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; color: var(--text-secondary);">
-          <span>独立看板：</span>
-          <a href="/whenreset/codex/">OpenAI Codex 专属页 →</a>
-          <a href="/whenreset/claude/">Anthropic Claude 专属页 →</a>
-          <a href="/whenreset/grok/">xAI Grok 专属页 →</a>
-          <a href="/whenreset/google/">Google Gemini 专属页 →</a>
-          <a href="/articles/ai-quota-reset-radar-guide/">额度规则与规划实操指南 →</a>
-        </nav>
       </section>
-
-      <!-- Codex Section -->
       <div id="section-codex" class="provider-section active">
         {codex.watchNotice?.isOpen && (
           <div class="alert-banner">
@@ -150,22 +139,20 @@ const jsonLd = [
               )}
             </div>
             {codex.watchNotice.tweetUrl && (
-              <a href={codex.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="btn btn-dark alert-btn">
+              <a href={codex.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="pill alert-btn">
                 查看来源原帖
               </a>
             )}
           </div>
         )}
-
-        <!-- 4 Stats Cards Bento -->
-        <div class="stats-bento">
-          <div class="bento-card">
+        <div class="event-readout">
+          <div class="reading">
             <div class="card-label">最近一条事件</div>
             <div class="card-value highlight">{codex.latestEvent?.typeLabelZh || '暂无记录'}</div>
             <div class="card-sub">{codex.latestEvent?.timeAgoZh || '—'}</div>
             <div class="card-sub">适用范围：{codex.latestEvent?.scopeZh || '未说明'}</div>
           </div>
-          <div class="bento-card">
+          <div class="reading">
             <div class="card-label">该事件时间（北京时间）</div>
             <div class="card-value">{codex.latestEvent?.landedAtBeijing || '—'}</div>
             <div class="card-sub">原因：{codex.latestEvent?.reasonZh || '该记录未说明'}</div>
@@ -173,22 +160,151 @@ const jsonLd = [
               <a href={codex.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">该事件原帖</a>
             )}
           </div>
-          <div class="bento-card">
+          <div class="reading">
             <div class="card-label">历史间隔参考点</div>
             <div class="card-value">{codex.nextEstimated.dateBeijing} <span class="time-sub">{codex.nextEstimated.timeBeijing}</span></div>
             <div class="card-sub">{codex.nextEstimated.relativeTextZh}</div>
             <div class="card-hint">基于 {codex.cadenceIntervalCount} 个全局重置间隔，不是官方排期</div>
           </div>
-          <div class="bento-card">
+          <div class="reading">
             <div class="card-label">全局重置间隔中位数</div>
             <div class="card-value">{codex.typicalGapDays ?? '—'} <span class="unit">天</span></div>
             <div class="card-sub">已读取的近 30 天记录：{status === 'unavailable' ? '—' : codex.resets30d} 次重置，{status === 'unavailable' ? '—' : codex.cards30d} 次发卡</div>
             <div class="card-hint">来源：WhenReset.dev · 记录可能不完整</div>
           </div>
         </div>
+      </div>
+      <div id="section-claude" class="provider-section">
+        {claude.watchNotice?.isOpen && (
+          <div class="alert-banner">
+            <div class="alert-content">
+              <div class="alert-title">{claude.watchNotice.titleZh || "来源中的待发生通知"}</div>
+              <p class="alert-text">{claude.watchNotice.text}</p>
+              {claude.watchNotice.scheduledAtBeijing && (
+                <div class="alert-meta">来源所列时间：北京时间 {claude.watchNotice.scheduledAtBeijing}</div>
+              )}
+            </div>
+            {claude.watchNotice.tweetUrl && (
+              <a href={claude.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="pill alert-btn">
+                查看来源原帖
+              </a>
+            )}
+          </div>
+        )}
+        <div class="event-readout">
+          <div class="reading">
+            <div class="card-label">最近一条事件</div>
+            <div class="card-value highlight">{claude.latestEvent?.typeLabelZh || '暂无记录'}</div>
+            <div class="card-sub">{claude.latestEvent?.timeAgoZh || '—'}</div>
+            <div class="card-sub">适用范围：{claude.latestEvent?.scopeZh || '未说明'}</div>
+          </div>
+          <div class="reading">
+            <div class="card-label">该事件时间（北京时间）</div>
+            <div class="card-value">{claude.latestEvent?.landedAtBeijing || '—'}</div>
+            <div class="card-sub">原因：{claude.latestEvent?.reasonZh || '该记录未说明'}</div>
+            {claude.latestEvent?.postUrl && (
+              <a href={claude.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">该事件原帖</a>
+            )}
+          </div>
+          <div class="reading">
+            <div class="card-label">历史间隔参考点</div>
+            <div class="card-value">{claude.nextEstimated.dateBeijing} <span class="time-sub">{claude.nextEstimated.timeBeijing}</span></div>
+            <div class="card-sub">{claude.nextEstimated.relativeTextZh}</div>
+            <div class="card-hint">基于 {claude.cadenceIntervalCount} 个全局重置间隔，不是官方排期</div>
+          </div>
+          <div class="reading">
+            <div class="card-label">全局重置间隔中位数</div>
+            <div class="card-value">{claude.typicalGapDays ?? '—'} <span class="unit">天</span></div>
+            <div class="card-sub">已读取的近 30 天记录：{status === 'unavailable' ? '—' : claude.resets30d} 次重置，{status === 'unavailable' ? '—' : claude.cards30d} 次发卡</div>
+            <div class="card-hint">来源：WhenReset.dev · 记录可能不完整</div>
+          </div>
+        </div>
 
-        <!-- Window Time Calculator -->
-        <div class="tool-card">
+        <!-- Window Time Calculator for Claude -->
+      </div>
+      <div id="section-grok" class="provider-section">
+        {grok.watchNotice?.isOpen && (
+          <div class="alert-banner">
+            <div class="alert-content">
+              <div class="alert-title">{grok.watchNotice.titleZh || "来源中的待发生通知"}</div>
+              <p class="alert-text">{grok.watchNotice.text}</p>
+              {grok.watchNotice.scheduledAtBeijing && (
+                <div class="alert-meta">来源所列时间：北京时间 {grok.watchNotice.scheduledAtBeijing}</div>
+              )}
+            </div>
+            {grok.watchNotice.tweetUrl && (
+              <a href={grok.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="pill alert-btn">
+                查看来源原帖
+              </a>
+            )}
+          </div>
+        )}
+        <div class="event-readout">
+          <div class="reading">
+            <div class="card-label">最近一条事件</div>
+            <div class="card-value highlight">{grok.latestEvent?.typeLabelZh || '暂无记录'}</div>
+            <div class="card-sub">{grok.latestEvent?.timeAgoZh || '—'}</div>
+            <div class="card-sub">适用范围：{grok.latestEvent?.scopeZh || '未说明'}</div>
+          </div>
+          <div class="reading">
+            <div class="card-label">该事件时间（北京时间）</div>
+            <div class="card-value">{grok.latestEvent?.landedAtBeijing || '—'}</div>
+            <div class="card-sub">原因：{grok.latestEvent?.reasonZh || '该记录未说明'}</div>
+            {grok.latestEvent?.postUrl && (
+              <a href={grok.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">该事件原帖</a>
+            )}
+          </div>
+          <div class="reading">
+            <div class="card-label">历史间隔参考点</div>
+            <div class="card-value">{grok.nextEstimated.dateBeijing} <span class="time-sub">{grok.nextEstimated.timeBeijing}</span></div>
+            <div class="card-sub">{grok.nextEstimated.relativeTextZh}</div>
+            <div class="card-hint">基于 {grok.cadenceIntervalCount} 个全局重置间隔，不是官方排期</div>
+          </div>
+          <div class="reading">
+            <div class="card-label">全局重置间隔中位数</div>
+            <div class="card-value">{grok.typicalGapDays ?? '—'} <span class="unit">天</span></div>
+            <div class="card-sub">已读取的近 30 天记录：{status === 'unavailable' ? '—' : grok.resets30d} 次重置，{status === 'unavailable' ? '—' : grok.cards30d} 次发卡</div>
+            <div class="card-hint">来源：WhenReset.dev · 记录可能不完整</div>
+          </div>
+        </div>
+
+        <!-- Window Time Calculator for Grok -->
+      </div>
+      <div id="section-google" class="provider-section">
+        <div class="event-readout">
+          <div class="reading">
+            <div class="card-label">每日 RPD 固定清零（太平洋午夜）</div>
+            <div class="card-value highlight">{google.dailySchedule?.nextDateBeijing} <span class="time-sub">{google.dailySchedule?.nextTimeBeijing}</span></div>
+            <div class="card-sub">{google.dailySchedule?.countdownZh}</div>
+            <div class="card-sub">{google.dailySchedule?.ruleNoteZh}</div>
+          </div>
+          <div class="reading">
+            <div class="card-label">最近一次午夜清零（北京时间）</div>
+            <div class="card-value">{google.dailySchedule?.lastDailyBeijing || '—'}</div>
+            <div class="card-sub">适用：Google AI Studio / Gemini CLI 每日配额</div>
+            <a href="/whenreset/google/" class="card-link">查看 Google 专属页与按模型计池规则</a>
+          </div>
+          <div class="reading">
+            <div class="card-label">Antigravity 配额隔离机制</div>
+            <div class="card-value">按模型独立计池</div>
+            <div class="card-sub">高阶推理模型限流时，切换 Flash / Flash-Lite 可继续使用</div>
+            <div class="card-hint"><a href="/errors/gemini-cli-quota-exceeded-429/">查看 429 Resource Exhausted 排查指南 →</a></div>
+          </div>
+          <div class="reading">
+            <div class="card-label">全局重置与发卡事件（近 30 天）</div>
+            <div class="card-value">{status === 'unavailable' ? '—' : google.resets30d} <span class="unit">次重置</span></div>
+            <div class="card-sub">最近公开事件：{google.latestEvent?.typeLabelZh || '暂无公开全局事件'}</div>
+            <div class="card-hint">来源：Google AI / WhenReset.dev</div>
+          </div>
+        </div>
+
+      </div>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
+      <div class="window-utilities" data-window="codex">
+        <div class="window-calculator">
           <div class="tool-header">
             <div>
               <h2 class="tool-title">五小时窗口时间计算器</h2>
@@ -199,7 +315,7 @@ const jsonLd = [
             <div class="calc-input-group">
               <label for="codex-window-start">已知窗口起点（北京时间）</label>
               <input type="datetime-local" id="codex-window-start" class="time-input" step="60" />
-              <button type="button" id="codex-calculate" class="btn btn-dark">按 5 小时计算</button>
+              <button type="button" id="codex-calculate" class="pill">按 5 小时计算</button>
             </div>
             <div class="calc-arrow" aria-hidden="true">➔</div>
             <div class="calc-result-box" aria-live="polite">
@@ -256,58 +372,8 @@ const jsonLd = [
           </div>
         </div>
       </div>
-
-      <!-- Claude Section -->
-      <div id="section-claude" class="provider-section">
-        {claude.watchNotice?.isOpen && (
-          <div class="alert-banner">
-            <div class="alert-content">
-              <div class="alert-title">{claude.watchNotice.titleZh || "来源中的待发生通知"}</div>
-              <p class="alert-text">{claude.watchNotice.text}</p>
-              {claude.watchNotice.scheduledAtBeijing && (
-                <div class="alert-meta">来源所列时间：北京时间 {claude.watchNotice.scheduledAtBeijing}</div>
-              )}
-            </div>
-            {claude.watchNotice.tweetUrl && (
-              <a href={claude.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="btn btn-dark alert-btn">
-                查看来源原帖
-              </a>
-            )}
-          </div>
-        )}
-
-        <!-- 4 Stats Cards Bento -->
-        <div class="stats-bento">
-          <div class="bento-card">
-            <div class="card-label">最近一条事件</div>
-            <div class="card-value highlight">{claude.latestEvent?.typeLabelZh || '暂无记录'}</div>
-            <div class="card-sub">{claude.latestEvent?.timeAgoZh || '—'}</div>
-            <div class="card-sub">适用范围：{claude.latestEvent?.scopeZh || '未说明'}</div>
-          </div>
-          <div class="bento-card">
-            <div class="card-label">该事件时间（北京时间）</div>
-            <div class="card-value">{claude.latestEvent?.landedAtBeijing || '—'}</div>
-            <div class="card-sub">原因：{claude.latestEvent?.reasonZh || '该记录未说明'}</div>
-            {claude.latestEvent?.postUrl && (
-              <a href={claude.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">该事件原帖</a>
-            )}
-          </div>
-          <div class="bento-card">
-            <div class="card-label">历史间隔参考点</div>
-            <div class="card-value">{claude.nextEstimated.dateBeijing} <span class="time-sub">{claude.nextEstimated.timeBeijing}</span></div>
-            <div class="card-sub">{claude.nextEstimated.relativeTextZh}</div>
-            <div class="card-hint">基于 {claude.cadenceIntervalCount} 个全局重置间隔，不是官方排期</div>
-          </div>
-          <div class="bento-card">
-            <div class="card-label">全局重置间隔中位数</div>
-            <div class="card-value">{claude.typicalGapDays ?? '—'} <span class="unit">天</span></div>
-            <div class="card-sub">已读取的近 30 天记录：{status === 'unavailable' ? '—' : claude.resets30d} 次重置，{status === 'unavailable' ? '—' : claude.cards30d} 次发卡</div>
-            <div class="card-hint">来源：WhenReset.dev · 记录可能不完整</div>
-          </div>
-        </div>
-
-        <!-- Window Time Calculator for Claude -->
-        <div class="tool-card">
+      <div class="window-utilities" data-window="claude">
+        <div class="window-calculator">
           <div class="tool-header">
             <div>
               <h2 class="tool-title">五小时窗口时间计算器</h2>
@@ -318,7 +384,7 @@ const jsonLd = [
             <div class="calc-input-group">
               <label for="claude-window-start">已知窗口起点（北京时间）</label>
               <input type="datetime-local" id="claude-window-start" class="time-input" step="60" />
-              <button type="button" id="claude-calculate" class="btn btn-dark">按 5 小时计算</button>
+              <button type="button" id="claude-calculate" class="pill">按 5 小时计算</button>
             </div>
             <div class="calc-arrow" aria-hidden="true">➔</div>
             <div class="calc-result-box" aria-live="polite">
@@ -375,58 +441,8 @@ const jsonLd = [
           </div>
         </div>
       </div>
-
-      <!-- Grok Section -->
-      <div id="section-grok" class="provider-section">
-        {grok.watchNotice?.isOpen && (
-          <div class="alert-banner">
-            <div class="alert-content">
-              <div class="alert-title">{grok.watchNotice.titleZh || "来源中的待发生通知"}</div>
-              <p class="alert-text">{grok.watchNotice.text}</p>
-              {grok.watchNotice.scheduledAtBeijing && (
-                <div class="alert-meta">来源所列时间：北京时间 {grok.watchNotice.scheduledAtBeijing}</div>
-              )}
-            </div>
-            {grok.watchNotice.tweetUrl && (
-              <a href={grok.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="btn btn-dark alert-btn">
-                查看来源原帖
-              </a>
-            )}
-          </div>
-        )}
-
-        <!-- 4 Stats Cards Bento -->
-        <div class="stats-bento">
-          <div class="bento-card">
-            <div class="card-label">最近一条事件</div>
-            <div class="card-value highlight">{grok.latestEvent?.typeLabelZh || '暂无记录'}</div>
-            <div class="card-sub">{grok.latestEvent?.timeAgoZh || '—'}</div>
-            <div class="card-sub">适用范围：{grok.latestEvent?.scopeZh || '未说明'}</div>
-          </div>
-          <div class="bento-card">
-            <div class="card-label">该事件时间（北京时间）</div>
-            <div class="card-value">{grok.latestEvent?.landedAtBeijing || '—'}</div>
-            <div class="card-sub">原因：{grok.latestEvent?.reasonZh || '该记录未说明'}</div>
-            {grok.latestEvent?.postUrl && (
-              <a href={grok.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">该事件原帖</a>
-            )}
-          </div>
-          <div class="bento-card">
-            <div class="card-label">历史间隔参考点</div>
-            <div class="card-value">{grok.nextEstimated.dateBeijing} <span class="time-sub">{grok.nextEstimated.timeBeijing}</span></div>
-            <div class="card-sub">{grok.nextEstimated.relativeTextZh}</div>
-            <div class="card-hint">基于 {grok.cadenceIntervalCount} 个全局重置间隔，不是官方排期</div>
-          </div>
-          <div class="bento-card">
-            <div class="card-label">全局重置间隔中位数</div>
-            <div class="card-value">{grok.typicalGapDays ?? '—'} <span class="unit">天</span></div>
-            <div class="card-sub">已读取的近 30 天记录：{status === 'unavailable' ? '—' : grok.resets30d} 次重置，{status === 'unavailable' ? '—' : grok.cards30d} 次发卡</div>
-            <div class="card-hint">来源：WhenReset.dev · 记录可能不完整</div>
-          </div>
-        </div>
-
-        <!-- Window Time Calculator for Grok -->
-        <div class="tool-card">
+      <div class="window-utilities" data-window="grok">
+        <div class="window-calculator">
           <div class="tool-header">
             <div>
               <h2 class="tool-title">五小时窗口时间计算器</h2>
@@ -437,7 +453,7 @@ const jsonLd = [
             <div class="calc-input-group">
               <label for="grok-window-start">已知窗口起点（北京时间）</label>
               <input type="datetime-local" id="grok-window-start" class="time-input" step="60" />
-              <button type="button" id="grok-calculate" class="btn btn-dark">按 5 小时计算</button>
+              <button type="button" id="grok-calculate" class="pill">按 5 小时计算</button>
             </div>
             <div class="calc-arrow" aria-hidden="true">➔</div>
             <div class="calc-result-box" aria-live="polite">
@@ -494,37 +510,8 @@ const jsonLd = [
           </div>
         </div>
       </div>
-
-      <!-- Google Section -->
-      <div id="section-google" class="provider-section">
-        <div class="stats-bento">
-          <div class="bento-card">
-            <div class="card-label">每日 RPD 固定清零（太平洋午夜）</div>
-            <div class="card-value highlight">{google.dailySchedule?.nextDateBeijing} <span class="time-sub">{google.dailySchedule?.nextTimeBeijing}</span></div>
-            <div class="card-sub">{google.dailySchedule?.countdownZh}</div>
-            <div class="card-sub">{google.dailySchedule?.ruleNoteZh}</div>
-          </div>
-          <div class="bento-card">
-            <div class="card-label">最近一次午夜清零（北京时间）</div>
-            <div class="card-value">{google.dailySchedule?.lastDailyBeijing || '—'}</div>
-            <div class="card-sub">适用：Google AI Studio / Gemini CLI 每日配额</div>
-            <a href="/whenreset/google/" class="card-link">查看 Google 专属页与按模型计池规则</a>
-          </div>
-          <div class="bento-card">
-            <div class="card-label">Antigravity 配额隔离机制</div>
-            <div class="card-value">按模型独立计池</div>
-            <div class="card-sub">高阶推理模型限流时，切换 Flash / Flash-Lite 可继续使用</div>
-            <div class="card-hint"><a href="/errors/gemini-cli-quota-exceeded-429/">查看 429 Resource Exhausted 排查指南 →</a></div>
-          </div>
-          <div class="bento-card">
-            <div class="card-label">全局重置与发卡事件（近 30 天）</div>
-            <div class="card-value">{status === 'unavailable' ? '—' : google.resets30d} <span class="unit">次重置</span></div>
-            <div class="card-sub">最近公开事件：{google.latestEvent?.typeLabelZh || '暂无公开全局事件'}</div>
-            <div class="card-hint">来源：Google AI / WhenReset.dev</div>
-          </div>
-        </div>
-
-        <div class="tool-card">
+      <div class="window-utilities" data-window="google">
+        <div class="window-calculator">
           <div class="tool-header">
             <div>
               <h2 class="tool-title">Google / Antigravity 五小时窗口计算器</h2>
@@ -535,7 +522,7 @@ const jsonLd = [
             <div class="calc-input-group">
               <label for="google-window-start">已知窗口起点（北京时间）</label>
               <input type="datetime-local" id="google-window-start" class="time-input" step="60" />
-              <button type="button" id="google-calculate" class="btn btn-dark">按 5 小时计算</button>
+              <button type="button" id="google-calculate" class="pill">按 5 小时计算</button>
             </div>
             <div class="calc-arrow" aria-hidden="true">➔</div>
             <div class="calc-result-box" aria-live="polite">
@@ -546,6 +533,14 @@ const jsonLd = [
           </div>
         </div>
       </div>
+        <nav class="provider-direct-links mono" aria-label="模型专属监控页与实操指南">
+          <span>独立看板：</span>
+          <a href="/whenreset/codex/">OpenAI Codex 专属页 →</a>
+          <a href="/whenreset/claude/">Anthropic Claude 专属页 →</a>
+          <a href="/whenreset/grok/">xAI Grok 专属页 →</a>
+          <a href="/whenreset/google/">Google Gemini 专属页 →</a>
+          <a href="/articles/ai-quota-reset-radar-guide/">额度规则与规划实操指南 →</a>
+        </nav>
 
       <!-- Weekly Quota & Pacing Calculator -->
       <section id="weekly-calculator-app" class="planner-section">
@@ -641,7 +636,7 @@ const jsonLd = [
             <p class="hub-desc">使用 NetNewsWire、Feedly、Follow 或微信读书等任意 RSS 阅读器订阅，每次出现全局重置或发卡时自动推送到收件箱。</p>
             <div class="hub-action">
               <input type="text" readonly value="https://www.tsalon.tech/whenreset/rss.xml" class="hub-input" id="rss-link-input" />
-              <button type="button" class="btn btn-outline" id="copy-rss-btn">复制链接</button>
+              <button type="button" class="pill outline" id="copy-rss-btn">复制链接</button>
             </div>
           </div>
 
@@ -654,7 +649,7 @@ const jsonLd = [
             </div>
             <p class="hub-desc">通过 GitHub Actions 定时轮询我们开放的 <code>/api/reset/data</code> 接口，出现最新重置事件时自动通知团队群。</p>
             <div class="hub-action">
-              <a href="https://github.com/Blackdcp/tsalon-web#whenreset-api" target="_blank" rel="noreferrer" class="btn btn-outline full-width">查看接口文档与 Actions 脚本</a>
+              <a href="https://github.com/Blackdcp/tsalon-web#whenreset-api" target="_blank" rel="noreferrer" class="pill outline full-width">查看接口文档与 Actions 脚本</a>
             </div>
           </div>
 
@@ -667,7 +662,7 @@ const jsonLd = [
             </div>
             <p class="hub-desc">开启当前设备系统级桌面通知。只要浏览器保持该标签页后台运行，检测到最新重置时将直接弹窗提醒。</p>
             <div class="hub-action">
-              <button type="button" class="btn btn-dark full-width" id="desktop-notification-btn">开启本设备桌面通知</button>
+              <button type="button" class="pill full-width" id="desktop-notification-btn">开启本设备桌面通知</button>
             </div>
           </div>
 
@@ -681,7 +676,7 @@ const jsonLd = [
             <p class="hub-desc">将我们的免鉴权 MCP Server 填入 <code>.mcp.json</code>，即可在 IDE 或终端里直接让 Agent 查询最新重置预测与 5 小时恢复时间。</p>
             <div class="hub-action">
               <input type="text" readonly value="https://www.tsalon.tech/api/reset/mcp" class="hub-input" id="mcp-link-input" />
-              <button type="button" class="btn btn-outline" onclick="navigator.clipboard?.writeText('https://www.tsalon.tech/api/reset/mcp'); this.textContent='已复制 ✓';">复制 MCP</button>
+              <button type="button" class="pill outline" onclick="navigator.clipboard?.writeText('https://www.tsalon.tech/api/reset/mcp'); this.textContent='已复制 ✓';">复制 MCP</button>
             </div>
           </div>
         </div>
@@ -774,720 +769,3 @@ const jsonLd = [
     });
   }
 </script>
-
-<style>
-  .pulse-dot.unavailable { background: var(--text-tertiary); animation: none; }
-  .reset-page {
-    padding-top: var(--space-12);
-    padding-bottom: var(--space-24);
-    min-height: 80vh;
-  }
-
-  .reset-hero {
-    margin-bottom: var(--space-12);
-    padding-bottom: var(--space-8);
-    border-bottom: 1px solid var(--border-default);
-  }
-
-  .hero-top-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 4px 12px;
-    background: var(--background-subtle);
-    border: 1px solid var(--border-default);
-    font-size: var(--text-12);
-    font-family: var(--font-mono);
-    color: var(--text-secondary);
-    margin-bottom: var(--space-4);
-    border-radius: 999px;
-  }
-
-  .pulse-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 8px #10b981;
-    animation: pulse 2s infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.4; transform: scale(0.85); }
-  }
-
-  .hero-desc {
-    max-width: 720px;
-    color: var(--text-secondary);
-    font-size: var(--text-15);
-    line-height: 1.6;
-    margin: 0 0 var(--space-8);
-  }
-
-  .provider-tabs {
-    display: flex;
-    gap: var(--space-3);
-  }
-
-  .tab-btn {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-6);
-    background: var(--background-subtle);
-    border: 1px solid var(--border-default);
-    color: var(--text-secondary);
-    font-size: var(--text-14);
-    font-weight: var(--font-weight-medium);
-    cursor: pointer;
-    transition: all var(--duration-base) var(--ease-standard);
-  }
-
-  .tab-btn:hover {
-    background: #fff;
-    border-color: var(--color-ink-950);
-    color: var(--color-ink-950);
-  }
-
-  .tab-btn.active {
-    background: var(--color-ink-950);
-    color: #fff;
-    border-color: var(--color-ink-950);
-  }
-
-  .tab-badge {
-    font-size: var(--text-10);
-    padding: 2px 6px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 4px;
-    font-family: var(--font-mono);
-  }
-
-  .tab-btn:not(.active) .tab-badge {
-    background: var(--border-default);
-    color: var(--text-secondary);
-  }
-
-  .provider-section {
-    display: none;
-  }
-
-  .provider-section.active {
-    display: block;
-  }
-
-  /* Alert Banner */
-  .alert-banner {
-    margin-bottom: var(--space-8);
-    padding: var(--space-5) var(--space-6);
-    background: #fffbeb;
-    border: 1px solid #fde68a;
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-  }
-
-  .alert-content {
-    flex: 1;
-  }
-
-  .alert-title {
-    font-weight: var(--font-weight-bold);
-    color: #92400e;
-    margin-bottom: 2px;
-  }
-
-  .alert-text {
-    font-size: var(--text-13);
-    color: #78350f;
-    margin: 0;
-  }
-
-  .alert-meta {
-    font-size: var(--text-11);
-    font-family: var(--font-mono);
-    color: #b45309;
-    margin-top: 4px;
-  }
-
-  .alert-btn {
-    white-space: nowrap;
-  }
-
-  /* Stats Bento Grid */
-  .stats-bento {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-4);
-    margin-bottom: var(--space-10);
-  }
-
-  .bento-card {
-    background: #fff;
-    border: 1px solid var(--border-default);
-    padding: var(--space-6);
-    display: flex;
-    flex-direction: column;
-    position: relative;
-  }
-
-  .card-label {
-    font-size: var(--text-11);
-    font-family: var(--font-mono);
-    color: var(--text-tertiary);
-    text-transform: uppercase;
-    margin-bottom: var(--space-3);
-  }
-
-  .card-value {
-    font-size: 1.85rem;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-ink-950);
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-    margin-bottom: var(--space-2);
-  }
-
-  .card-value.highlight {
-    color: var(--ink);
-  }
-
-  .time-sub {
-    font-size: 1.1rem;
-    font-weight: var(--font-weight-normal);
-    color: var(--text-secondary);
-  }
-
-  .unit {
-    font-size: 1.1rem;
-    font-weight: var(--font-weight-normal);
-    color: var(--text-tertiary);
-  }
-
-  .card-sub {
-    font-size: var(--text-12);
-    color: var(--text-secondary);
-    line-height: 1.4;
-  }
-
-  .card-hint {
-    font-size: var(--text-10);
-    font-family: var(--font-mono);
-    color: var(--text-tertiary);
-    margin-top: auto;
-    padding-top: var(--space-3);
-  }
-
-  .card-link {
-    font-size: var(--text-11);
-    color: var(--ink);
-    margin-top: var(--space-2);
-    text-decoration: underline;
-  }
-
-  /* Window time calculator */
-  .tool-card {
-    background: var(--background-subtle);
-    border: 1px solid var(--border-default);
-    padding: var(--space-8);
-    margin-bottom: var(--space-10);
-  }
-
-  .tool-header {
-    display: flex;
-    gap: var(--space-4);
-    align-items: flex-start;
-    margin-bottom: var(--space-6);
-  }
-
-  .tool-title {
-    font-size: var(--text-18);
-    font-weight: var(--font-weight-bold);
-    margin: 0 0 var(--space-1);
-  }
-
-  .tool-sub {
-    font-size: var(--text-13);
-    color: var(--text-secondary);
-    margin: 0;
-  }
-
-  .calc-row {
-    flex-wrap: wrap;
-    display: flex;
-    align-items: center;
-    gap: var(--space-6);
-    background: #fff;
-    border: 1px solid var(--border-default);
-    padding: var(--space-6);
-  }
-
-  .calc-input-group {
-    max-width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .calc-input-group label {
-    font-size: var(--text-11);
-    font-family: var(--font-mono);
-    color: var(--text-tertiary);
-  }
-
-  .time-input {
-    max-width: 100%;
-    font-size: 1rem;
-    font-family: var(--font-mono);
-    font-weight: var(--font-weight-bold);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-default);
-    background: var(--background-subtle);
-  }
-
-  .time-input.full-width {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .calc-arrow {
-    font-size: 1.5rem;
-    color: var(--text-tertiary);
-  }
-
-  .calc-result-box {
-    flex: 1 1 240px;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .result-label {
-    font-size: var(--text-11);
-    font-family: var(--font-mono);
-    color: var(--text-tertiary);
-  }
-
-  .result-time {
-    overflow-wrap: anywhere;
-    font-size: 1.4rem;
-    font-weight: var(--font-weight-bold);
-    color: #059669;
-    font-family: var(--font-mono);
-  }
-
-  .result-tips {
-    font-size: var(--text-12);
-    color: var(--text-secondary);
-  }
-
-  /* Table Section */
-  .history-section {
-    margin-top: var(--space-12);
-  }
-
-  .history-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: var(--space-4);
-    padding-bottom: var(--space-3);
-    border-bottom: 2px solid var(--color-ink-950);
-  }
-
-  .history-title {
-    font-size: var(--text-20);
-    font-weight: var(--font-weight-bold);
-    margin: 0;
-  }
-
-  .history-count {
-    font-size: var(--text-12);
-    font-family: var(--font-mono);
-    color: var(--text-tertiary);
-  }
-
-  .table-responsive {
-    overflow-x: auto;
-  }
-
-  .radar-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-13);
-  }
-
-  .radar-table th,
-  .radar-table td {
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border-default);
-    text-align: left;
-  }
-
-  .radar-table th {
-    font-size: var(--text-11);
-    font-family: var(--font-mono);
-    color: var(--text-tertiary);
-    background: var(--background-subtle);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .radar-table tr:hover td {
-    background: rgba(0, 0, 0, 0.015);
-  }
-
-  .cell-date {
-    font-family: var(--font-mono);
-    font-weight: var(--font-weight-medium);
-    white-space: nowrap;
-  }
-
-  .cell-scope {
-    font-size: var(--text-12);
-    color: var(--text-secondary);
-  }
-
-  .cell-reason {
-    max-width: 320px;
-    line-height: 1.4;
-  }
-
-  .cell-timeago {
-    font-size: var(--text-11);
-    color: var(--text-tertiary);
-    white-space: nowrap;
-  }
-
-  .badge {
-    display: inline-block;
-    padding: 2px 8px;
-    font-size: var(--text-11);
-    font-weight: var(--font-weight-medium);
-    border-radius: 2px;
-    white-space: nowrap;
-  }
-
-  .badge-reset {
-    background: #ecfdf5;
-    color: #047857;
-    border: 1px solid #a7f3d0;
-  }
-
-  .badge-card {
-    background: var(--mist);
-    color: var(--ink);
-    border: 1px solid var(--line);
-  }
-
-  .src-link {
-    font-size: var(--text-12);
-    color: var(--text-secondary);
-    text-decoration: underline;
-  }
-
-  /* Section badge tag */
-  .section-badge-tag {
-    display: inline-block;
-    font-size: var(--text-11);
-    font-family: var(--font-mono);
-    color: var(--ink);
-    background: var(--mist);
-    border: 1px solid var(--line);
-    padding: 2px 8px;
-    border-radius: 999px;
-    margin-bottom: var(--space-2);
-  }
-
-  .section-title {
-    font-size: var(--text-24);
-    font-weight: var(--font-weight-bold);
-    margin: 0 0 var(--space-2);
-  }
-
-  .section-sub {
-    font-size: var(--text-14);
-    color: var(--text-secondary);
-    margin: 0 0 var(--space-6);
-    max-width: 680px;
-  }
-
-  /* Weekly Planner Section */
-  .planner-section {
-    margin-top: var(--space-16);
-    padding: var(--space-8);
-    background: #fafafa;
-    border: 1px solid var(--border-default);
-  }
-
-  .planner-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    margin-bottom: var(--space-6);
-  }
-
-  .calc-presets {
-    display: flex;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  .calc-preset-btn {
-    font-size: var(--text-12);
-    padding: 6px 14px;
-    border: 1px solid var(--border-default);
-    background: #fff;
-    cursor: pointer;
-    border-radius: 4px;
-    transition: all 0.2s ease;
-  }
-
-  .calc-preset-btn:hover {
-    border-color: var(--color-ink-950);
-  }
-
-  .calc-preset-btn.active {
-    background: var(--color-ink-950);
-    color: #fff;
-    border-color: var(--color-ink-950);
-  }
-
-  .planner-body {
-    display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    gap: var(--space-8);
-  }
-
-  .planner-controls {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-  }
-
-  .control-card {
-    background: #fff;
-    border: 1px solid var(--border-default);
-    padding: var(--space-5);
-  }
-
-  .control-label {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: var(--text-13);
-    font-weight: var(--font-weight-bold);
-    margin-bottom: var(--space-3);
-  }
-
-  .control-hint {
-    font-size: var(--text-11);
-    color: var(--text-tertiary);
-    font-weight: normal;
-  }
-
-  .range-wrap {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-  }
-
-  .custom-range {
-    flex: 1;
-    height: 6px;
-    cursor: pointer;
-  }
-
-  .range-number-box {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    background: var(--background-subtle);
-    border: 1px solid var(--border-default);
-    padding: 2px 8px;
-  }
-
-  .number-input {
-    width: 48px;
-    border: none;
-    background: transparent;
-    font-family: var(--font-mono);
-    font-weight: bold;
-    font-size: 1rem;
-    text-align: right;
-  }
-
-  .planner-results {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .planner-metrics {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-4);
-  }
-
-  .metric-card {
-    background: #fff;
-    border: 1px solid var(--border-default);
-    padding: var(--space-4);
-    display: flex;
-    flex-direction: column;
-  }
-
-  .metric-label {
-    font-size: var(--text-11);
-    color: var(--text-tertiary);
-    margin-bottom: var(--space-1);
-  }
-
-  .metric-val {
-    font-size: 1.4rem;
-    color: var(--color-ink-950);
-    margin-bottom: var(--space-1);
-  }
-
-  .metric-hint {
-    font-size: var(--text-10);
-    color: var(--text-secondary);
-    margin-top: auto;
-  }
-
-  .pace-badge {
-    display: inline-block;
-    padding: 2px 10px;
-    font-size: var(--text-12);
-    font-weight: bold;
-    border-radius: 4px;
-  }
-
-  .badge-success { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
-  .badge-info { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
-  .badge-warning { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-  .badge-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
-  .badge-due { background: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; }
-  .badge-neutral { background: #f3f4f6; color: #6b7280; }
-
-  .planner-verdict-box {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    background: #fff;
-    border: 1px solid var(--border-default);
-    padding: var(--space-4);
-  }
-
-  .verdict-text { font-size: var(--text-13); margin: 0; color: var(--text-secondary); line-height: 1.5; }
-
-  /* Hub section */
-  .notification-hub-section {
-    margin-top: var(--space-16);
-  }
-
-  .hub-cards-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-6);
-  }
-
-  .hub-card {
-    background: #fff;
-    border: 1px solid var(--border-default);
-    padding: var(--space-6);
-    display: flex;
-    flex-direction: column;
-  }
-
-  .hub-card-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin-bottom: var(--space-3);
-  }
-
-  .hub-title { font-size: var(--text-16); font-weight: bold; margin: 0 0 2px; }
-  .hub-tag { font-size: var(--text-10); font-family: var(--font-mono); color: var(--text-tertiary); }
-  .hub-desc { font-size: var(--text-12); color: var(--text-secondary); line-height: 1.5; margin: 0 0 var(--space-5); flex: 1; }
-  .hub-action { display: flex; gap: var(--space-2); align-items: center; }
-  .hub-input { flex: 1; font-size: var(--text-11); font-family: var(--font-mono); padding: 6px 8px; border: 1px solid var(--border-default); background: var(--background-subtle); min-width: 0; }
-  .btn-outline { border: 1px solid var(--border-default); background: #fff; color: var(--color-ink-950); padding: 6px 12px; font-size: var(--text-12); cursor: pointer; white-space: nowrap; }
-  .btn-outline:hover { background: var(--background-subtle); }
-  .full-width { width: 100%; text-align: center; box-sizing: border-box; }
-  .disabled { opacity: 0.6; cursor: default; }
-
-  /* FAQ Section */
-  .faq-section {
-    margin-top: var(--space-20);
-    padding-top: var(--space-12);
-    border-top: 1px solid var(--border-default);
-  }
-
-  .faq-main-title {
-    font-size: var(--text-24);
-    font-weight: var(--font-weight-bold);
-    margin-bottom: var(--space-8);
-  }
-
-  .faq-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-8);
-  }
-
-  .faq-item {
-    background: #fff;
-    padding: var(--space-6);
-    border: 1px solid var(--border-default);
-  }
-
-  .faq-q {
-    font-size: var(--text-15);
-    font-weight: var(--font-weight-bold);
-    margin: 0 0 var(--space-2);
-  }
-
-  .faq-a {
-    font-size: var(--text-13);
-    color: var(--text-secondary);
-    line-height: 1.6;
-    margin: 0;
-  }
-
-  @media (max-width: 1024px) {
-    .stats-bento {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .faq-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .alert-banner { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
-    .alert-content { min-width: 0; overflow-wrap: anywhere; }
-    .alert-btn { grid-column: 2; justify-self: start; max-width: 100%; white-space: normal; }
-    .provider-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .tab-btn { min-width: 0; justify-content: center; padding: var(--space-3); }
-    .tab-badge { display: none; }
-    .stats-bento {
-      grid-template-columns: 1fr;
-    }
-    .calc-row {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .calc-arrow {
-      display: none;
-    }
-    .planner-body {
-      grid-template-columns: 1fr;
-    }
-    .hub-cards-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>

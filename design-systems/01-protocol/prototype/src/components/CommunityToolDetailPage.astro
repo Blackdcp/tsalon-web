@@ -15,19 +15,23 @@ const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 const origin = 'https://www.tsalon.tech';
 const pageUrl = `${origin}${url(`/tools/${tool.slug}/`)}`;
-const desc = en ? tool.taglineEn || tool.tagline : tool.tagline;
+const localText = (value?: string) => en && /\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim();
+const displayName = (localText(tool.name) || tool.slug).replace(/[.。]+$/, '');
+const maker = localText(tool.maker);
+const notes = localText(tool.notes);
+const desc = en ? localText(tool.taglineEn) || localText(tool.tagline) || 'A developer tool shared by the T Salon community.' : tool.tagline;
 const badgeCode = `<a href="${pageUrl}" target="_blank" rel="noopener"><img src="${origin}/tools/badge.svg" alt="Featured on T Salon" width="168" height="36" /></a>`;
 
 const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: tool.name,
+    name: displayName,
     description: desc,
     url: tool.url,
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Web',
-    ...(tool.maker ? { author: { '@type': 'Organization', name: tool.maker } } : {}),
+    ...(maker ? { author: { '@type': 'Organization', name: maker } } : {}),
   },
   {
     '@context': 'https://schema.org',
@@ -35,35 +39,37 @@ const jsonLd = [
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: t('首页', 'Home'), item: `${origin}${url('/')}` },
       { '@type': 'ListItem', position: 2, name: t('工具', 'Tools'), item: `${origin}${url('/tools/')}` },
-      { '@type': 'ListItem', position: 3, name: tool.name, item: pageUrl },
+      { '@type': 'ListItem', position: 3, name: displayName, item: pageUrl },
     ],
   },
 ];
 ---
 <BaseLayout
   locale={locale}
-  title={`${tool.name} · ${t('社区工具', 'Community Tools')} · T Salon`}
+  title={`${displayName} · ${t('社区工具', 'Community Tools')} · T Salon`}
   description={desc}
   alternatePath={en ? `/tools/${tool.slug}/` : `/en/tools/${tool.slug}/`}
   jsonLd={jsonLd}
 >
-  <main class="v2-main">
-    <div class="lab-shell">
-      <article class="wrap lab-page">
-        <header class="lab-header">
+  <main class="v2-main instruments guide-lab">
+    <div class="guide-shell">
+      <article class="lab-page">
+      <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <header class="tool-head">
           <nav class="lab-breadcrumb" aria-label={t('面包屑', 'Breadcrumb')}>
             <a href={url('/tools/')}>{t('工具', 'Tools')}</a>
             <span aria-hidden="true">/</span>
-            <span aria-current="page">{tool.name}</span>
+            <span aria-current="page">{displayName}</span>
           </nav>
           <div class="lab-heading">
             <Fragment set:html={toolIconSvg('code')} />
             <div class="lab-heading-copy">
-              <h1>{tool.name}</h1>
+              <h1>{displayName}</h1>
               <p>{desc}</p>
               <div class="lab-status">
                 <span>{t('社区收录工具', 'Community listed')}</span>
-                {tool.maker && <span>{tool.maker}</span>}
+                {maker && <span>{maker}</span>}
                 {tool.publishedAt && <span>{tool.publishedAt}</span>}
               </div>
             </div>
@@ -72,13 +78,17 @@ const jsonLd = [
             </a>
           </div>
         </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
 
         <div class="lab-layout">
           <div class="lab-workbench">
             <section class="lab-pane">
               <h2>{t('工具简介', 'Overview')}</h2>
               <p>{desc}</p>
-              {tool.notes && <p style="margin-top:14px;color:var(--muted);">{tool.notes}</p>}
+              {notes && <p style="margin-top:14px;color:var(--muted);">{notes}</p>}
             </section>
             <section class="lab-pane">
               <h2>{t('社区徽章', 'Community badge')}</h2>
@@ -106,7 +116,8 @@ const jsonLd = [
             </div>
           </aside>
         </div>
-      </article>
+        </div>
+    </article>
     </div>
   </main>
 </BaseLayout>

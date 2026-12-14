@@ -120,8 +120,10 @@ const structuredData = [
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription} alternatePath={altPath} languageSwitchPath={altPath} jsonLd={structuredData}>
-  <main class="quota-sheet-page container tool-shell">
-    <nav class="breadcrumb tool-crumb" aria-label="Breadcrumb">
+  <main class="v2-main instruments quota-guide">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+    <nav class="tool-crumb" aria-label="Breadcrumb">
       <a href={isZh ? '/tools/' : '/en/tools/'}>{isZh ? '工具' : 'Tools'}</a>
       <span>/</span>
       <a href={isZh ? '/whenreset/' : '/en/whenreset/'}>{isZh ? 'WhenReset 重置雷达' : 'WhenReset Radar'}</a>
@@ -129,7 +131,7 @@ const structuredData = [
       <span aria-current="page">{isZh ? '2026 订阅配额总表' : '2026 Quotas Cheat Sheet'}</span>
     </nav>
 
-    <header class="hero-card tool-head">
+    <header class="tool-head">
       <h1>
         {isZh
           ? '2026 AI 编程订阅额度、RPM/TPM 与重置规则总表'
@@ -153,6 +155,10 @@ const structuredData = [
         </a>
       </div>
     </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
 
     <!-- Section 1: Anthropic Claude -->
     <section id="anthropic-claude" class="sheet-section">
@@ -410,144 +416,6 @@ const structuredData = [
         ))}
       </div>
     </section>
+    </div>
   </main>
 </BaseLayout>
-
-<style>
-  .quota-sheet-page {
-    padding-top: 2rem;
-    padding-bottom: 4rem;
-    max-width: 1120px;
-    margin: 0 auto;
-  }
-  .lead {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--text-muted, #9ca3af);
-    margin: 0 0 1.5rem;
-  }
-  .quick-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-  }
-  .sheet-section {
-    margin-bottom: 2.75rem;
-  }
-  .section-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.75rem;
-    margin-bottom: 0.5rem;
-  }
-  .section-header h2 {
-    font-size: 1.35rem;
-    margin: 0;
-  }
-  .sub-link {
-    font-size: 0.88rem;
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .sub-link:hover {
-    text-decoration: underline;
-  }
-  .section-desc {
-    color: var(--text-muted, #9ca3af);
-    font-size: 0.95rem;
-    margin: 0 0 1rem;
-    line-height: 1.6;
-  }
-  .table-wrap {
-    overflow-x: auto;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.015);
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.92rem;
-    min-width: 720px;
-  }
-  th,
-  td {
-    text-align: left;
-    padding: 0.9rem 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    vertical-align: top;
-    line-height: 1.5;
-  }
-  th {
-    font-weight: 600;
-    background: rgba(255, 255, 255, 0.04);
-    white-space: nowrap;
-  }
-  tr:last-child td {
-    border-bottom: none;
-  }
-  .action-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 1.25rem;
-    margin: 3rem 0;
-  }
-  .action-card {
-    display: block;
-    padding: 1.5rem;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.02);
-    text-decoration: none;
-    color: inherit;
-    transition: border-color 0.15s ease, transform 0.15s ease;
-  }
-  .action-card:hover {
-    border-color: var(--ink);
-    transform: translateY(-2px);
-  }
-  .action-tag {
-    display: inline-block;
-    font-family: var(--font-mono, monospace);
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    color: var(--ink);
-    margin-bottom: 0.5rem;
-  }
-  .action-card h3 {
-    font-size: 1.1rem;
-    margin: 0 0 0.5rem;
-  }
-  .action-card p {
-    font-size: 0.9rem;
-    color: var(--text-muted, #9ca3af);
-    margin: 0;
-    line-height: 1.55;
-  }
-  .faq-section h2 {
-    font-size: 1.35rem;
-    margin-bottom: 1rem;
-  }
-  .faq-list {
-    display: grid;
-    gap: 0.85rem;
-  }
-  .faq-item {
-    padding: 1.1rem 1.25rem;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.02);
-  }
-  .faq-item summary {
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .faq-item p {
-    margin: 0.65rem 0 0;
-    color: var(--text-muted, #9ca3af);
-    line-height: 1.65;
-    font-size: 0.94rem;
-  }
-</style>

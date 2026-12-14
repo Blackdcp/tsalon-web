@@ -48,8 +48,8 @@ const jsonLd = [
   languageSwitchPath={altPath}
   jsonLd={jsonLd}
 >
-  <main class="cmp-index-page tool-shell">
-    <div class="container cmp-container">
+  <main class="v2-main instruments comparisons">
+    <div class="wrap studio daylight">
       <nav class="cmp-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
         <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span>/</span>
@@ -66,11 +66,18 @@ const jsonLd = [
       </header>
 
       <div class="cmp-grid">
-        {COMPARISONS.map((entry) => (
-          <a class="cmp-card" href={`${prefix}/compare/${entry.slug}/`}>
+        {COMPARISONS.map((entry, index) => (
+          <a class:list={["cmp-card", { "lead-comparison": index === 0 }]} data-dark={index === 0 || undefined} href={`${prefix}/compare/${entry.slug}/`}>
             <span class="mono cmp-badge">{entry.badge}</span>
             <h2>{isEn ? entry.titleEn : entry.titleZh}</h2>
             <p>{isEn ? entry.descEn : entry.descZh}</p>
+            {index === 0 && (
+              <ol class="comparison-lineup">
+                {(isEn ? entry.columnsEn : entry.columnsZh).slice(1).map((column, position) => (
+                  <li><span>0{position + 1}</span>{column}</li>
+                ))}
+              </ol>
+            )}
             <strong class="cmp-link-text">{isEn ? 'View Comparison Matrix & Verdict →' : '查看完整对比表与选型结论 →'}</strong>
           </a>
         ))}
@@ -80,16 +87,3 @@ const jsonLd = [
     </div>
   </main>
 </BaseLayout>
-
-<style>
-  .cmp-index-page { padding-top: var(--space-12); padding-bottom: var(--space-24); }
-  .cmp-container { max-width: 960px; }
-  .cmp-lead { font-size: 1rem; color: var(--text-secondary); line-height: 1.7; margin: 0 0 2.25rem; }
-  .cmp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.15rem; margin-bottom: 2.5rem; }
-  .cmp-card { display: flex; flex-direction: column; padding: 1.4rem; border: 1px solid var(--border-default, var(--line)); border-radius: 14px; background: var(--background-page, #ffffff); text-decoration: none; color: inherit; transition: border-color 0.15s ease, transform 0.15s ease; }
-  .cmp-card:hover { border-color: var(--ink); transform: translateY(-2px); }
-  .cmp-badge { font-size: 0.72rem; color: var(--ink); font-weight: 700; margin-bottom: 0.5rem; }
-  .cmp-card h2 { font-size: 1.12rem; line-height: 1.38; margin: 0 0 0.65rem; }
-  .cmp-card p { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6; margin: 0 0 1.1rem; flex: 1; }
-  .cmp-link-text { font-size: 0.86rem; color: var(--ink); }
-</style>

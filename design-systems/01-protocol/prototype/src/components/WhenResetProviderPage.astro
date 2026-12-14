@@ -344,8 +344,9 @@ const jsonLd = [
   locale={locale}
   jsonLd={jsonLd}
 >
-  <main class="reset-page tool-shell">
-    <div class="container">
+  <main class="v2-main instruments radar single-provider">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
       <nav class="reset-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
         <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span aria-hidden="true">/</span>
@@ -391,13 +392,13 @@ const jsonLd = [
           <div class="alert-banner">
             <div class="alert-content">
               <div class="alert-title">{isEn ? (pData.watchNotice.titleEn || 'Notice in the source feed') : (pData.watchNotice.titleZh || '来源中的待发生通知')}</div>
-              <p class="alert-text">{pData.watchNotice.text}</p>
+              {(!isEn || !/[\u3400-\u9fff]/.test(pData.watchNotice.text || '')) && <p class="alert-text">{pData.watchNotice.text}</p>}
               {pData.watchNotice.scheduledAtBeijing && (
                 <div class="alert-meta">{isEn ? `Scheduled in the source: ${pData.watchNotice.scheduledAtBeijing} (UTC+8)` : `来源所列时间：北京时间 ${pData.watchNotice.scheduledAtBeijing}`}</div>
               )}
             </div>
             {pData.watchNotice.tweetUrl && (
-              <a href={pData.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="btn btn-dark alert-btn">
+              <a href={pData.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="pill alert-btn">
                 {isEn ? 'Source Post' : '查看来源原帖'}
               </a>
             )}
@@ -405,17 +406,17 @@ const jsonLd = [
         )}
 
         {pData.dailySchedule && (
-          <div class="alert-banner" style="background:var(--mist); border-color:var(--line); margin-bottom:1.25rem;">
+          <div class="alert-banner">
             <div class="alert-content">
-              <div class="alert-title" style="color:var(--ink);">
+              <div class="alert-title">
                 {isEn
                   ? `Google Daily RPD Reset Schedule: ${pData.dailySchedule.nextDateBeijing} ${pData.dailySchedule.nextTimeBeijing} (UTC+8)`
                   : `Google 每日 RPD 固定清零时间：北京时间 ${pData.dailySchedule.nextDateBeijing} ${pData.dailySchedule.nextTimeBeijing}`}
               </div>
-              <p class="alert-text" style="color:var(--ink); margin:0.25rem 0;">
+              <p class="alert-text">
                 {isEn ? pData.dailySchedule.countdownEn : pData.dailySchedule.countdownZh} · {isEn ? pData.dailySchedule.ruleNoteEn : pData.dailySchedule.ruleNoteZh}
               </p>
-              <div class="alert-meta" style="color:var(--ink);">
+              <div class="alert-meta">
                 {isEn
                   ? `Last daily Midnight PT reset: ${pData.dailySchedule.lastDailyBeijing} (UTC+8)`
                   : `最近一次太平洋午夜清零：北京时间 ${pData.dailySchedule.lastDailyBeijing}`}
@@ -424,14 +425,14 @@ const jsonLd = [
           </div>
         )}
 
-        <div class="stats-bento">
-          <div class="bento-card">
+        <div class="event-readout">
+          <div class="reading">
             <div class="card-label">{isEn ? 'Latest Event' : '最近一条事件'}</div>
             <div class="card-value highlight">{isEn ? (pData.latestEvent?.typeLabelEn || 'No records') : (pData.latestEvent?.typeLabelZh || '暂无记录')}</div>
             <div class="card-sub">{isEn ? (pData.latestEvent?.timeAgoEn || '—') : (pData.latestEvent?.timeAgoZh || '—')}</div>
             <div class="card-sub">{isEn ? `Scope: ${pData.latestEvent?.scopeEn || 'Not specified'}` : `适用范围：${pData.latestEvent?.scopeZh || '未说明'}`}</div>
           </div>
-          <div class="bento-card">
+          <div class="reading">
             <div class="card-label">{isEn ? 'Event Time (UTC+8)' : '该事件时间（北京时间）'}</div>
             <div class="card-value">{pData.latestEvent?.landedAtBeijing || '—'}</div>
             <div class="card-sub">{isEn ? `Reason: ${pData.latestEvent?.reasonEn || 'Not specified in this record'}` : `原因：${pData.latestEvent?.reasonZh || '该记录未说明'}`}</div>
@@ -439,13 +440,13 @@ const jsonLd = [
               <a href={pData.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">{isEn ? 'Source post' : '该事件原帖'}</a>
             )}
           </div>
-          <div class="bento-card">
+          <div class="reading">
             <div class="card-label">{isEn ? 'Historical Cadence Reference' : '历史间隔参考点'}</div>
             <div class="card-value">{pData.nextEstimated.dateBeijing} <span class="time-sub">{pData.nextEstimated.timeBeijing}</span></div>
             <div class="card-sub">{isEn ? pData.nextEstimated.relativeTextEn : pData.nextEstimated.relativeTextZh}</div>
             <div class="card-hint">{isEn ? `Based on ${pData.cadenceIntervalCount} global reset intervals; not an official schedule` : `基于 ${pData.cadenceIntervalCount} 个全局重置间隔，不是官方排期`}</div>
           </div>
-          <div class="bento-card">
+          <div class="reading">
             <div class="card-label">{isEn ? 'Median Global Gap' : '全局重置间隔中位数'}</div>
             <div class="card-value">{pData.typicalGapDays ?? '—'} <span class="unit">{isEn ? 'days' : '天'}</span></div>
             <div class="card-sub">
@@ -457,7 +458,13 @@ const jsonLd = [
           </div>
         </div>
 
-        <div class="tool-card">
+        </div>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
+      <div class="window-utilities">
+        <div class="window-calculator">
           <div class="tool-header">
             <div>
               <h2 class="tool-title">{isEn ? `${pData.name} Five-Hour Window Calculator` : `${pData.name} 五小时窗口时间计算器`}</h2>
@@ -472,14 +479,14 @@ const jsonLd = [
             <div class="calc-input-group">
               <label for={`${provider}-window-start`}>{isEn ? 'Known window start (UTC+8)' : '已知窗口起点（北京时间）'}</label>
               <input type="datetime-local" id={`${provider}-window-start`} class="time-input" step="60" />
-              <button type="button" id={`${provider}-calculate`} class="btn btn-dark">{isEn ? 'Calculate with 5 hours' : '按 5 小时计算'}</button>
+              <button type="button" id={`${provider}-calculate`} class="pill">{isEn ? 'Calculate with 5 hours' : '按 5 小时计算'}</button>
             </div>
             <div class="calc-arrow" aria-hidden="true">➔</div>
             <div class="calc-result-box" aria-live="polite">
               <div class="result-label">{isEn ? 'Assumed window end (UTC+8)' : '假设窗口结束时间（北京时间）'}</div>
               <div class="result-time" id={`${provider}-calc-result`}>—</div>
               <div class="result-tips" id={`${provider}-calc-tips`}>{isEn ? 'Enter a known start, then select Calculate.' : '输入已知起点后点击计算按钮。'}</div>
-              <div class="result-hook" style="margin-top:0.55rem; padding-top:0.55rem; border-top:1px dashed rgba(148,163,184,0.35); font-size:0.78rem; color:var(--text-secondary);">
+              <div class="result-hook">
                 {isEn ? (
                   <>Tired of manual checks? <a href="/whenreset/rss.xml">Subscribe via RSS</a> · <a href="/en/about/#join">Join T Salon Community →</a></>
                 ) : (
@@ -520,7 +527,7 @@ const jsonLd = [
                       >
                         {isEn ? e.typeLabelEn : e.typeLabelZh}
                       </span>
-                      <div style="font-size:0.72rem; color:var(--text-tertiary); margin-top:0.2rem;">
+                      <div>
                         {isEn ? e.categoryLabelEn : e.categoryLabelZh}
                       </div>
                     </td>
@@ -649,7 +656,7 @@ const jsonLd = [
             <div class="planner-verdict-box">
               <div>
                 <p id="weekly-calc-summary" class="verdict-text">{isEn ? 'Calculating usage pacing and recommended daily budgets from your input...' : '正在根据您的输入计算消耗节奏与剩余预算...'}</p>
-                <p style="margin:0.45rem 0 0; font-size:0.8rem; color:var(--text-secondary);">
+                <p>
                   {isEn ? (
                     <>Want to compare your actual burn against community averages? <a href="/en/calculator/">Check API break-even</a> · <a href="/en/tokenrank/connect/">Run local --dry-run token checkup →</a></>
                   ) : (
@@ -693,175 +700,3 @@ const jsonLd = [
   initResetWindowCalculator(provider, locale);
   initWeeklyQuotaCalculator(locale);
 </script>
-
-<style>
-  .pulse-dot.unavailable { background: var(--text-tertiary); animation: none; }
-  .reset-page {
-    padding-top: var(--space-12);
-    padding-bottom: var(--space-24);
-    min-height: 80vh;
-  }
-  .reset-hero {
-    margin-bottom: var(--space-12);
-    padding-bottom: var(--space-8);
-    border-bottom: 1px solid var(--border-default);
-  }
-  .hero-top-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 4px 12px;
-    background: var(--background-subtle);
-    border: 1px solid var(--border-default);
-    font-size: var(--text-12);
-    font-family: var(--font-mono);
-    color: var(--text-secondary);
-    margin-bottom: var(--space-4);
-    border-radius: 999px;
-  }
-  .pulse-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 8px #10b981;
-  }
-  .hero-desc {
-    max-width: 740px;
-    color: var(--text-secondary);
-    font-size: var(--text-15);
-    line-height: 1.6;
-    margin: 0 0 var(--space-8);
-  }
-  .provider-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-  .tab-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-5);
-    background: var(--background-subtle);
-    border: 1px solid var(--border-default);
-    color: var(--text-secondary);
-    font-size: var(--text-14);
-    font-weight: var(--font-weight-medium);
-    text-decoration: none;
-    transition: all var(--duration-base) var(--ease-standard);
-  }
-  .tab-btn:hover {
-    background: #fff;
-    border-color: var(--color-ink-950);
-    color: var(--color-ink-950);
-  }
-  .tab-btn.active {
-    background: var(--color-ink-950);
-    color: #fff;
-    border-color: var(--color-ink-950);
-  }
-  .alert-banner {
-    margin-bottom: var(--space-8);
-    padding: var(--space-5) var(--space-6);
-    background: #fffbeb;
-    border: 1px solid #fde68a;
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-  }
-  .alert-content { flex: 1; }
-  .alert-title { font-weight: 700; color: #92400e; margin-bottom: 4px; }
-  .alert-text { margin: 0; color: #78350f; font-size: var(--text-14); }
-  .alert-meta { margin-top: 4px; font-size: var(--text-12); color: #b45309; font-family: var(--font-mono); }
-  .stats-bento {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-4);
-    margin-bottom: var(--space-8);
-  }
-  .bento-card {
-    background: #fff;
-    border: 1px solid var(--border-default);
-    padding: var(--space-5);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .card-label { font-size: var(--text-12); color: var(--text-tertiary); margin-bottom: var(--space-2); }
-  .card-value { font-size: var(--text-24); font-weight: var(--font-weight-bold); color: var(--color-ink-950); margin-bottom: var(--space-2); }
-  .card-value.highlight { color: var(--ink); }
-  .card-sub { font-size: var(--text-13); color: var(--text-secondary); }
-  .card-hint { font-size: var(--text-11); color: var(--text-tertiary); margin-top: var(--space-2); }
-  .card-link { display: inline-block; margin-top: var(--space-2); font-size: var(--text-12); color: var(--ink); text-decoration: none; }
-  .tool-card {
-    background: var(--background-subtle);
-    border: 1px solid var(--border-default);
-    padding: var(--space-6);
-    margin-bottom: var(--space-10);
-  }
-  .tool-header { display: flex; gap: var(--space-4); align-items: flex-start; margin-bottom: var(--space-5); }
-  .tool-title { margin: 0 0 4px; font-size: var(--text-18); }
-  .tool-sub { margin: 0; font-size: var(--text-13); color: var(--text-secondary); }
-  .calc-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-6); align-items: center; }
-  .calc-input-group { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
-  .calc-input-group label { width: 100%; font-size: var(--text-12); color: var(--text-secondary); }
-  .time-input { padding: 0.55rem 0.75rem; border: 1px solid var(--border-default); background: #fff; font-size: var(--text-14); }
-  .calc-result-box { background: #fff; border: 1px solid var(--border-default); padding: var(--space-4); }
-  .result-label { font-size: var(--text-12); color: var(--text-tertiary); }
-  .result-time { font-size: var(--text-20); font-weight: 700; margin: 4px 0; }
-  .result-tips { font-size: var(--text-12); color: var(--text-secondary); }
-  .history-section { margin-bottom: var(--space-12); }
-  .history-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-4); }
-  .history-title { margin: 0; font-size: var(--text-20); }
-  .history-count { font-size: var(--text-12); color: var(--text-tertiary); font-family: var(--font-mono); }
-  .table-responsive { overflow-x: auto; border: 1px solid var(--border-default); background: #fff; }
-  .radar-table { width: 100%; border-collapse: collapse; font-size: var(--text-13); text-align: left; }
-  .radar-table th, .radar-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-default); }
-  .radar-table th { background: var(--background-subtle); font-weight: 600; color: var(--text-secondary); }
-  .badge { display: inline-block; padding: 2px 8px; font-size: var(--text-11); border-radius: 4px; font-weight: 600; }
-  .badge-reset { background: var(--mist); color: var(--ink); }
-  .badge-card { background: #fef3c7; color: #92400e; }
-  .guide-section { margin-bottom: var(--space-12); padding: var(--space-8); border: 1px solid var(--border-default); background: #fff; }
-  .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-6); margin-top: var(--space-6); }
-  .guide-card h3 { margin: 0 0 var(--space-2); font-size: var(--text-16); }
-  .guide-card p { margin: 0; font-size: var(--text-13); color: var(--text-secondary); line-height: 1.65; }
-  .guide-more { margin: var(--space-6) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--border-default); font-size: var(--text-13); }
-  .planner-section { margin-bottom: var(--space-12); padding: var(--space-8); border: 1px solid var(--border-default); background: var(--background-subtle); }
-  .section-badge-tag { display: inline-block; font-size: var(--text-11); font-family: var(--font-mono); padding: 2px 8px; border: 1px solid var(--border-default); background: #fff; margin-bottom: var(--space-3); }
-  .planner-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
-  .section-title { margin: 0 0 var(--space-2); font-size: var(--text-22); }
-  .section-sub { margin: 0; font-size: var(--text-14); color: var(--text-secondary); max-width: 640px; }
-  .calc-presets { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
-  .calc-preset-btn { padding: 0.4rem 0.85rem; border: 1px solid var(--border-default); background: #fff; cursor: pointer; font-size: var(--text-12); }
-  .calc-preset-btn.active { background: var(--color-ink-950); color: #fff; border-color: var(--color-ink-950); }
-  .planner-body { display: grid; grid-template-columns: 1fr 1.2fr; gap: var(--space-6); }
-  .planner-controls { display: grid; gap: var(--space-4); }
-  .control-card { background: #fff; border: 1px solid var(--border-default); padding: var(--space-5); }
-  .control-label { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--space-3); font-weight: 600; font-size: var(--text-14); }
-  .control-hint { font-weight: 400; font-size: var(--text-12); color: var(--text-tertiary); }
-  .range-wrap { display: flex; gap: var(--space-4); align-items: center; }
-  .custom-range { flex: 1; }
-  .range-number-box { display: flex; align-items: center; gap: 4px; }
-  .number-input { width: 64px; padding: 0.35rem; border: 1px solid var(--border-default); text-align: right; }
-  .full-width { width: 100%; }
-  .planner-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-bottom: var(--space-4); }
-  .metric-card { background: #fff; border: 1px solid var(--border-default); padding: var(--space-4); }
-  .metric-label { font-size: var(--text-12); color: var(--text-tertiary); }
-  .metric-val { font-size: var(--text-20); margin: 6px 0; }
-  .metric-hint { font-size: var(--text-11); color: var(--text-tertiary); }
-  .pace-badge { display: inline-block; padding: 2px 8px; font-size: var(--text-12); border-radius: 4px; background: #dcfce7; color: #166534; }
-  .planner-verdict-box { display: flex; gap: var(--space-3); align-items: center; background: #fff; border: 1px solid var(--border-default); padding: var(--space-4); }
-  .verdict-text { margin: 0; font-size: var(--text-13); color: var(--text-secondary); }
-  .faq-section { margin-top: var(--space-12); }
-  .faq-main-title { margin: 0 0 var(--space-6); font-size: var(--text-22); }
-  .faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-6); }
-  .faq-item { background: #fff; border: 1px solid var(--border-default); padding: var(--space-6); }
-  .faq-q { margin: 0 0 var(--space-3); font-size: var(--text-16); }
-  .faq-a { margin: 0; font-size: var(--text-14); color: var(--text-secondary); line-height: 1.65; }
-  @media (max-width: 960px) {
-    .stats-bento { grid-template-columns: repeat(2, 1fr); }
-    .calc-row, .planner-body { grid-template-columns: 1fr; }
-    .calc-arrow { display: none; }
-  }
-</style>

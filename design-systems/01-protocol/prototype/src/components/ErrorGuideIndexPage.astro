@@ -52,8 +52,9 @@ const jsonLd = [
 ---
 
 <BaseLayout title={title} description={description} alternatePath={altPath} locale={locale} jsonLd={jsonLd}>
-  <main class="errors-page tool-shell">
-    <div class="container">
+  <main class="v2-main instruments diagnostics">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
       <nav class="errors-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
         <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span aria-hidden="true">/</span>
@@ -67,11 +68,18 @@ const jsonLd = [
             ? 'Hit an unexpected usage cap or sudden cost spike? Pick your error message below for the root cause, recovery calculation, and step-by-step fix.'
             : '写代码或跑 Agent 时突然遇到限流、配额提前耗尽或费用异常飙升？选择下方对应报错，直接获取一句话原因、恢复时间计算入口与实操解决步骤。'}
         </p>
+        <nav class="symptoms" aria-label={isEn ? 'Jump to symptom' : '按报错定位'}>
+          {ERROR_GUIDES.map(entry => <a href={'#' + entry.slug}>{entry.product} · {entry.code}</a>)}
+        </nav>
       </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
 
       <ul class="errors-grid">
         {ERROR_GUIDES.map((entry) => (
-          <li>
+          <li id={entry.slug}>
             <a href={`${prefix}/errors/${entry.slug}/`} class="error-card">
               <div class="error-card-top mono">
                 <span>{entry.product}</span>
@@ -89,77 +97,3 @@ const jsonLd = [
     </div>
   </main>
 </BaseLayout>
-
-<style>
-  .errors-page {
-    padding-top: var(--space-12);
-    padding-bottom: var(--space-24);
-    min-height: 75vh;
-  }
-  .errors-hero {
-    padding-bottom: var(--space-8);
-    border-bottom: 1px solid var(--border-default);
-    margin-bottom: var(--space-8);
-  }
-  .errors-lead {
-    max-width: 720px;
-    color: var(--text-secondary);
-    line-height: 1.65;
-    margin: 0;
-  }
-  .errors-grid {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-    gap: var(--space-5);
-  }
-  .error-card {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    padding: var(--space-6);
-    border: 1px solid var(--border-default);
-    background: #fff;
-    text-decoration: none;
-    color: inherit;
-    transition: border-color 0.15s ease;
-  }
-  .error-card:hover {
-    border-color: var(--color-ink-950);
-  }
-  .error-card-top {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    font-size: var(--text-11);
-    color: var(--text-tertiary);
-    margin-bottom: var(--space-3);
-  }
-  .error-card-top code {
-    display: inline-block;
-    width: fit-content;
-    padding: 2px 6px;
-    background: #fef2f2;
-    color: #b91c1c;
-    border-radius: 4px;
-  }
-  .error-card h2 {
-    margin: 0 0 var(--space-3);
-    font-size: 1.15rem;
-    line-height: 1.4;
-  }
-  .error-card p {
-    margin: 0 0 var(--space-4);
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    line-height: 1.6;
-    flex: 1;
-  }
-  .error-card-link {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--ink);
-  }
-</style>

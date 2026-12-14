@@ -247,113 +247,102 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
 ---
 
 <BaseLayout alternatePath="/en/tokenrank/" languageSwitchPath={`/en/tokenrank/?time=${timeFilter}&metric=${metricFilter}`} title="AI 编程 Token 用量排行榜与统计口径 — T Salon" description="查看社区参与者主动上报的 AI 编程 Token 用量排行，按时间范围切换含缓存、不含缓存与预估费用等指标。阅读统计口径与数据说明，了解榜单来源、缓存读取的处理方式，以及模型定价估算和实际账单之间的区别。" image="/images/home-community-group.webp" jsonLd={seoJsonLd}>
-  <main class="container page-content tool-shell">
+  <main class="v2-main instruments leaderboard">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
     
     <nav class="tool-crumb" aria-label="面包屑"><a href="/tools/">工具</a><span aria-hidden="true">/</span><span>TokenRank</span></nav>
-    <header class="page-title tool-head">
+    <header class="stage-heading tool-head">
       <div class="page-title-main">
         <h1>Token 排行榜</h1>
         <p class="page-subtitle">社区参与者上报的 AI 编程用量</p><p><a href="/tokenrank/methodology/">统计口径与数据说明 →</a></p>
       </div>
       <div class="page-title-side">
-        <a href="/tokenrank/connect/" class="tool-pill">立即接入统计</a>
+        <a href="/tokenrank/connect/" class="pill">立即接入统计</a>
       </div>
     </header>
-
-    <!-- Bento Grid Dashboard -->
-    <div class="bento-grid">
-      <!-- Card 1 -->
-      <div class="bento-card">
+      <div class="headline-figures">
+        <div class="figure-cell">
         <div class="bc-header">
-          <span class="bc-title">{timeFilter === 'today' ? '当日' : timeFilter === 'yesterday' ? '昨日' : timeFilter === 'all' ? '历史' : `近${timeFilter.replace('d', '天')}`}消耗 (Top 100) <span class="help-icon">?</span></span>
+          <span class="bc-title">{timeFilter === 'today' ? '当日' : timeFilter === 'yesterday' ? '昨日' : timeFilter === 'all' ? '历史' : `近${timeFilter.replace('d', '天')}`}消耗 · Token (Top 100)</span>
         </div>
         <div class="bc-value">
-          {formatDisplayAmount(globalSelected, metricFilter).replace('亿', '').replace('万', '')}
-          {formatDisplayAmount(globalSelected, metricFilter).includes('亿') ? <span class="bc-unit">亿</span> : formatDisplayAmount(globalSelected, metricFilter).includes('万') ? <span class="bc-unit">万</span> : ''}
+          {formatDisplayAmount(globalRawTokens, 'total').replace('亿', '').replace('万', '')}
+          {formatDisplayAmount(globalRawTokens, 'total').includes('亿') ? <span class="bc-unit">亿</span> : formatDisplayAmount(globalRawTokens, 'total').includes('万') ? <span class="bc-unit">万</span> : ''}
         </div>
-        <div class="bc-subtext">当前排行口径：{metricLabel}</div>
+        <div class="bc-subtext">当前排行口径：{metricLabel} · {formatDisplayAmount(globalSelected, metricFilter)}</div>
       </div>
-
-      <!-- Card 2 -->
-      <div class="bento-card">
+        <div class="figure-cell">
         <div class="bc-header">
-          <span class="bc-title">预估成本 <span class="help-icon">?</span></span>
+          <span class="bc-title">预估成本</span>
         </div>
         <div class="bc-value">
           <span class="bc-unit-prefix">$</span>{globalCost.toLocaleString(undefined, {maximumFractionDigits: 0})}
         </div>
         <div class="bc-subtext">按中央价目等效折算 · {PRICING_SNAPSHOT_DATE}</div>
       </div>
-
-      <!-- Card 3 -->
-      <div class="bento-card">
+        <div class="figure-cell">
         <div class="bc-header">
-          <span class="bc-title">不含缓存 token <span class="help-icon">?</span></span>
-        </div>
-        <div class="bc-value">
-          {(effectiveTokens / 100_000_000).toFixed(2)} <span class="bc-unit">亿</span>
-        </div>
-        <div class="bc-subtext">占原始 token 的 {(globalRawTokens > 0 ? (effectiveTokens / globalRawTokens) * 100 : 0).toFixed(1)}%</div>
-      </div>
-
-      <!-- Card 4 -->
-      <div class="bento-card">
-        <div class="bc-header">
-          <span class="bc-title">输出 token <span class="help-icon">?</span></span>
-        </div>
-        <div class="bc-value">
-          {formatAmountStr(globalOutputTokens)}
-        </div>
-        <div class="bc-subtext">所选时间范围内的生成输出</div>
-      </div>
-
-      <!-- Card 5 -->
-      <div class="bento-card">
-        <div class="bc-header">
-          <span class="bc-title">使用工具 <span class="help-icon">?</span></span>
-        </div>
-        <div class="bc-value">
-          {activeToolsCount} <span class="bc-unit">个</span>
-        </div>
-        <div class="bc-subtext">主力 {topTool}</div>
-      </div>
-
-      <!-- Card 6 -->
-      <div class="bento-card">
-        <div class="bc-header">
-          <span class="bc-title">预估生成时长 <span class="help-icon" title={`根据输出 token 换算的估计值，不代表实测耗时。\n当前估算基准：${averageGenerationSpeed} tokens/秒`}>?</span></span>
-        </div>
-        <div class="bc-value">
-          {aiTimeMinutes >= 60 ? (aiTimeMinutes / 60).toFixed(1) : aiTimeMinutes} <span class="bc-unit">{aiTimeMinutes >= 60 ? '小时' : '分钟'}</span>
-        </div>
-        <div class="bc-subtext">输出量 ÷ {averageGenerationSpeed} tokens/秒</div>
-      </div>
-
-      <!-- Card 7 -->
-      <div class="bento-card">
-        <div class="bc-header">
-          <span class="bc-title">缓存读占比 <span class="help-icon">?</span></span>
+          <span class="bc-title">缓存读占比</span>
         </div>
         <div class="bc-value">
           {globalCacheHitRate} <span class="bc-unit">%</span>
         </div>
         <div class="bc-subtext">缓存读 {formatAmountStr(globalCacheHitTokens)}</div>
       </div>
-
-      <!-- Card 8 -->
-      <div class="bento-card">
+      </div>
+      <div class="metric-rail">
+        <div class="figure-cell">
         <div class="bc-header">
-          <span class="bc-title">榜单人数 <span class="help-icon">?</span></span>
+          <span class="bc-title">不含缓存 token</span>
+        </div>
+        <div class="bc-value">
+          {(effectiveTokens / 100_000_000).toFixed(2)} <span class="bc-unit">亿</span>
+        </div>
+        <div class="bc-subtext">占原始 token 的 {(globalRawTokens > 0 ? (effectiveTokens / globalRawTokens) * 100 : 0).toFixed(1)}%</div>
+      </div>
+        <div class="figure-cell">
+        <div class="bc-header">
+          <span class="bc-title">输出 token</span>
+        </div>
+        <div class="bc-value">
+          {formatAmountStr(globalOutputTokens)}
+        </div>
+        <div class="bc-subtext">所选时间范围内的生成输出</div>
+      </div>
+        <div class="figure-cell">
+        <div class="bc-header">
+          <span class="bc-title">使用工具</span>
+        </div>
+        <div class="bc-value">
+          {activeToolsCount} <span class="bc-unit">个</span>
+        </div>
+        <div class="bc-subtext">主力 {topTool}</div>
+      </div>
+        <div class="figure-cell">
+        <div class="bc-header">
+          <span class="bc-title">预估生成时长</span>
+        </div>
+        <div class="bc-value">
+          {aiTimeMinutes >= 60 ? (aiTimeMinutes / 60).toFixed(1) : aiTimeMinutes} <span class="bc-unit">{aiTimeMinutes >= 60 ? '小时' : '分钟'}</span>
+        </div>
+        <div class="bc-subtext">输出量 ÷ {averageGenerationSpeed} tokens/秒</div>
+      </div>
+        <div class="figure-cell">
+        <div class="bc-header">
+          <span class="bc-title">榜单人数</span>
         </div>
         <div class="bc-value">
           {stats.totalUsers} <span class="bc-unit">人</span>
         </div>
         <div class="bc-subtext">所选时间范围内的 Top 100 用户</div>
       </div>
-    </div>
-
-    <!-- Time Filters -->
-    <div class="filter-panel-premium">
+      </div>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
+    <div class="rank-toolbar">
       <div class="time-filter-pills">
         <a rel="nofollow" href={`?time=today&metric=${metricFilter}`} class={`pill-item ${timeFilter === 'today' ? 'active' : ''}`}>今天</a>
         <a rel="nofollow" href={`?time=yesterday&metric=${metricFilter}`} class={`pill-item ${timeFilter === 'yesterday' ? 'active' : ''}`}>昨天</a>
@@ -399,7 +388,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
                 <strong>{currentUser.name}</strong>
               </div>
             </div>
-            <div class="lb-col-details" style="display: flex; align-items: center; gap: 0.85rem;">
+            <div class="lb-col-details">
               <span class="user-highlight-desc">感谢您的数据贡献</span>
               <button class="btn-share-mini" onclick="openShareModal()">生成海报分享</button>
             </div>
@@ -434,7 +423,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
 
       <!-- Main Leaderboard -->
       {leaderboard.length === 0 ? (
-        <div class="content-section" style="margin-top: 1rem;"><p>该时间段内暂无数据，快去抢首发吧！</p></div>
+        <div class="content-section"><p>该时间段内暂无数据，快去抢首发吧！</p></div>
       ) : (
         leaderboard.map((user, idx) => {
           const rank = idx + 1;
@@ -464,7 +453,10 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
                 </div>
               </div>
               <div class="lb-col-details">
-                {toolsBreakdown.map(({ tool, amount }) => {
+                <div class="tool-distribution" aria-hidden="true">
+                    {toolsBreakdown.map(({ amount }) => amount > 0 && <i style={{ flexGrow: amount }}></i>)}
+                  </div>
+                  {toolsBreakdown.map(({ tool, amount }) => {
                     const toolName = tool.charAt(0).toUpperCase() + tool.slice(1);
                     let tagClass = 'tag-default';
                     const t = tool.toLowerCase();
@@ -475,7 +467,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
                     return <span class={`tool-tag ${tagClass}`}>{toolName} {formatDisplayAmount(amount, metricFilter)}</span>;
                 })}
                 {userCacheRate(user) > 0 && (
-                  <span class="tool-tag" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;">缓存 {userCacheRate(user).toFixed(1)}%</span>
+                  <span class="tool-tag">缓存 {userCacheRate(user).toFixed(1)}%</span>
                 )}
               </div>
               <div class="lb-col-tokens">
@@ -534,651 +526,16 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
       <h2 id="tokenrank-faq-title">常见问题与统计说明</h2>
       <div class="tokenrank-faq-grid">
         {rankFaqItems.map((item) => (
-          <article class="tokenrank-faq-card">
-            <h3>{item.q}</h3>
+          <details class="answer"><summary>{item.q}</summary>
             <p>{item.a}</p>
-          </article>
+          </details>
         ))}
       </div>
     </section>
 
 
+    </div>
   </main>
 
   <ShareModal leaderboard={leaderboard} currentUser={currentUser} currentUserRank={currentUserRank} metric={metricFilter} time={timeFilter} />
 </BaseLayout>
-
-<style>
-  .page-content {
-    padding-top: 2rem;
-    padding-bottom: 4rem;
-  }
-  .lb-user-link {
-    color: inherit;
-    text-decoration: none;
-  }
-  .lb-user-link:hover {
-    text-decoration: underline;
-  }
-  .tool-benchmarks-section {
-    margin-top: 3rem;
-    padding: 1.75rem;
-    background: #fff;
-    border: 1px solid #eaeaea;
-    border-radius: 8px;
-  }
-  .tb-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
-  }
-  .tb-header h2 {
-    margin: 0.25rem 0 0;
-    font-size: 1.35rem;
-  }
-  .tb-json-link {
-    font-size: 0.8rem;
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .tb-intro {
-    font-size: 0.9rem;
-    color: #555;
-    line-height: 1.65;
-    margin: 0 0 1.25rem;
-  }
-  .tb-table-wrap {
-    overflow-x: auto;
-  }
-  .tb-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-    text-align: left;
-  }
-  .tb-table th, .tb-table td {
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid #f0f0f0;
-  }
-  .tb-table th {
-    background: #f8f9fa;
-    color: #64748b;
-    font-weight: 600;
-  }
-  .tokenrank-faq-section {
-    margin-top: 2.5rem;
-  }
-  .tokenrank-faq-section h2 {
-    font-size: 1.35rem;
-    margin: 0 0 1.25rem;
-  }
-  .tokenrank-faq-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-    gap: 1.25rem;
-  }
-  .tokenrank-faq-card {
-    background: #fff;
-    border: 1px solid #eaeaea;
-    border-radius: 8px;
-    padding: 1.25rem;
-  }
-  .tokenrank-faq-card h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1rem;
-    line-height: 1.4;
-  }
-  .tokenrank-faq-card p {
-    margin: 0;
-    font-size: 0.875rem;
-    color: #555;
-    line-height: 1.65;
-  }
-
-  .filter-panel-premium {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.5rem;
-    width: 100%;
-  }
-  
-  .page-subtitle {
-    font-size: 1.1rem;
-    color: #666;
-    margin-top: 0.5rem;
-    font-weight: 400;
-  }
-
-  .time-filter-pills {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .mode-switch-segmented {
-    display: inline-flex;
-    background: var(--mist);
-    padding: 3px;
-    border-radius: 24px;
-    border: 1px solid var(--line);
-  }
-
-  .mode-tab {
-    padding: 0.35rem 1rem;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #64748b;
-    text-decoration: none;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-  }
-
-  .mode-tab:hover {
-    color: var(--ink);
-  }
-
-  .mode-tab.active {
-    background: #ffffff;
-    color: var(--ink);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-  }
-
-  /* Bento Grid Dashboard - Exact Match */
-  .bento-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 2rem;
-  }
-  
-  .bento-card {
-    background: #fff;
-    border: 1px solid #f0f0f0;
-    border-radius: 8px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 124px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.01);
-  }
-
-  .bc-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-  
-  .bc-title {
-    font-size: 13px;
-    color: #999;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-weight: 400;
-  }
-  
-  
-  .bc-trend {
-    font-size: 12px;
-    font-weight: 700;
-  }
-  .bc-trend.positive { color: #10B981; }
-
-  .bc-value {
-    font-size: 30px;
-    font-weight: 700;
-    color: #1c1c1e;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
-    line-height: 1;
-    display: flex;
-    align-items: baseline;
-    letter-spacing: -0.5px;
-    margin-bottom: 8px;
-  }
-  
-  .bc-unit {
-    font-size: 13px;
-    font-weight: 500;
-    color: #1c1c1e;
-    margin-left: 4px;
-    letter-spacing: 0;
-  }
-  
-  .bc-unit-prefix {
-    font-size: 16px;
-    font-weight: 500;
-    margin-right: 2px;
-    color: #666;
-  }
-
-  .bc-subtext {
-    font-size: 12px;
-    color: #999;
-    margin-top: 0;
-    font-weight: 400;
-  }
-
-  /* Table Headers (Integrated Top Bar) */
-  .lb-header-row {
-    display: flex;
-    align-items: center;
-    padding: 0.9rem 1.5rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: var(--mist);
-    border-bottom: 1px solid var(--line);
-    gap: 1rem;
-  }
-  
-  /* Leaderboard List Container */
-  .leaderboard-list-container {
-    background: #fff;
-    border-radius: 12px;
-    border: 1px solid #eaeaea;
-    overflow: hidden;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-  }
-
-  .list-row {
-    display: flex;
-    align-items: center;
-    padding: 1.15rem 1.5rem;
-    border-bottom: 1px solid var(--mist);
-    transition: background 0.15s ease;
-    cursor: pointer;
-    gap: 1rem;
-  }
-  
-  .list-row:last-child {
-    border-bottom: none;
-  }
-
-  .list-row:hover {
-    background: #fafafa;
-  }
-  
-  /* Highlight Row (Current User) */
-  .list-row-highlight {
-    background: var(--mist);
-    border-left: 3px solid #10b981;
-  }
-  
-  .list-row-onboard {
-    background: #f8f9fa;
-    border-left: 3px solid #cbd5e1;
-  }
-
-  .user-highlight-desc {
-    font-size: 0.9rem;
-    color: #64748b;
-  }
-
-  /* 5 Column System (Centered & Balanced) */
-  .lb-col-rank {
-    width: 50px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    flex-shrink: 0;
-  }
-
-  .lb-col-user {
-    width: 170px;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-shrink: 0;
-  }
-
-  .lb-header-row .lb-col-user {
-    justify-content: center;
-    text-align: center;
-  }
-
-  .lb-col-details {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-
-  .lb-col-tokens {
-    width: 130px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    flex-shrink: 0;
-  }
-
-  .lb-col-cost {
-    width: 140px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 0.6rem;
-    text-align: center;
-    flex-shrink: 0;
-  }
-
-  .rank-text {
-    font-family: 'Inter', system-ui, sans-serif;
-    font-size: 1.25rem;
-    font-weight: 800;
-  }
-  
-  .rank-1 { color: #d97706; } /* Gold-ish */
-  .rank-2 { color: #475569; } /* Silver-ish */
-  .rank-3 { color: #b45309; } /* Bronze-ish */
-  .rank-text.normal { color: #94a3b8; font-size: 1.15rem; font-weight: 600; }
-  .rank-text.highlight { color: #10b981; }
-
-  .lb-avatar-wrapper {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    padding: 2px;
-    background: linear-gradient(135deg, var(--color-border) 0%, transparent 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .lb-avatar {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-
-  .lb-name-text strong {
-    font-size: 1.05rem;
-    color: var(--color-text);
-  }
-
-  .tag-me {
-    background: var(--color-text);
-    color: var(--color-bg);
-    font-size: 0.7rem;
-    padding: 0.15rem 0.5rem;
-    border-radius: 20px;
-    font-weight: 700;
-  }
-
-  .tool-tag {
-    padding: 0.25rem 0.6rem;
-    border-radius: 6px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
-  .tool-tag.tag-codex { background: #d1fae5; color: #065f46; }
-  .tool-tag.tag-cursor { background: #e0e7ff; color: #3730a3; }
-  .tool-tag.tag-antigravity { background: #f3e8ff; color: #6b21a8; }
-  .tool-tag.tag-cherry { background: #ffe4e6; color: #9f1239; }
-  .tool-tag.tag-claude { background: #ffedd5; color: #9a3412; }
-  .tool-tag.tag-default { background: var(--mist); color: #475569; }
-
-  .lb-num-tokens {
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: var(--color-text);
-    font-family: 'Inter', monospace;
-    white-space: nowrap;
-    letter-spacing: -0.01em;
-  }
-
-  .lb-num-cost {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: #059669;
-    font-family: 'Inter', monospace;
-    white-space: nowrap;
-  }
-
-  .btn-onboard-mini {
-    background: var(--color-text);
-    color: var(--color-bg);
-    padding: 0.45rem 0.85rem;
-    border-radius: 6px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: all 0.2s;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  
-  .btn-share-mini {
-    background: #10B981;
-    color: #fff;
-    padding: 0.35rem 0.85rem;
-    border-radius: 16px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  
-  .btn-onboard-mini:hover {
-    background: #333;
-  }
-
-  .btn-share-mini:hover {
-    background: #059669;
-    transform: translateY(-1px);
-  }
-  
-
-  @media (max-width: 1024px) {
-    .bento-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (max-width: 900px) {
-    .filter-panel-premium {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    .time-filter-pills {
-      width: 100%;
-      overflow-x: auto;
-    }
-    .pill-item {
-      white-space: nowrap;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .lb-header-row {
-      display: none; /* Hide headers on mobile */
-    }
-    .list-row {
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      padding: 1rem;
-    }
-    .lb-col-rank {
-      width: 40px;
-    }
-    .lb-col-user {
-      flex: 1;
-      width: auto;
-    }
-    .lb-col-details {
-      width: 100%;
-      order: 3;
-      margin-left: 50px;
-    }
-    .lb-col-tokens {
-      width: auto;
-      order: 2;
-    }
-    .lb-col-cost {
-      width: auto;
-      order: 2;
-    }
-  }
-
-  /* Data Transparency Section */
-  .lb-transparency-section {
-    margin-top: 4rem;
-    padding: 3rem 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .transparency-header {
-    text-align: center;
-    margin-bottom: 3rem;
-  }
-
-  .transparency-header h2 {
-    font-size: 1.5rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-  }
-
-  .transparency-header p {
-    color: var(--color-gray);
-    font-size: 0.95rem;
-  }
-
-  .transparency-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem;
-  }
-
-  .t-card {
-    background: var(--color-bg-card);
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 12px;
-    padding: 2rem;
-    transition: transform 0.2s, border-color 0.2s;
-  }
-
-  .t-card:hover {
-    border-color: rgba(255,255,255,0.15);
-    transform: translateY(-2px);
-  }
-
-  .t-icon {
-    width: 32px;
-    height: 32px;
-    margin-bottom: 1rem;
-    color: var(--color-gray);
-  }
-
-  .t-card h3 {
-    font-size: 1.1rem;
-    font-weight: 600;
-    margin-bottom: 0.75rem;
-  }
-
-  .t-card p {
-    color: var(--color-gray);
-    font-size: 0.9rem;
-    line-height: 1.6;
-    margin-bottom: 1.25rem;
-  }
-
-  .t-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-  }
-
-  .t-list li {
-    font-size: 0.85rem;
-    color: #999;
-    display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-  }
-
-  .t-check {
-    color: #10B981;
-    font-weight: bold;
-  }
-
-  .t-cross {
-    color: #EF4444;
-    font-weight: bold;
-  }
-
-  .t-formula {
-    background: rgba(0,0,0,0.2);
-    padding: 1rem;
-    border-radius: 8px;
-    margin-bottom: 1rem;
-    font-size: 0.85rem;
-    color: var(--line);
-    border: 1px solid rgba(255,255,255,0.03);
-  }
-  
-  .t-formula code {
-    font-family: 'JetBrains Mono', monospace;
-    white-space: normal;
-  }
-
-  .t-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.85rem;
-  }
-
-  .t-table th {
-    text-align: left;
-    padding: 0.5rem;
-    color: var(--color-gray);
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-    font-weight: 500;
-  }
-
-  .t-table td {
-    padding: 0.75rem 0.5rem;
-    color: #aaa;
-    border-bottom: 1px solid rgba(255,255,255,0.03);
-  }
-
-  .t-table tr:last-child td {
-    border-bottom: none;
-  }
-  
-  .t-table code {
-    background: rgba(255,255,255,0.05);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  @media (max-width: 768px) {
-    .transparency-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
- 

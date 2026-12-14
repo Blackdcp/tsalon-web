@@ -76,8 +76,9 @@ const jsonLd = [
   languageSwitchPath={altPath}
   jsonLd={jsonLd}
 >
-  <main class="rep-page tool-shell">
-    <div class="container rep-container">
+  <main class="v2-main instruments research">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
       <nav class="rep-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
         <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span>/</span>
@@ -100,7 +101,7 @@ const jsonLd = [
       </header>
 
       <!-- Key Findings Bento -->
-      <section class="rep-kpi-grid" aria-label={isEn ? 'Key benchmark findings' : '核心基准发现'}>
+      <section class="headline-figures research-figures" aria-label={isEn ? 'Key benchmark findings' : '核心基准发现'}>
         <div class="rep-kpi-card">
           <span class="mono">{isEn ? 'Cache savings (Sonnet)' : '缓存命中省钱率（SONNET）'}</span>
           <strong>70.8%</strong>
@@ -119,6 +120,10 @@ const jsonLd = [
           </p>
         </div>
       </section>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
 
       <!-- Section 1: Token Composition Breakdown -->
       <section class="rep-section">
@@ -134,9 +139,9 @@ const jsonLd = [
           <div class="mix-seg is-out" style="width:2%;" title="2% Output"></div>
         </div>
         <div class="rep-mix-legend">
-          <span><i style="background:#0f766e;"></i> {isEn ? 'Cache Read (~85% · billed at ~10% of input rate)' : '缓存读取（~85% · 单价约为常规输入的 1/10）'}</span>
-          <span><i style="background:var(--ink);"></i> {isEn ? 'Fresh Input (~13% · full input rate)' : '常规新输入（~13% · 全价输入）'}</span>
-          <span><i style="background:#b77939;"></i> {isEn ? 'Model Output (~2% · highest per-token rate)' : '模型输出（~2% · 单价最高但占比极小）'}</span>
+          <span><i style="background:var(--ink);"></i> {isEn ? 'Cache Read (~85% · billed at ~10% of input rate)' : '缓存读取（~85% · 单价约为常规输入的 1/10）'}</span>
+          <span><i style="background:#838c9b;"></i> {isEn ? 'Fresh Input (~13% · full input rate)' : '常规新输入（~13% · 全价输入）'}</span>
+          <span><i style="background:var(--red);"></i> {isEn ? 'Model Output (~2% · highest per-token rate)' : '模型输出（~2% · 单价最高但占比极小）'}</span>
         </div>
       </section>
 
@@ -188,9 +193,9 @@ const jsonLd = [
           ? 'Source: T Salon AI Coding Token & Cache Efficiency Benchmark Report (https://www.tsalon.tech/en/reports/ · Live Telemetry: https://www.tsalon.tech/en/tokenrank/)'
           : '数据来源：T Salon《AI 编程工具真实消耗与 Prompt 缓存效率基准报告》（https://www.tsalon.tech/reports/ · 实时榜单：https://www.tsalon.tech/tokenrank/）'}</code></pre>
         <div class="rep-cta-row">
-          <a class="btn btn-dark" href={`${prefix}/calculator/`}>{isEn ? 'Open Interactive Cost Calculator →' : '打开交互式成本计算器 →'}</a>
-          <a class="btn btn-outline" href={`${prefix}/tokenrank/connect/`}>{isEn ? 'Run Local --dry-run Token Checkup →' : '免登录跑一次本地 Token 体检 →'}</a>
-          <a class="btn btn-outline" href={`${prefix}/whenreset/`}>{isEn ? 'View WhenReset Quota Radar →' : '查看 WhenReset 限流重置雷达 →'}</a>
+          <a class="pill" href={`${prefix}/calculator/`}>{isEn ? 'Open Interactive Cost Calculator →' : '打开交互式成本计算器 →'}</a>
+          <a class="pill outline" href={`${prefix}/tokenrank/connect/`}>{isEn ? 'Run Local --dry-run Token Checkup →' : '免登录跑一次本地 Token 体检 →'}</a>
+          <a class="pill outline" href={`${prefix}/whenreset/`}>{isEn ? 'View WhenReset Quota Radar →' : '查看 WhenReset 限流重置雷达 →'}</a>
         </div>
       </section>
 
@@ -214,35 +219,3 @@ const jsonLd = [
     })
     .catch(() => {});
 </script>
-
-<style>
-  .rep-page { padding-top: var(--space-12); padding-bottom: var(--space-24); }
-  .rep-container { max-width: 960px; }
-  .rep-meta { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.75rem; font-size: 0.78rem; color: var(--text-secondary); }
-  .rep-tag { color: var(--ink); font-weight: 700; }
-  .rep-lead { font-size: 1.02rem; color: var(--text-secondary); line-height: 1.7; margin: 0 0 2rem; }
-  .rep-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 2.5rem; }
-  .rep-kpi-card { padding: 1.25rem; border: 1px solid var(--border-default, var(--line)); border-radius: 12px; background: var(--background-page, #ffffff); }
-  .rep-kpi-card span { font-size: 0.72rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem; }
-  .rep-kpi-card strong { font-size: 1.85rem; color: var(--ink); display: block; margin-bottom: 0.4rem; }
-  .rep-kpi-card p { margin: 0; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.55; }
-  .rep-section { margin-bottom: 2.5rem; }
-  .rep-section h2 { font-size: 1.3rem; margin: 0 0 0.75rem; }
-  .rep-section p { color: var(--text-secondary); line-height: 1.7; margin: 0 0 1rem; }
-  .rep-mix-bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; font-size: 0.78rem; font-weight: 700; color: #ffffff; margin-bottom: 0.75rem; }
-  .mix-seg { display: flex; align-items: center; justify-content: center; }
-  .mix-seg.is-cache { background: #0f766e; }
-  .mix-seg.is-in { background: var(--ink); }
-  .mix-seg.is-out { background: #b77939; }
-  .rep-mix-legend { display: flex; flex-wrap: wrap; gap: 1.2rem; font-size: 0.82rem; color: var(--text-secondary); }
-  .rep-mix-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
-  .rep-table-wrap { overflow-x: auto; border: 1px solid var(--border-default, var(--line)); border-radius: 12px; }
-  .rep-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-  .rep-table th, .rep-table td { padding: 0.8rem 0.95rem; border-bottom: 1px solid var(--border-default, var(--line)); text-align: left; }
-  .rep-table th { background: var(--mist); font-weight: 600; color: var(--text-secondary); }
-  .rep-table td.is-highlight { font-weight: 700; color: var(--ink); }
-  .rep-table td.is-green { font-weight: 700; color: #15803d; }
-  .rep-cite-box { padding: 1.5rem; border: 1px solid var(--border-default, var(--line)); border-radius: 12px; background: var(--mist); }
-  .rep-cite-pre { padding: 0.85rem 1rem; background: #ffffff; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; font-size: 0.8rem; margin-bottom: 1.1rem; }
-  .rep-cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-</style>

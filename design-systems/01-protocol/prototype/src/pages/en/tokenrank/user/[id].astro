@@ -30,6 +30,7 @@ if (!userData) {
   return Astro.redirect('/en/tokenrank');
 }
 const canonicalUserId = String(userData.userId);
+const profileName = /\p{Script=Han}/u.test(userData.name || '') ? 'Developer ' + canonicalUserId : (userData.name || '').trim().replace(/[.\u3002]+$/, '') || canonicalUserId;
 const profileMetrics: Record<string, number> = userData.metrics || rankMetricsFromTokens(userData.tokens);
 
 // --- Derived, per-user facts to replace the old hardcoded label ---
@@ -223,7 +224,7 @@ const formatAmountStr = (num: number, metric: string = metricFilter) => {
   return num.toString();
 };
 
-const periodTokensObj = formatAmountObj(periodTokens);
+const periodTokensObj = formatAmountObj(periodRawTokens, 'total');
 const freshTokensObj = formatAmountObj(freshTokens, 'norm');
 
 const timeLabel = timeFilter === 'today' ? 'Today' : timeFilter === 'yesterday' ? 'Yesterday' : timeFilter === 'all' ? 'All-time' : `Last ${days} days`;
@@ -271,11 +272,11 @@ const profileJsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
-    name: `${userData.name}'s AI Coding Token Dashboard — T Salon TokenRank`,
+    name: `${profileName}'s AI Coding Token Dashboard — T Salon TokenRank`,
     url: profilePageUrl,
     mainEntity: {
       '@type': 'Person',
-      name: userData.name,
+      name: profileName,
       image: userData.image,
     },
   },
@@ -285,21 +286,24 @@ const profileJsonLd = [
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/en/', Astro.site).toString() },
       { '@type': 'ListItem', position: 2, name: 'Token Leaderboard', item: new URL('/en/tokenrank/', Astro.site).toString() },
-      { '@type': 'ListItem', position: 3, name: userData.name, item: profilePageUrl },
+      { '@type': 'ListItem', position: 3, name: profileName, item: profilePageUrl },
     ],
   },
 ];
 ---
 
-<BaseLayout alternatePath={`/tokenrank/user/${id}/`} languageSwitchPath={`/tokenrank/user/${id}?time=${timeFilter}&metric=${metricFilter}`} title={`${userData.name}'s Data Dashboard — T Salon`} description={`See ${userData.name}'s AI token trends, cost, and tool breakdown.`} image={`/tokenrank/og/${id}.png`} jsonLd={profileJsonLd}>
-  <div class="dashboard-container tool-shell">
+<BaseLayout alternatePath={`/tokenrank/user/${id}/`} languageSwitchPath={`/tokenrank/user/${id}?time=${timeFilter}&metric=${metricFilter}`} title={`${profileName}'s Data Dashboard — T Salon`} description={`See ${profileName}'s AI token trends, cost, and tool breakdown.`} image={`/tokenrank/og/${id}.png`} jsonLd={profileJsonLd}>
+  <main class="v2-main instruments profile">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
     <nav class="tool-crumb" aria-label="Breadcrumb"><a href="/en/tools/">Tools</a><span aria-hidden="true">/</span><span>TokenRank</span></nav>
-    <header class="dashboard-header tool-head">
+    <header class="stage-heading tool-head">
       <div class="user-info">
-        <img src={userData.image} alt={userData.name} class="avatar" />
+        <img src={userData.image} alt={profileName} class="avatar" />
         <div>
-          <h1>{userData.name}</h1>
+          <h1>{profileName}</h1>
           <span class="location">
+              <span class="loc-chip">{activeDaysCount} active days</span>
             {topToolLabel && <><span class="loc-chip">Main tool {topToolLabel}</span></>}
             {joinDays > 0 && <><span class="loc-sep">·</span><span class="loc-chip">Member for {joinDays} days</span></>}
             {lifetimeRank && <><span class="loc-sep">·</span><span class="loc-chip">Rank #{lifetimeRank} globally</span></>}
@@ -312,7 +316,32 @@ const profileJsonLd = [
       </div>
     </header>
 
-    <div class="tabs">
+          <div class="headline-figures">
+        <div class="figure-cell">
+        <div class="stat-top">
+          <span class="label">Total tokens</span>
+        </div>
+        <div class="value">{periodTokensObj.val}<span class="unit">{periodTokensObj.unit}</span></div>
+        <div class="subtext">Selected period · {timeFilter === 'all' ? 'All time' : windowLabel}</div>
+      </div>
+        <div class="figure-cell">
+        <div class="stat-top">
+          <span class="label">Estimated Cost</span>
+        </div>
+        <div class="value"><span class="unit">$</span>{periodCost.toLocaleString('en-US', {maximumFractionDigits: 0})}</div>
+        <div class="subtext">Equivalent cost at central pricing · {PRICING_SNAPSHOT_DATE}</div>
+      </div>
+        <div class="figure-cell">
+          <span>Tokens per active day</span>
+          <div class="value">{activeDaysCount ? formatAmountStr(Math.round(windowSummary.metrics.total / activeDaysCount), 'total') : '—'}</div>
+          <div class="subtext">{windowLabel}</div>
+        </div>
+      </div>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
+      <div class="profile-tabs">
       <a rel="nofollow" href={`?time=today&metric=${metricFilter}`} class={timeFilter === 'today' ? 'active' : ''}>Today</a>
       <a rel="nofollow" href={`?time=yesterday&metric=${metricFilter}`} class={timeFilter === 'yesterday' ? 'active' : ''}>Yesterday</a>
       <a rel="nofollow" href={`?time=3d&metric=${metricFilter}`} class={timeFilter === '3d' ? 'active' : ''}>3D</a>
@@ -325,70 +354,45 @@ const profileJsonLd = [
       <a rel="nofollow" href={`?time=${timeFilter}&metric=cost`} class={metricFilter === 'cost' ? 'active' : ''}>Estimated cost</a>
       <span class="current-date">{todayDateStr}</span>
     </div>
-
-    <!-- 8 Cards Grid -->
-    <div class="stats-grid">
-      <div class="stat-card">
+      <div class="metric-rail">
+        <div class="figure-cell">
         <div class="stat-top">
-          <span class="label">{timeLabel} · {metricLabel} <span class="help-icon" aria-hidden="true">?</span></span>
-        </div>
-        <div class="value">{periodTokensObj.val}<span class="unit">{periodTokensObj.unit}</span></div>
-        <div class="subtext">Daily avg {formatAmountStr(avgTokens)} · {avgLabel}</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-top">
-          <span class="label">Estimated Cost <span class="help-icon" aria-hidden="true">?</span></span>
-        </div>
-        <div class="value"><span class="unit">$</span>{periodCost.toLocaleString('en-US', {maximumFractionDigits: 0})}</div>
-        <div class="subtext">Equivalent cost at central pricing · {PRICING_SNAPSHOT_DATE}</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-top">
-          <span class="label">Tokens Excluding Cache <span class="help-icon" aria-hidden="true">?</span></span>
+          <span class="label">Tokens Excluding Cache</span>
         </div>
         <div class="value">{freshTokensObj.val}<span class="unit">{freshTokensObj.unit}</span></div>
         <div class="subtext">{(periodRawTokens > 0 ? (freshTokens / periodRawTokens * 100).toFixed(1) : 0)}% of raw tokens</div>
       </div>
-      <div class="stat-card">
+        <div class="figure-cell">
         <div class="stat-top">
-          <span class="label">Output Tokens <span class="help-icon" aria-hidden="true">?</span></span>
+          <span class="label">Output Tokens</span>
         </div>
         <div class="value">{formatAmountStr(periodOutTokens, 'total')}</div>
         <div class="subtext">Generated output in this window</div>
       </div>
-
-      <div class="stat-card">
+        <div class="figure-cell">
         <div class="stat-top">
-          <span class="label">Tools Used <span class="help-icon" aria-hidden="true">?</span></span>
+          <span class="label">Tools Used</span>
         </div>
         <div class="value">{toolsUsed} <span class="unit">tools</span></div>
         <div class="subtext">Main: {toolKeys[0] || 'none'}</div>
       </div>
-      <div class="stat-card">
+        <div class="figure-cell">
         <div class="stat-top">
-          <span class="label">Est. Generation Time <span class="help-icon" aria-hidden="true">?</span></span>
+          <span class="label">Est. Generation Time</span>
         </div>
         <div class="value">{aiTimeMinutes >= 60 ? (aiTimeMinutes / 60).toFixed(1) : aiTimeMinutes} <span class="unit">{aiUnit}</span></div>
         <div class="subtext">Output ÷ 80 tokens/sec · estimate</div>
       </div>
-      <div class="stat-card">
+        <div class="figure-cell">
         <div class="stat-top">
-          <span class="label">Cache Read Share{timeFilter === 'all' ? ' (lifetime)' : ''} <span class="help-icon" aria-hidden="true">?</span></span>
+          <span class="label">Cache Read Share{timeFilter === 'all' ? ' (lifetime)' : ''}</span>
         </div>
         <div class="value">{cacheHitRate}<span class="unit">%</span></div>
         <div class="subtext">Cache read {formatAmountStr(cacheReadTokensTotal, 'total')}</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-top">
-          <span class="label">Active Streak <span class="help-icon" aria-hidden="true">?</span></span>
-        </div>
-        <div class="value">{activeStreak} <span class="unit">days</span></div>
-        <div class="subtext">Through {timeFilter === 'yesterday' ? yesterdayDateStr : todayDateStr} · selected window</div>
       </div>
-    </div>
 
-    <!-- Key Facts Banner -->
-    <div class="key-facts-banner">
+    <div class="key-facts-banner" title={avgLabel}>
       <div class="fact-col">
         <span class="fact-label">Best single day · {windowLabel}</span>
         <span class="fact-value">{formatAmountStr(maxDayTokens, metricFilter)} · {maxDayStr}</span>
@@ -467,7 +471,7 @@ const profileJsonLd = [
     </div>
 
     <!-- Token Composition -->
-    <div class="chart-box" style="margin-bottom: 1.5rem;">
+    <div class="chart-box">
       <h3>Token Composition</h3>
       <div class="composition-bar">
         <div class="comp-input" style={`width: ${compInPct}%;`}></div>
@@ -481,7 +485,7 @@ const profileJsonLd = [
         <span><div class="dot" style="background:var(--line);"></div> Cache read {compCacheReadPct.toFixed(1)}%</span>
         <span><div class="dot" style="background:#D1D5DB;"></div> Cache write {compCacheWritePct.toFixed(1)}%</span>
       </div>
-      <div class="subtext" style="margin-top:0.5rem;">Pricing snapshot: {PRICING_SNAPSHOT_DATE} · Cost is an API-equivalent estimate from central pricing.</div>
+      <div class="subtext">Pricing snapshot: {PRICING_SNAPSHOT_DATE} · Cost is an API-equivalent estimate from central pricing.</div>
     </div>
 
     <!-- Data Table -->
@@ -525,9 +529,10 @@ const profileJsonLd = [
       </div>
     </div>
 
-    <TokenRankBadgeEmbed userId={canonicalUserId} userName={userData.name} locale="en" />
+    <TokenRankBadgeEmbed userId={canonicalUserId} userName={profileName} locale="en" />
 
   </div>
+  </main>
 </BaseLayout>
 
 <script is:inline src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
@@ -544,126 +549,17 @@ const profileJsonLd = [
       grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
       xAxis: { type: 'category', data: chartData.lastXDays, axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#6b7280' } },
       yAxis: { type: 'value', splitLine: { show: false }, axisLabel: { color: '#6b7280', formatter: (val) => chartData.metric === 'cost' ? '$' + Number(val).toFixed(2) : (val/1e9) >= 1 ? (val/1e9).toFixed(1) + 'B' : (val/1e6) >= 1 ? (val/1e6).toFixed(1) + 'M' : (val/1e3 >= 1 ? (val/1e3).toFixed(0) + 'K' : val) } },
-      series: [{ data: chartData.dailyUsage, type: 'bar', itemStyle: { color: '#93C5FD', borderRadius: [2,2,0,0] }, barWidth: '40%' }]
+      series: [{ data: chartData.dailyUsage, type: 'bar', itemStyle: { color: '#343841', borderRadius: [2,2,0,0] }, barWidth: '40%' }]
     });
     costChart.setOption({
       tooltip: { trigger: 'axis', formatter: '${c}' },
       grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
       xAxis: { type: 'category', data: chartData.lastXDays, axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#6b7280' } },
       yAxis: { type: 'value', splitLine: { show: false }, axisLabel: { color: '#6b7280', formatter: '${value}' } },
-      series: [{ data: chartData.dailyCost, type: 'bar', itemStyle: { color: '#93C5FD', borderRadius: [2,2,0,0] }, barWidth: '40%' }]
+      series: [{ data: chartData.dailyCost, type: 'bar', itemStyle: { color: '#343841', borderRadius: [2,2,0,0] }, barWidth: '40%' }]
     });
     window.addEventListener('resize', () => { usageChart.resize(); costChart.resize(); });
   }
   if (document.readyState !== 'loading') initCharts();
   else document.addEventListener('DOMContentLoaded', initCharts);
 </script>
-
-<style>
-
-  .dashboard-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.5rem;
-  }
-
-  .user-info { display: flex; align-items: center; gap: 1rem; }
-  .avatar { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); }
-  .location { font-size: 0.8rem; color: var(--text-sec); display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
-  .location .loc-chip { background: var(--bg-soft, rgba(127,127,127,0.1)); padding: 0.1rem 0.5rem; border-radius: 999px; white-space: nowrap; }
-  .location .loc-sep { opacity: 0.4; }
-  
-  .back-link {
-    color: var(--text-sec);
-    text-decoration: none;
-    font-size: 0.875rem;
-    padding: 0.4rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: #fff;
-    transition: all 0.2s;
-  }
-  .back-link:hover { color: var(--text-main); border-color: #D1D5DB; }
-
-  .tabs {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 1.5rem;
-  }
-  .current-date { margin-left: auto; font-size: 0.875rem; color: var(--text-sec); align-self: center; }
-
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-  }
-  .stat-card {
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.25rem;
-    box-shadow: var(--card-shadow);
-  }
-  .stat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
-  .stat-card .label { font-size: 0.875rem; color: var(--text-sec); }
-  .stat-card .trend { font-size: 0.75rem; font-weight: 600; }
-  .trend.positive { color: var(--positive); }
-  .stat-card .value { font-size: 1.75rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.25rem; }
-  .stat-card .unit { font-size: 0.875rem; font-weight: 500; margin-left: 0.2rem; }
-  .stat-card .subtext { font-size: 0.8rem; color: var(--text-sec); }
-
-  .key-facts-banner {
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.25rem 2rem;
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 1.5rem;
-    box-shadow: var(--card-shadow);
-  }
-  .fact-col { display: flex; align-items: center; gap: 1rem; }
-  .fact-label { font-size: 0.875rem; color: var(--text-sec); }
-  .fact-value { font-size: 0.875rem; font-weight: 600; color: var(--text-main); }
-
-  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
-  .chart-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; box-shadow: var(--card-shadow); }
-  .chart-box h3 { margin: 0 0 1rem 0; font-size: 1rem; font-weight: 600; color: var(--text-main); }
-
-  /* Progress Bars */
-  .progress-list { display: flex; flex-direction: column; gap: 0.8rem; }
-  .progress-item { display: flex; align-items: center; font-size: 0.875rem; }
-  .p-label { width: 80px; color: var(--text-sec); }
-  .p-bar-wrapper { flex: 1; height: 16px; background: #F3F4F6; border-radius: 4px; overflow: hidden; margin-right: 1rem; }
-  .p-bar { height: 100%; border-radius: 4px; }
-  .p-values { width: 150px; display: flex; justify-content: flex-end; align-items: baseline; gap: 0.5rem; }
-  .p-val-amount { font-weight: 500; white-space: nowrap; }
-  .p-val-pct { color: var(--text-sec); width: 44px; text-align: right; flex-shrink: 0; }
-
-  /* Token Composition */
-  .composition-bar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; margin-bottom: 1rem; background: #F3F4F6; }
-  .comp-input { background: var(--ink); }
-  .comp-output { background: #9ca4af; }
-  .comp-cache-read { background: var(--line); }
-  .comp-legend { display: flex; gap: 1.5rem; font-size: 0.8rem; color: var(--text-sec); }
-  .comp-legend span { display: flex; align-items: center; gap: 0.4rem; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; }
-
-  /* Data Table */
-  .table-responsive { overflow-x: auto; }
-  .data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
-  .data-table th { color: var(--text-sec); font-weight: 400; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
-  .data-table td { padding: 1rem 0; border-bottom: 1px solid #F3F4F6; color: var(--text-main); }
-  .td-total { font-weight: 600; }
-  .hit-rate-cell { display: flex; align-items: center; gap: 0.5rem; }
-  .tiny-bar { width: 40px; height: 4px; background: #F3F4F6; border-radius: 2px; }
-  .tiny-fill { height: 100%; background: var(--ink); border-radius: 2px; }
-
-  @media (max-width: 1024px) {
-    .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    .charts-row { grid-template-columns: 1fr; }
-    .key-facts-banner { flex-direction: column; gap: 0.5rem; align-items: flex-start; }
-  }
-</style>

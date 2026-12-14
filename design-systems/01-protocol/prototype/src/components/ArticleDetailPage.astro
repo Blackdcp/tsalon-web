@@ -125,55 +125,45 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
   ogType="article"
   jsonLd={jsonLd}
 >
-  <main class="v2-main">
-    <div class="wrap wr-reader">
-      <aside class="wr-nav">
-        <a class="wr-back" href={url('/articles/')}>{t('返回全部文章', 'All writing')}</a>
-        <nav aria-label={t('技术领域', 'Engineering fields')}>
-          {DOMAINS.map((d) => (
-            <a href={`${url('/articles/')}?domain=${d.id}`} aria-current={d.id === dom ? 'page' : undefined}>
-              {en ? d.en : d.zh}
-            </a>
-          ))}
-        </nav>
-      </aside>
-
-      <article class="wr-article">
-        <div class="wr-label">
-          <a href={`${url('/articles/')}?domain=${dom}`}>{domainName(dom, locale)}</a>
-          <i></i>
-          <a href={`${url('/articles/')}?genre=${gen}`}>{genreLabel}</a>
+  <main class="v2-main wr-publication">
+    <div class="wrap">
+      <header class="wr-masthead">
+        <div class="wr-meta">
+          <a class="wr-back" href={url('/articles/')}>← {t('全部文章', 'All writing')}</a>
+          <span class="wr-kicker">
+            <a href={`${url('/articles/')}?domain=${dom}`}>{domainName(dom, locale)}</a> ·
+            <a href={`${url('/articles/')}?genre=${gen}`}>{genreLabel}</a>
+          </span>
         </div>
         <h1>{cleanHeading}</h1>
+        <p class="wr-deck">{article.data.summary}</p>
         <div class="wr-byline">
-          <span>
-            {t('T Salon 编辑部', 'T Salon Editors')} · <time datetime={dateISO}>{dateISO.replaceAll('-', '.')}</time> ·{' '}
-            {article.data.readingMinutes} {t('分钟', 'min')}
-          </span>
+          <span>{t('T Salon 编辑部', 'T Salon Editors')} · <time datetime={dateISO}>{dateISO.replaceAll('-', '.')}</time> · {article.data.readingMinutes} {t('分钟', 'min read')}</span>
           <button type="button" class="wr-copy" data-copy={agentPayload}>
-            <Fragment set:html={copyIcon} />
-            {t('复制给 Agent 阅读', 'Copy for AI agent')}
+            <Fragment set:html={copyIcon} />{t('复制给 Agent 阅读', 'Copy for AI agent')}
           </button>
         </div>
-
-        {hasCustomCover && (
-          <figure class="wr-cover">
-            <img
-              src={article.data.cover}
-              alt={cleanHeading}
-              width="1200"
-              height="630"
-              loading="eager"
-              decoding="async"
-              fetchpriority="high"
-            />
-          </figure>
-        )}
-        <div class="wr-lead">
-          <b>{t('导读', 'In brief')}</b>
-          <p>{article.data.summary}</p>
-        </div>
-
+      </header>
+      {hasCustomCover ? (
+        <figure class="wr-hero-cover">
+          <img src={article.data.cover} alt={cleanHeading} width="1200" height="630" loading="eager" decoding="async" fetchpriority="high" />
+        </figure>
+      ) : <hr class="wr-hairline" />}
+    </div>
+    <div class="wrap wr-reader">
+      <aside class="wr-nav">
+        <b>{t('技术领域', 'Engineering fields')}</b>
+        <nav aria-label={t('技术领域', 'Engineering fields')}>
+          {DOMAINS.map((field) => (
+            <a href={`${url('/articles/')}?domain=${field.id}`} aria-current={field.id === dom ? 'page' : undefined}>{field[locale]}</a>
+          ))}
+        </nav>
+        {primaryEventHref && <a class="wr-session-link" href={primaryEventHref}>{t('关联现场', 'Related session')}</a>}
+        {linkedSpeakers.slice(0, 3).map((person) => (
+          <a href={url(`/people/${person.slug}/`)}>{speakerName(person, locale)}</a>
+        ))}
+      </aside>
+      <article class="wr-article">
         {(primaryEventHref || linkedSpeakers.length > 0) && (
           <div class="wr-credits">
             {primaryEventHref && (
@@ -230,46 +220,60 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
           </section>
         ) : null}
 
-        <nav class="wr-pagination" aria-label={t('上一篇及下一篇', 'Previous and next articles')}>
-          {prevPost && (
-            <a href={url(`/articles/${prevPost.id}/`)} rel="prev">
-              <small>{t('上一篇', 'Previous article')}</small>
-              <strong>{prevPost.data.title}</strong>
-            </a>
-          )}
-          {nextPost && (
-            <a href={url(`/articles/${nextPost.id}/`)} rel="next">
-              <small>{t('下一篇', 'Next article')}</small>
-              <strong>{nextPost.data.title}</strong>
-            </a>
-          )}
-        </nav>
-
-        {related.length > 0 && (
-          <nav class="wr-related" aria-labelledby="wr-related-title">
-            <h2 id="wr-related-title">{t('同领域延伸阅读', 'Read more in this field')}</h2>
-            <div>
-              {related.map((post) => (
-                <a href={url(`/articles/${post.id}/`)}>
-                  <small>{post.data.publishedAt.toISOString().slice(0, 10).replaceAll('-', '.')}</small>
-                  <strong>{post.data.title}</strong>
-                  <Fragment set:html={chevronSvg} />
-                </a>
-              ))}
-            </div>
-          </nav>
-        )}
       </article>
-
       <aside class="wr-toc">
         <div class="wr-progress" aria-hidden="true"><span></span></div>
-        <b>{t('文章目录', 'Contents')}</b>
-        <nav aria-label={t('文章目录', 'Contents')}>
-          {tocHeadings.map((h) => (
-            <a href={`#${h.slug}`}>{h.text}</a>
-          ))}
-        </nav>
+        {tocHeadings.length > 0 && (
+          <>
+            <b>{t('文章目录', 'Contents')}</b>
+            <nav aria-label={t('文章目录', 'Contents')}>
+              {tocHeadings.map((heading) => (
+                <a href={`#${heading.slug}`} data-depth={heading.depth}>{heading.text}</a>
+              ))}
+            </nav>
+          </>
+        )}
       </aside>
+    </div>
+    <div class="wrap wr-continuation">
+      <nav class="wr-pagination" aria-label={t('上一篇及下一篇', 'Previous and next articles')}>
+        {prevPost && (
+          <a href={url(`/articles/${prevPost.id}/`)} rel="prev">
+            <small>← {t('上一篇', 'Previous article')}</small>
+            <strong>{prevPost.data.title}</strong>
+          </a>
+        )}
+        {nextPost && (
+          <a href={url(`/articles/${nextPost.id}/`)} rel="next">
+            <small>{t('下一篇', 'Next article')} →</small>
+            <strong>{nextPost.data.title}</strong>
+          </a>
+        )}
+      </nav>
+      {related.length > 0 && (
+        <nav class="wr-more" aria-labelledby="wr-related-title">
+          <h2 id="wr-related-title">{t('同领域延伸阅读', 'More in this field')}</h2>
+          <div class="wr-related-grid">
+            {related.map(({ id, data }) => {
+              const date = data.publishedAt.toISOString().slice(0, 10);
+              const custom = data.cover && !['/images/default-cover.svg', '/images/share-logo.jpg'].includes(data.cover);
+              return (
+                <a href={url(`/articles/${id}/`)}>
+                  <div class="wr-frame" data-art={custom ? undefined : dom} aria-hidden="true">
+                    {custom ? <img src={data.cover} alt="" loading="lazy" /> : <span>T / {date.slice(0, 4)}</span>}
+                  </div>
+                  <time datetime={date}>{date.replaceAll('-', '.')}</time>
+                  <h3>{data.title.trim().replace(/[。.．]+$/, '')}</h3>
+                </a>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+      <footer class="wr-invite">
+        <a href={url('/events/')}>{t('参与下一次 T Salon 现场', 'Join the next T Salon')}</a>
+        <a class="pill outline" href={en ? '/en/rss.xml' : '/rss.xml'}>{t('订阅 RSS', 'Subscribe via RSS')}</a>
+      </footer>
     </div>
   </main>
 </BaseLayout>

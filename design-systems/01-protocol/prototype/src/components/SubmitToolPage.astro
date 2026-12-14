@@ -61,17 +61,18 @@ const jsonLd = [
   alternatePath={en ? '/submit/' : '/en/submit/'}
   jsonLd={jsonLd}
 >
-  <main class="v2-main">
-    <div class="lab-shell submit-shell">
-      <section class="wrap submit-page">
+  <main class="v2-main instruments guide-lab">
+    <div class="guide-shell">
+      <section class="submit-page">
+        <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
         <nav class="lab-breadcrumb" aria-label={t('面包屑', 'Breadcrumb')}>
           <a href={url('/tools/')}>{t('工具', 'Tools')}</a>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{title}</span>
         </nav>
 
-        <div class="submit-layout">
-          <div class="submit-intro">
+        <header class="tool-head">
             <h1>{t('分享一个值得被同行看见的工具', 'Share a tool worth discovering')}</h1>
             <p class="submit-lead">
               {t(
@@ -80,7 +81,14 @@ const jsonLd = [
               )}
             </p>
 
-            <div class="submit-criteria">
+            </header>
+        </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
+      <div class="submit-layout">
+        <div class="submit-intro">
+          <div class="submit-criteria">
               <h2>{t('我们优先收录', 'What we look for')}</h2>
               <ul>
                 <li>
@@ -248,6 +256,7 @@ const jsonLd = [
               </div>
             </form>
           </div>
+        </div>
         </div>
       </section>
     </div>

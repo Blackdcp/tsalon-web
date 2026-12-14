@@ -96,10 +96,12 @@ const jsonLd = [
   alternatePath={en ? '/mcp/' : '/en/mcp/'}
   jsonLd={jsonLd}
 >
-  <main class="v2-main">
-    <div class="lab-shell">
-      <article class="wrap lab-page">
-        <header class="lab-header">
+  <main class="v2-main instruments guide-lab">
+    <div class="guide-shell">
+      <article class="lab-page">
+      <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <header class="tool-head">
           <nav class="lab-breadcrumb" aria-label={t('面包屑', 'Breadcrumb')}>
             <a href={url('/tools/')}>{t('工具', 'Tools')}</a>
             <span aria-hidden="true">/</span>
@@ -119,6 +121,10 @@ const jsonLd = [
             <a class="pill lab-cta" href="#tool-workbench">{t('查看客户端配置', 'Get client setup')}</a>
           </div>
         </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
 
         <div class="lab-layout">
           <div class="lab-workbench" id="tool-workbench">
@@ -191,7 +197,8 @@ const jsonLd = [
             </div>
           </aside>
         </div>
-      </article>
+        </div>
+    </article>
     </div>
   </main>
 </BaseLayout>

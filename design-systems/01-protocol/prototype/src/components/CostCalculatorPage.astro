@@ -140,8 +140,8 @@ const jsonLd = [
 ---
 
 <BaseLayout title={title} description={description} alternatePath={altPath} locale={locale} jsonLd={jsonLd}>
-  <main class="calc-page tool-shell">
-    <div class="container">
+  <main class="v2-main instruments cost-lab">
+    <div class="wrap studio daylight">
       <nav class="calc-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
         <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span aria-hidden="true">/</span>
@@ -221,12 +221,18 @@ const jsonLd = [
           </div>
 
           <div class="share-actions">
-            <button type="button" id="copy-calc-link" class="btn btn-outline">{scriptLabels.copyLink}</button>
-            <button type="button" id="copy-calc-summary" class="btn btn-dark">{scriptLabels.copySummary}</button>
+            <button type="button" id="copy-calc-link" class="pill outline">{scriptLabels.copyLink}</button>
+            <button type="button" id="copy-calc-summary" class="pill">{scriptLabels.copySummary}</button>
           </div>
         </div>
 
-        <div class="calc-summary-panel">
+        <div class="calc-summary-panel theatre">
+          <div class="bill-headline" aria-live="polite">
+            <div class="kpi-box">
+              <span class="kpi-label">{isEn ? 'Sonnet API vs $20 Plan' : 'Sonnet API 对比 $20 订阅'}</span>
+              <strong id="kpi-verdict-20" class="kpi-value verdict-sub">—</strong>
+            </div>
+          </div>
           <div class="summary-kpis">
             <div class="kpi-box">
               <span class="kpi-label">{isEn ? 'Monthly Raw Tokens' : '月度原始总 Token'}</span>
@@ -236,10 +242,7 @@ const jsonLd = [
               <span class="kpi-label">{isEn ? 'Net New Tokens (No Cache)' : '不含缓存净消耗'}</span>
               <strong id="kpi-monthly-net" class="kpi-value">82.5M</strong>
             </div>
-            <div class="kpi-box">
-              <span class="kpi-label">{isEn ? 'Sonnet API vs $20 Plan' : 'Sonnet API 对比 $20 订阅'}</span>
-              <strong id="kpi-verdict-20" class="kpi-value verdict-sub">—</strong>
-            </div>
+
             <div class="kpi-box">
               <span class="kpi-label">{isEn ? 'Codex / Opus vs $200 Plan' : '高阶模型对比 $200 订阅'}</span>
               <strong id="kpi-verdict-200" class="kpi-value verdict-sub">—</strong>
@@ -258,7 +261,12 @@ const jsonLd = [
             </div>
           </div>
 
-          <div class="table-wrap tool-table-wrap">
+          </div>
+      </section>
+
+      <section class="price-matrix">
+        <h2>{isEn ? 'Model pricing and break-even points' : '模型定价与订阅盈亏平衡点'}</h2>
+        <div class="table-wrap tool-table-wrap">
             <table class="cost-table">
               <thead>
                 <tr>
@@ -307,8 +315,7 @@ const jsonLd = [
               </>
             )}
           </p>
-        </div>
-      </section>
+        </section>
 
       <section class="calc-faq-section" aria-labelledby="calc-faq-title">
         <h2 id="calc-faq-title">{isEn ? 'Frequently Asked Questions' : '常见成本与订阅对比问答'}</h2>
@@ -496,208 +503,3 @@ const jsonLd = [
     update();
   })();
 </script>
-
-<style>
-  .calc-page {
-    padding-top: var(--space-12);
-    padding-bottom: var(--space-24);
-    min-height: 80vh;
-  }
-  .calc-hero {
-    padding-bottom: var(--space-8);
-    border-bottom: 1px solid var(--border-default);
-    margin-bottom: var(--space-8);
-  }
-  .calc-lead {
-    max-width: 760px;
-    color: var(--text-secondary);
-    line-height: 1.65;
-    margin: 0 0 var(--space-6);
-  }
-  .preset-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .preset-label {
-    font-size: var(--text-12);
-    color: var(--text-tertiary);
-    margin-right: 0.25rem;
-  }
-  .preset-btn {
-    padding: 0.4rem 0.85rem;
-    border: 1px solid var(--border-default);
-    background: var(--background-subtle);
-    color: var(--text-secondary);
-    font-size: var(--text-13);
-    cursor: pointer;
-  }
-  .preset-live {
-    border-color: var(--ink);
-    color: var(--ink);
-    background: var(--mist);
-  }
-  .preset-btn.active,
-  .preset-btn:hover {
-    background: var(--color-ink-950);
-    color: #fff;
-    border-color: var(--color-ink-950);
-  }
-  .live-status-note {
-    margin: 0.75rem 0 0;
-    font-size: var(--text-12);
-    color: var(--ink);
-  }
-  .calc-workspace {
-    display: grid;
-    grid-template-columns: 1fr 1.5fr;
-    gap: var(--space-8);
-    align-items: start;
-  }
-  .calc-controls-panel {
-    display: grid;
-    gap: var(--space-5);
-    padding: var(--space-6);
-    border: 1px solid var(--border-default);
-    background: #fff;
-  }
-  .control-item label {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    font-size: var(--text-14);
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-  }
-  .control-item input[type='range'] {
-    width: 100%;
-  }
-  .control-hint {
-    margin: 0.35rem 0 0;
-    font-size: var(--text-12);
-    color: var(--text-tertiary);
-    line-height: 1.5;
-  }
-  .share-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border-default);
-  }
-  .summary-kpis {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-4);
-    margin-bottom: var(--space-5);
-  }
-  .kpi-box {
-    padding: var(--space-4);
-    border: 1px solid var(--border-default);
-    background: #fff;
-  }
-  .kpi-label {
-    display: block;
-    font-size: var(--text-12);
-    color: var(--text-tertiary);
-    margin-bottom: 0.35rem;
-  }
-  .kpi-value {
-    font-size: 1.35rem;
-    font-weight: 700;
-  }
-  .verdict-sub {
-    font-size: 1.05rem;
-    color: var(--ink);
-  }
-  .cost-split-card {
-    padding: var(--space-4);
-    border: 1px solid var(--border-default);
-    background: #fff;
-    margin-bottom: var(--space-5);
-  }
-  .cost-split-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: var(--text-12);
-    color: var(--text-secondary);
-    margin-bottom: 0.65rem;
-  }
-  .cost-split-bar {
-    display: flex;
-    height: 12px;
-    border-radius: 999px;
-    overflow: hidden;
-    background: var(--mist);
-  }
-  .seg-in { background: var(--ink); }
-  .seg-cache { background: #10b981; }
-  .seg-out { background: #f59e0b; }
-  .table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--border-default);
-    background: #fff;
-  }
-  .cost-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-13);
-    text-align: left;
-  }
-  .cost-table th,
-  .cost-table td {
-    padding: 0.85rem 1rem;
-    border-bottom: 1px solid var(--border-default);
-  }
-  .cost-table th {
-    background: var(--background-subtle);
-    color: var(--text-secondary);
-    font-weight: 600;
-  }
-  .model-tier {
-    font-size: var(--text-11);
-    color: var(--text-tertiary);
-    margin-top: 2px;
-  }
-  .table-footnote {
-    margin: 0.75rem 0 0;
-    font-size: var(--text-12);
-    color: var(--text-tertiary);
-    line-height: 1.5;
-  }
-  .calc-faq-section {
-    margin-top: 3rem;
-  }
-  .calc-faq-section h2 {
-    margin: 0 0 1.25rem;
-    font-size: 1.35rem;
-  }
-  .calc-faq-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-    gap: 1.25rem;
-  }
-  .calc-faq-card {
-    padding: 1.25rem;
-    border: 1px solid var(--border-default);
-    background: #fff;
-  }
-  .calc-faq-card h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1rem;
-  }
-  .calc-faq-card p {
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-    line-height: 1.65;
-  }
-  @media (max-width: 960px) {
-    .calc-workspace {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>

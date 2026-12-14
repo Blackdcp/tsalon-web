@@ -13,7 +13,7 @@ interface Props {
   alternatePath?: string;
 }
 
-const { locale, topicLabel, topicDescription, filterTopicMatch, alternatePath } = Astro.props;
+const { locale, topicLabel, topicDescription, filterTopicMatch, alternatePath } = Astro.props as Props;
 const en = locale === 'en';
 const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
@@ -55,21 +55,90 @@ const jsonLd = {
   url: `https://www.tsalon.tech${Astro.url.pathname}`,
   inLanguage: en ? 'en' : 'zh-CN',
 };
+const fields = {
+  ai: t('模型换了，记忆还在吗？', 'Can memory outlive a model?'),
+  apple: t('一次启动，时间花在哪？', 'Where does launch time go?'),
+  web: t('一帧画面要经过多少次计算？', 'What does it take to draw one frame?'),
+  systems: t('线上故障，如何在本地复现？', 'Can you reproduce a production failure locally?'),
+};
+const stories = sorted.map(({ id, data }) => {
+  const domain = domainForArticle(data.topics, data.title, id);
+  const genre = genreForArticle(data.type, id);
+  const date = data.publishedAt.toISOString().slice(0, 10);
+  const hasRealCover = data.cover && !['/images/default-cover.svg', '/images/share-logo.jpg'].includes(data.cover);
+  return {
+    domain, genre, date, stamp: date.replaceAll('-', '.'), href: url(`/articles/${id}/`),
+    cover: hasRealCover ? data.cover : null,
+    heading: data.title.trim().replace(/[。.．]+$/, ''), summary: data.summary,
+    duration: `${data.readingMinutes} ${t('分钟', 'min read')}`,
+    words: `${data.topics.join(' ')} ${domainLabels[domain]} ${genreLabels[genre]}`,
+  };
+});
+const seen = new Set<string>();
+const featured = [];
+for (const story of stories) {
+  if (!story.cover || seen.has(story.cover)) continue;
+  seen.add(story.cover);
+  featured.push({ ...story, cover: story.cover });
+  if (featured.length === 4) break;
+}
+const [lead, ...spotlights] = featured;
+const otherEdition = alternatePath ?? (en ? '/articles/' : '/en/articles/');
 ---
-<BaseLayout
-  locale={locale}
-  title={`${title} · T Salon`}
-  description={desc}
-  alternatePath={alternatePath ?? (en ? '/articles/' : '/en/articles/')}
-  jsonLd={jsonLd}
->
-  <main class="v2-main">
-    <section class="wrap wr-archive">
-      <div class="page-head">
-        <h1>{title}</h1>
-        <p>{desc}</p>
+<BaseLayout locale={locale} title={`${title} · T Salon`} description={desc} alternatePath={otherEdition} jsonLd={jsonLd}>
+  <main class="v2-main wr-archive">
+    <header class="wrap wr-opening">
+      <h1>{title.trim().replace(/[。.．]+$/, '')}</h1>
+      <p>{desc}</p>
+      <div class="wr-edition-line">
+        <span>{stories.length}{t(' 篇工程文章 · 中英双语持续更新', ' engineering articles · Bilingual archive')}</span>
+        <a class="wr-switch pill outline" href={otherEdition} hreflang={en ? 'zh-CN' : 'en'}>{t('查看英文版', '中文')}</a>
       </div>
-
+    </header>
+    {!filterTopicMatch && lead && (
+      <div class="wr-showcase">
+        <div class="wrap">
+          <a class="wr-feature" href={lead.href}>
+            <div class="wr-frame"><img src={lead.cover} alt="" loading="eager" fetchpriority="high" decoding="async" /></div>
+            <div class="wr-feature-copy">
+              <span class="wr-kicker">{domainLabels[lead.domain]} · {genreLabels[lead.genre]}</span>
+              <h2>{lead.heading}</h2>
+              <p>{lead.summary}</p>
+              <small><time datetime={lead.date}>{lead.stamp}</time> · {lead.duration}</small>
+              <span class="pill">{t('阅读全文', 'Read article')}<svg class="chevron" width="14" height="14" aria-hidden="true"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" fill="none" /></svg></span>
+            </div>
+          </a>
+          <div class="wr-spotlights">
+            {spotlights.map((story) => (
+              <a href={story.href}>
+                <div class="wr-frame"><img src={story.cover} alt="" loading="lazy" /></div>
+                <span class="wr-kicker">{domainLabels[story.domain]} · <time datetime={story.date}>{story.stamp}</time></span>
+                <h3>{story.heading}</h3>
+                <p>{story.summary}</p>
+                <small>{story.duration}</small>
+              </a>
+            ))}
+          </div>
+        </div>
+        <section class="wr-fields-theatre theatre" data-dark>
+          <div class="wrap">
+            <h2>{t('从一个工程问题出发', 'Start with a question')}</h2>
+            <div class="wr-shelf">
+              {DOMAINS.map((field) => (
+                <button type="button" data-jump-domain={field.id} data-art={field.id}>
+                  <small>{stories.filter((story) => story.domain === field.id).length}{t(' 篇', ' articles')} <span aria-hidden="true">↘</span></small>
+                  <strong>{domainLabels[field.id]}</strong>
+                  <span>{fields[field.id]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+        <div class="fade-out"></div>
+      </div>
+    )}
+    <section class="wrap wr-catalog" id="archive">
+      <h2>{t('文章归档', 'Archive')}</h2>
       <div class="wr-domain" role="group" aria-label={t('按领域筛选', 'Filter by field')}>
         <button type="button" data-domain="" aria-pressed="true">{t('全部', 'All')}</button>
         {DOMAINS.map((d) => (
@@ -90,7 +159,6 @@ const jsonLd = {
           </svg>
           <input type="search" aria-label={t('搜索文章', 'Search writing')} placeholder={t('搜索标题或关键词', 'Search titles or topics')} />
         </label>
-        <a class="wr-switch" href={en ? '/articles/' : '/en/articles/'}>{t('查看英文版', '中文')}</a>
       </div>
 
       <div class="wr-results">
@@ -102,40 +170,50 @@ const jsonLd = {
       </div>
 
       <div class="wr-rows" aria-live="polite">
-        {sorted.map((post) => {
-          const dom = domainForArticle(post.data.topics, post.data.title, post.id);
-          const gen = genreForArticle(post.data.type, post.id);
-          const dateStr = post.data.publishedAt.toISOString().slice(0, 10);
-          return (
-            <a
-              class="wr-row"
-              href={url(`/articles/${post.id}/`)}
-              data-field={dom}
-              data-format={gen}
-              data-editions="1"
-              data-words={`${post.data.topics.join(' ')} ${domainLabels[dom]} ${genreLabels[gen]}`}
-            >
-              <div class="wr-date">
-                <time datetime={dateStr}>{dateStr.replaceAll('-', '.')}</time>
-                <span>{domainLabels[dom]}</span>
-              </div>
-              <div class="wr-caption">
-                <h2>{post.data.title.replace(/[。.\uFF0E]+$/, '')}</h2>
-                <p>{post.data.summary}</p>
-              </div>
-              <div class="wr-kind">
-                <span>{genreLabels[gen]}</span>
-                <small>{post.data.readingMinutes} {t('分钟', 'min')}</small>
-              </div>
-            </a>
-          );
-        })}
+        {stories.map((story) => (
+          <a class="wr-row" href={story.href} data-field={story.domain} data-format={story.genre} data-editions="1" data-words={story.words}>
+            <div class="wr-date">
+              <time datetime={story.date}>{story.stamp}</time>
+              <span>{domainLabels[story.domain]}</span>
+            </div>
+            <div class="wr-row-copy">
+              <h3>{story.heading}</h3>
+              <p>{story.summary}</p>
+              <small>{genreLabels[story.genre]} · {story.duration}</small>
+            </div>
+            <div class="wr-frame" data-art={story.cover ? undefined : story.domain} aria-hidden="true">
+              {story.cover ? <img src={story.cover} alt="" loading="lazy" /> : <span>T / {story.date.slice(0, 4)}</span>}
+            </div>
+          </a>
+        ))}
       </div>
-
       <div class="wr-empty" hidden>
         <p>{t('没有找到匹配的文章。', 'No articles match those filters.')}</p>
         <button class="pill outline" type="button">{t('清除筛选', 'Clear filters')}</button>
       </div>
     </section>
   </main>
+  <script is:inline>
+    (() => {
+      const archive = document.querySelector('.wr-archive');
+      const catalog = archive.querySelector('.wr-catalog');
+      const search = catalog.querySelector('input');
+      const sync = () => archive.classList.toggle('wr-searching', Boolean(search.value.trim()));
+      document.addEventListener('DOMContentLoaded', sync);
+      const revealCatalog = () => {
+        sync();
+        catalog.scrollIntoView({ behavior: 'instant' });
+      };
+      search.addEventListener('input', revealCatalog);
+      archive.addEventListener('click', event => {
+        if (event.target.closest('[data-domain], [data-genre], .wr-empty button')) revealCatalog();
+        const jump = event.target.closest('[data-jump-domain]');
+        if (jump) {
+          const target = catalog.querySelector(`[data-domain="${jump.dataset.jumpDomain}"]`);
+          target.click();
+          target.focus({ preventScroll: true });
+        }
+      });
+    })();
+  </script>
 </BaseLayout>

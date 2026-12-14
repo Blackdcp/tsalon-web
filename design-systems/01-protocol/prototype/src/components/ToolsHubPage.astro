@@ -14,6 +14,7 @@ const en = locale === 'en';
 const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 
+const localText = (value?: string) => en && /\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim();
 const heading = t('工具', 'Tools');
 const intro = t(
   '社区与同行开发者做的实用小工具，开源、免费、随手可用。',
@@ -39,15 +40,15 @@ const jsonLd = {
   alternatePath={en ? '/tools/' : '/en/tools/'}
   jsonLd={jsonLd}
 >
-  <main class="v2-main">
-    <section class="wrap tools-page">
-      <div class="page-head">
+  <main class="v2-main instruments tools-page">
+    <section class="wrap directory-intro">
+      <div class="directory-head">
         <div>
-          <h1>{heading}</h1>
+          <h1>{t('把好用的工程工具', 'Practical tools')}<br />{t('留给同行', 'built by working engineers')}</h1>
           <p>{intro}</p>
         </div>
         <div class="tools-actions">
-          <label class="wr-search tools-search">
+          <label class="tools-search">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="7.2" />
               <path d="m16 16 5 5" />
@@ -58,14 +59,49 @@ const jsonLd = {
         </div>
       </div>
 
-      <div class="tools-filters wr-domain" role="group" aria-label={t('工具分类', 'Categories')}>
+      <div class="tools-filters" role="group" aria-label={t('工具分类', 'Categories')}>
         <button type="button" aria-pressed="true" data-category="all">{t('全部', 'All')}</button>
         {visibleCategories.map((cat) => (
           <button type="button" aria-pressed="false" data-category={cat.id}>{en ? cat.en : cat.zh}</button>
         ))}
       </div>
+    </section>
 
-      <div class="tools-grid" aria-live="polite">
+    <section class="tools-theatre theatre" data-dark>
+      <div class="wrap">
+        <h2>{t('T Salon 自研工具', 'Built at T Salon')}</h2>
+        <div class="showcase">
+          {BUILTIN_TOOLS.filter(tool => ['/whenreset/', '/tokenrank/', '/calculator/', '/errors/'].includes(tool.path)).map(tool => (
+            <a class="instrument" href={url(tool.path)}>
+              <h3>{en ? tool.nameEn : tool.nameZh}<svg class="chevron" width="16" height="16" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 2.75 9.25 7 5 11.25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></h3>
+              <p>{en ? tool.descEn : tool.descZh}</p>
+              <div class="scope" aria-hidden="true">
+                {tool.path === '/whenreset/' && (
+                  <svg viewBox="0 0 600 104" preserveAspectRatio="none">
+                    <path d="M0 70H75l8-13 9 29 12-62 11 46H235l8-13 9 29 12-62 11 46H395l8-13 9 29 12-62 11 46H600" />
+                    <circle cx="424" cy="24" r="5" />
+                  </svg>
+                )}
+                {tool.path === '/tokenrank/' && (
+                  <div class="meter-pair"><span>Input</span><i></i><span>Output</span><i></i></div>
+                )}
+                {tool.path === '/calculator/' && (
+                  <div class="balance"><span>API</span><span>{t('订阅', 'Plan')}</span><i></i></div>
+                )}
+                {tool.path === '/errors/' && (
+                  <div class="response-codes"><span>200 OK</span><b>429</b><span>Retry-After</span></div>
+                )}
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+
+    <section class="wrap catalog">
+      <h2>{t('工具目录', 'Tool directory')}</h2>
+      <div class="catalog-grid" aria-live="polite">
         {BUILTIN_TOOLS.map((tool) => {
           const catLabel = en ? TOOL_CATEGORIES[tool.group].en : TOOL_CATEGORIES[tool.group].zh;
           const links = tool.subLinks ?? [];
@@ -95,16 +131,19 @@ const jsonLd = {
           );
         })}
 
+      </div>
+      <div class="catalog-grid makers">
+        <h2>{t('同行作品', 'Community makers')}</h2>
         {communityTools.map((tool) => (
           <article class="tool-card" data-category="3" data-label={t('社区推荐工具', 'Community tools')}>
             <a class="tool-main" href={url(`/tools/${tool.slug}/`)}>
               <h2>
                 <Fragment set:html={toolIconSvg('code')} />
-                {tool.name}
+                {(localText(tool.name) || tool.slug).replace(/[.。]+$/, '')}
               </h2>
-              <p>{en ? tool.taglineEn || tool.tagline : tool.tagline}</p>
+              <p>{en ? localText(tool.taglineEn) || localText(tool.tagline) || 'View this community tool' : tool.tagline}</p>
             </a>
-            <small>{tool.maker || t('社区开发者提交', 'Community maker')}</small>
+            <small>{localText(tool.maker) || t('社区开发者提交', 'Community maker')}</small>
           </article>
         ))}
       </div>
@@ -112,6 +151,12 @@ const jsonLd = {
       <div class="tools-empty wr-empty" hidden>
         <p role="status">{t('没有找到符合条件的工具。', 'No tools match those filters.')}</p>
         <button class="pill outline" type="button">{t('清除筛选', 'Clear filters')}</button>
+      </div>
+    </section>
+    <section class="theatre tool-invite" data-dark>
+      <div class="wrap">
+        <h2>{t('下一个工具，来自你', 'Share a tool you rely on')}</h2>
+        <a class="pill" href={url('/submit/')}>{t('提交工具', 'Submit a tool')} →</a>
       </div>
     </section>
   </main>

@@ -202,14 +202,15 @@ const copiedLabel = isZh ? '已复制 ✓' : 'Copied ✓';
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription} alternatePath={altPath} languageSwitchPath={altPath} jsonLd={structuredData}>
-  <main class="templates-page container tool-shell">
-    <nav class="breadcrumb tool-crumb" aria-label="Breadcrumb">
+  <main class="v2-main instruments protocol">
+    <div class="wrap studio daylight">
+    <nav class="tool-crumb" aria-label="Breadcrumb">
       <a href={isZh ? '/tools/' : '/en/tools/'}>{isZh ? '工具' : 'Tools'}</a>
       <span>/</span>
       <span aria-current="page">{isZh ? '省 Token 配置模板库' : 'Config Templates'}</span>
     </nav>
 
-    <header class="hero-card tool-head">
+    <header class="tool-head">
       <h1>
         {isZh
           ? 'AI 编程省 Token 与高缓存命中率配置模板库'
@@ -233,10 +234,12 @@ const copiedLabel = isZh ? '已复制 ✓' : 'Copied ✓';
       </div>
     </header>
 
-    <div class="templates-stack">
+    </div>
+    <section class="theatre protocol-deck" data-dark>
+      <div class="wrap templates-stack">
       {templates.map((item) => (
         <section id={item.id} class="template-card">
-          <div class="template-header">
+          <div class="file-tab"><span>{item.fileName}</span>
             <div>
               <span class="badge">{item.badge}</span>
               <h2>{item.title}</h2>
@@ -258,7 +261,10 @@ const copiedLabel = isZh ? '已复制 ✓' : 'Copied ✓';
       ))}
     </div>
 
-    <section class="related-links-card">
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
+      <section class="related-links-card">
       <h2>{isZh ? '配套工程指南与实测工具' : 'Companion Engineering Guides & Live Tools'}</h2>
       <div class="related-grid">
         <a href={isZh ? '/articles/prompt-caching-cost-and-quota-guide/' : '/en/articles/prompt-caching-cost-and-quota-guide/'} class="rel-item">
@@ -287,6 +293,7 @@ const copiedLabel = isZh ? '已复制 ✓' : 'Copied ✓';
         ))}
       </div>
     </section>
+    </div>
   </main>
 </BaseLayout>
 
@@ -308,126 +315,3 @@ const copiedLabel = isZh ? '已复制 ✓' : 'Copied ✓';
     });
   });
 </script>
-
-<style>
-  .templates-page {
-    padding-top: 2rem;
-    padding-bottom: 4rem;
-    max-width: 1040px;
-    margin: 0 auto;
-  }
-  .lead {
-    font-size: 1.02rem;
-    line-height: 1.65;
-    color: var(--text-muted, #9ca3af);
-    margin: 0 0 1.5rem;
-  }
-  .quick-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-  }
-  .templates-stack {
-    display: grid;
-    gap: 2rem;
-    margin-bottom: 2.75rem;
-  }
-  .template-card {
-    padding: 1.65rem;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.02);
-  }
-  .template-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
-  }
-  .badge {
-    display: inline-block;
-    font-family: var(--font-mono, monospace);
-    font-size: 0.75rem;
-    color: var(--ink);
-    background: rgba(52, 211, 153, 0.1);
-    padding: 0.2rem 0.6rem;
-    border-radius: 6px;
-    margin-bottom: 0.45rem;
-  }
-  .template-header h2 {
-    font-size: 1.25rem;
-    margin: 0;
-  }
-  .template-summary {
-    color: var(--text-muted, #9ca3af);
-    font-size: 0.94rem;
-    line-height: 1.6;
-    margin: 0 0 1rem;
-  }
-  .code-box {
-    margin: 0;
-    padding: 1.15rem;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    overflow-x: auto;
-    font-size: 0.85rem;
-    line-height: 1.55;
-  }
-  .related-links-card {
-    margin-bottom: 2.75rem;
-  }
-  .related-links-card h2 {
-    font-size: 1.3rem;
-    margin-bottom: 1rem;
-  }
-  .related-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 1rem;
-  }
-  .rel-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    padding: 1.2rem;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.02);
-    text-decoration: none;
-    color: inherit;
-  }
-  .rel-item:hover {
-    border-color: var(--ink);
-  }
-  .rel-item span {
-    font-size: 0.86rem;
-    color: var(--text-muted, #9ca3af);
-    line-height: 1.5;
-  }
-  .faq-section h2 {
-    font-size: 1.3rem;
-    margin-bottom: 1rem;
-  }
-  .faq-list {
-    display: grid;
-    gap: 0.85rem;
-  }
-  .faq-item {
-    padding: 1.1rem 1.25rem;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.02);
-  }
-  .faq-item summary {
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .faq-item p {
-    margin: 0.65rem 0 0;
-    color: var(--text-muted, #9ca3af);
-    line-height: 1.65;
-    font-size: 0.94rem;
-  }
-</style>

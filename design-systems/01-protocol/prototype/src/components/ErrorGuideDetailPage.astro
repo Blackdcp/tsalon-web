@@ -58,8 +58,9 @@ const jsonLd = [
   locale={locale}
   jsonLd={jsonLd}
 >
-  <main class="error-detail-page tool-shell">
-    <div class="container">
+  <main class="v2-main instruments diagnosis">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
       <nav class="error-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
         <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span aria-hidden="true">/</span>
@@ -77,11 +78,15 @@ const jsonLd = [
         <div class="direct-answer-box">
           <p class="mono">{isEn ? 'Direct answer' : '一句话结论'}</p>
           <p class="direct-answer-text">{isEn ? entry.directAnswerEn : entry.directAnswerZh}</p>
-          <a href={isEn ? entry.toolPathEn : entry.toolPathZh} class="btn btn-dark">
+          <a href={isEn ? entry.toolPathEn : entry.toolPathZh} class="pill">
             {isEn ? entry.toolLabelEn : entry.toolLabelZh}
           </a>
         </div>
       </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+    <div class="wrap studio">
 
       {entry.widgetType === 'five-hour' && (
         <section class="inline-widget-card" aria-label={isEn ? '5-hour window calculator' : '5 小时恢复时间计算器'}>
@@ -91,7 +96,7 @@ const jsonLd = [
           </div>
           <div class="iw-row">
             <input type="datetime-local" id="error-fivehour-start" class="iw-input" step="60" />
-            <button type="button" id="error-fivehour-btn" class="btn btn-dark">{isEn ? 'Calculate (+5h)' : '加 5 小时计算'}</button>
+            <button type="button" id="error-fivehour-btn" class="pill">{isEn ? 'Calculate (+5h)' : '加 5 小时计算'}</button>
             <div class="iw-result" aria-live="polite">
               <span class="mono">{isEn ? 'Assumed recovery:' : '预计恢复时间：'}</span>
               <strong id="error-fivehour-output" data-invalid-msg={isEn ? 'Enter a valid Beijing start timestamp' : '请输入有效起点时间'}>—</strong>
@@ -198,209 +203,3 @@ const jsonLd = [
     });
   }
 </script>
-
-<style>
-  .error-detail-page {
-    padding-top: var(--space-12);
-    padding-bottom: var(--space-24);
-  }
-  .error-header {
-    margin-bottom: var(--space-8);
-  }
-  .error-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    font-size: var(--text-12);
-    color: var(--text-tertiary);
-    margin-bottom: var(--space-3);
-  }
-  .error-meta code {
-    padding: 2px 8px;
-    background: #fef2f2;
-    color: #b91c1c;
-    border-radius: 4px;
-  }
-  .direct-answer-box {
-    padding: var(--space-6);
-    border-left: 4px solid var(--ink);
-    background: var(--background-subtle);
-    border-top: 1px solid var(--border-default);
-    border-right: 1px solid var(--border-default);
-    border-bottom: 1px solid var(--border-default);
-  }
-  .direct-answer-box .mono {
-    margin: 0 0 0.5rem;
-    font-size: var(--text-11);
-    color: var(--ink);
-    letter-spacing: 0.08em;
-  }
-  .direct-answer-text {
-    margin: 0 0 var(--space-5);
-    font-size: 1.05rem;
-    line-height: 1.65;
-  }
-  .inline-widget-card {
-    margin-bottom: var(--space-8);
-    padding: var(--space-6);
-    border: 1px solid var(--border-default);
-    background: #fff;
-  }
-  .iw-head h2 {
-    margin: 0 0 0.35rem;
-    font-size: 1.2rem;
-  }
-  .iw-head p {
-    margin: 0 0 var(--space-4);
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-  }
-  .iw-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem;
-  }
-  .iw-input {
-    padding: 0.55rem 0.75rem;
-    border: 1px solid var(--border-default);
-    font-size: var(--text-14);
-  }
-  .iw-result {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.55rem 1rem;
-    background: var(--background-subtle);
-    border: 1px solid var(--border-default);
-  }
-  .iw-compare-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 1rem;
-  }
-  .iw-compare-box {
-    padding: 1.25rem;
-    border: 1px solid var(--border-default);
-  }
-  .iw-compare-box.is-good {
-    background: #f0fdf4;
-    border-color: #bbf7d0;
-  }
-  .iw-compare-box.is-bad {
-    background: #fef2f2;
-    border-color: #fecaca;
-  }
-  .iw-compare-box span {
-    display: block;
-    font-size: var(--text-11);
-    margin-bottom: 0.35rem;
-  }
-  .iw-compare-box strong {
-    font-size: 1.35rem;
-  }
-  .iw-compare-box p {
-    margin: 0.4rem 0 0;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
-  .error-body-grid {
-    display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    gap: var(--space-8);
-    margin-bottom: var(--space-8);
-  }
-  .error-section {
-    padding: var(--space-6);
-    border: 1px solid var(--border-default);
-    background: #fff;
-  }
-  .error-section h2 {
-    margin: 0 0 var(--space-4);
-    font-size: 1.25rem;
-  }
-  .error-section ul {
-    margin: 0;
-    padding-left: 1.25rem;
-    line-height: 1.7;
-    color: var(--text-secondary);
-  }
-  .steps-list {
-    margin: 0;
-    padding-left: 1.25rem;
-    display: grid;
-    gap: var(--space-4);
-  }
-  .steps-list p {
-    margin: 0.3rem 0 0;
-    color: var(--text-secondary);
-    font-size: 0.925rem;
-    line-height: 1.6;
-  }
-  .related-deep-guide {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 1rem 1.25rem;
-    margin-bottom: var(--space-8);
-    border: 1px solid var(--border-default);
-    background: var(--background-subtle);
-  }
-  .related-deep-guide span {
-    font-size: var(--text-11);
-    color: var(--text-tertiary);
-  }
-  .related-deep-guide a {
-    font-weight: 600;
-  }
-  .error-faq-section {
-    margin-bottom: var(--space-10);
-  }
-  .error-faq-section h2,
-  .other-errors-section h2 {
-    font-size: 1.3rem;
-    margin: 0 0 var(--space-5);
-  }
-  .error-faq-grid,
-  .other-errors-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-    gap: var(--space-4);
-  }
-  .error-faq-card,
-  .other-error-card {
-    padding: var(--space-5);
-    border: 1px solid var(--border-default);
-    background: #fff;
-    text-decoration: none;
-    color: inherit;
-  }
-  .error-faq-card h3,
-  .other-error-card h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1rem;
-    line-height: 1.4;
-  }
-  .error-faq-card p {
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-    line-height: 1.6;
-  }
-  .other-error-card span {
-    display: block;
-    font-size: var(--text-11);
-    color: var(--text-tertiary);
-    margin-bottom: 0.35rem;
-  }
-  .other-error-card:hover {
-    border-color: var(--color-ink-950);
-  }
-  @media (max-width: 900px) {
-    .error-body-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
