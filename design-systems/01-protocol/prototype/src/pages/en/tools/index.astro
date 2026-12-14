@@ -3,7 +3,7 @@ import ToolsHubPage from '../../../components/ToolsHubPage.astro';
 import { fetchApprovedCommunityTools } from '../../../lib/feishu-bitable';
 
 export const prerender = false;
-Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+Astro.response.headers.set('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
 const communityTools = await fetchApprovedCommunityTools();
 ---
 <ToolsHubPage locale="en" communityTools={communityTools} />

@@ -29,6 +29,7 @@ const userData = await getUserRankData(id as string);
 if (!userData) {
   return Astro.redirect('/en/tokenrank');
 }
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
 const canonicalUserId = String(userData.userId);
 const profileName = /\p{Script=Han}/u.test(userData.name || '') ? 'Developer ' + canonicalUserId : (userData.name || '').trim().replace(/[.\u3002]+$/, '') || canonicalUserId;
 const profileMetrics: Record<string, number> = userData.metrics || rankMetricsFromTokens(userData.tokens);

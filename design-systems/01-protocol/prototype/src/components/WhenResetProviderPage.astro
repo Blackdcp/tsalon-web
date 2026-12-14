@@ -15,7 +15,7 @@ const isEn = locale === 'en';
 const radarData = await getResetRadarData();
 const { updatedAtBeijing, status } = radarData;
 const pData = radarData[provider];
-Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600');
 
 const stripTags = (html: string) => html.replace(/<[^>]*>/g, '');
 
