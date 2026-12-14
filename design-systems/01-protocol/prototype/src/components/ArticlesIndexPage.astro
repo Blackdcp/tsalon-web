@@ -74,12 +74,32 @@ const stories = sorted.map(({ id, data }) => {
     words: `${data.topics.join(' ')} ${domainLabels[domain]} ${genreLabels[genre]}`,
   };
 });
+const coverCounts = new Map<string, number>();
+for (const story of stories) {
+  if (story.cover) coverCounts.set(story.cover, (coverCounts.get(story.cover) ?? 0) + 1);
+}
+const tokenSet = (s: string) =>
+  new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !['cover', 'png', 'jpg', 'jpeg', 'webp', 'the', 'and', 'for', 'how', 'why', 'what', 'with', 'from', 'into', 'your', 'can', 'still'].includes(w)));
+const isOwnCover = (story: (typeof stories)[number]) => {
+  if (!story.cover) return false;
+  const slug = story.href.replace(/\/$/, '').split('/').at(-1) ?? '';
+  const base = (story.cover.split('/').at(-1) ?? '').replace(/(-en)?-cover\.[^.]+$|\.[^.]+$/, '');
+  if (base === slug) return true;
+  if (coverCounts.get(story.cover) !== 1) return false;
+  const baseTokens = tokenSet(base);
+  const shared = [...tokenSet(slug)].filter((w) => baseTokens.has(w)).length;
+  return shared >= 2;
+};
 const seen = new Set<string>();
 const featured = [];
-for (const story of stories) {
-  if (!story.cover || seen.has(story.cover)) continue;
-  seen.add(story.cover);
-  featured.push({ ...story, cover: story.cover });
+for (const pass of [true, false]) {
+  for (const story of stories) {
+    if (!story.cover || seen.has(story.cover)) continue;
+    if (pass && !isOwnCover(story)) continue;
+    seen.add(story.cover);
+    featured.push({ ...story, cover: story.cover });
+    if (featured.length === 4) break;
+  }
   if (featured.length === 4) break;
 }
 const [lead, ...spotlights] = featured;
@@ -126,7 +146,7 @@ const otherEdition = alternatePath ?? (en ? '/articles/' : '/en/articles/');
             <div class="wr-shelf">
               {DOMAINS.map((field) => (
                 <button type="button" data-jump-domain={field.id} data-art={field.id}>
-                  <small>{stories.filter((story) => story.domain === field.id).length}{t(' 篇', ' articles')} <span aria-hidden="true">↘</span></small>
+                  <small>{stories.filter((story) => story.domain === field.id).length}{t(' 篇', ' articles')}<svg class="chevron" width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 2.75 9.25 7 5 11.25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></small>
                   <strong>{domainLabels[field.id]}</strong>
                   <span>{fields[field.id]}</span>
                 </button>
