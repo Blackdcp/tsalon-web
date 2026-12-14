@@ -247,15 +247,16 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
 ---
 
 <BaseLayout alternatePath="/en/tokenrank/" languageSwitchPath={`/en/tokenrank/?time=${timeFilter}&metric=${metricFilter}`} title="AI 编程 Token 用量排行榜与统计口径 — T Salon" description="查看社区参与者主动上报的 AI 编程 Token 用量排行，按时间范围切换含缓存、不含缓存与预估费用等指标。阅读统计口径与数据说明，了解榜单来源、缓存读取的处理方式，以及模型定价估算和实际账单之间的区别。" image="/images/home-community-group.webp" jsonLd={seoJsonLd}>
-  <main class="container page-content">
+  <main class="container page-content tool-shell">
     
-    <header class="page-title" style="margin-bottom: 1.5rem; border-bottom: none; padding-bottom: 0;">
+    <nav class="tool-crumb" aria-label="面包屑"><a href="/tools/">工具</a><span aria-hidden="true">/</span><span>TokenRank</span></nav>
+    <header class="page-title tool-head">
       <div class="page-title-main">
         <h1>Token 排行榜</h1>
         <p class="page-subtitle">社区参与者上报的 AI 编程用量</p><p><a href="/tokenrank/methodology/">统计口径与数据说明 →</a></p>
       </div>
       <div class="page-title-side">
-        <span class="mono">STATS / TOKEN RANK</span>
+        <a href="/tokenrank/connect/" class="tool-pill">立即接入统计</a>
       </div>
     </header>
 
@@ -366,7 +367,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
         <a rel="nofollow" href={`?time=${timeFilter}&metric=total`} class={`pill-item ${sortMode !== 'cache' && metricFilter === 'total' ? 'active' : ''}`}>含缓存</a>
         <a rel="nofollow" href={`?time=${timeFilter}&metric=norm`} class={`pill-item ${sortMode !== 'cache' && metricFilter === 'norm' ? 'active' : ''}`}>不含缓存</a>
         <a rel="nofollow" href={`?time=${timeFilter}&metric=cost`} class={`pill-item ${sortMode !== 'cache' && metricFilter === 'cost' ? 'active' : ''}`}>预估费用</a>
-        <a rel="nofollow" href={`?time=${timeFilter}&metric=total&sort=cache`} class={`pill-item ${sortMode === 'cache' ? 'active' : ''}`}>⚡ 缓存省钱率榜</a>
+        <a rel="nofollow" href={`?time=${timeFilter}&metric=total&sort=cache`} class={`pill-item ${sortMode === 'cache' ? 'active' : ''}`}>缓存省钱率榜</a>
       </div>
       
       <div class="date-display">
@@ -400,7 +401,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
             </div>
             <div class="lb-col-details" style="display: flex; align-items: center; gap: 0.85rem;">
               <span class="user-highlight-desc">感谢您的数据贡献</span>
-              <button class="btn-share-mini" onclick="openShareModal()">生成海报分享 ↗</button>
+              <button class="btn-share-mini" onclick="openShareModal()">生成海报分享</button>
             </div>
             <div class="lb-col-tokens">
               <div class="lb-num-tokens">{formatDisplayAmount(rankValue(currentUser), metricFilter)}</div>
@@ -426,7 +427,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
             </div>
             <div class="lb-col-tokens">-</div>
             <div class="lb-col-cost">
-              <a href="/tokenrank/connect/" class="btn-onboard-mini">绑定上榜 ↗</a>
+              <a href="/tokenrank/connect/" class="btn-onboard-mini">绑定上榜</a>
             </div>
           </div>
         )}
@@ -474,7 +475,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
                     return <span class={`tool-tag ${tagClass}`}>{toolName} {formatDisplayAmount(amount, metricFilter)}</span>;
                 })}
                 {userCacheRate(user) > 0 && (
-                  <span class="tool-tag" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;">⚡ 缓存 {userCacheRate(user).toFixed(1)}%</span>
+                  <span class="tool-tag" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;">缓存 {userCacheRate(user).toFixed(1)}%</span>
                 )}
               </div>
               <div class="lb-col-tokens">
@@ -493,15 +494,14 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
       <section class="tool-benchmarks-section" aria-labelledby="tool-benchmarks-title">
         <div class="tb-header">
           <div>
-            <p class="mono">FIRST-PARTY DATASET / 工具实测分布</p>
             <h2 id="tool-benchmarks-title">AI 编程工具 Token 消耗与缓存命中率对比</h2>
           </div>
-          <a href="/tokenrank/stats.json" class="tb-json-link mono">JSON 数据接口 (/tokenrank/stats.json) ↗</a>
+          <a href="/tokenrank/stats.json" class="tb-json-link mono">JSON 数据接口 (/tokenrank/stats.json)</a>
         </div>
         <p class="tb-intro">
           基于当前时间窗口内社区开发者上报的真实样本，按工具汇总含缓存总 Token、不含缓存净 Token、生成输出量与缓存读取占比（Prompt Cache Hit Rate）。数据遵循 <a href="/tokenrank/methodology/">TokenRank 统计口径</a> 与 CC BY 4.0 开放许可。
         </p>
-        <div class="tb-table-wrap">
+        <div class="tb-table-wrap tool-table-wrap">
           <table class="tb-table">
             <thead>
               <tr>
@@ -542,12 +542,6 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
       </div>
     </section>
 
-    <!-- Floating Onboarding Widget (Bottom Pill) -->
-    <a href="/tokenrank/connect/" class="floating-pill-widget">
-      <span class="fp-icon">🚀</span>
-      <span class="fp-text">尚未登榜？</span>
-      <span class="fp-cta">立即接入统计 &rarr;</span>
-    </a>
 
   </main>
 
@@ -587,7 +581,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
   }
   .tb-json-link {
     font-size: 0.8rem;
-    color: #2563eb;
+    color: var(--ink);
     text-decoration: none;
   }
   .tb-intro {
@@ -664,36 +658,12 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
     gap: 0.5rem;
   }
 
-  .pill-item {
-    padding: 0.35rem 1rem;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    color: #999;
-    background: #fff;
-    border: 1px solid #eaeaea;
-    text-decoration: none;
-    transition: all 0.2s ease;
-  }
-
-  .pill-item:hover {
-    border-color: #ccc;
-    color: #333;
-  }
-
-  .pill-item.active {
-    background: #f8f9fa;
-    color: #111;
-    font-weight: 600;
-    border-color: #e2e8f0;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-  }
-
   .mode-switch-segmented {
     display: inline-flex;
-    background: #f1f5f9;
+    background: var(--mist);
     padding: 3px;
     border-radius: 24px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--line);
   }
 
   .mode-tab {
@@ -708,12 +678,12 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
   }
 
   .mode-tab:hover {
-    color: #0f172a;
+    color: var(--ink);
   }
 
   .mode-tab.active {
     background: #ffffff;
-    color: #0f172a;
+    color: var(--ink);
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   }
 
@@ -753,12 +723,6 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
     font-weight: 400;
   }
   
-  .help-icon {
-    font-size: 11px;
-    color: #ccc;
-    font-weight: normal;
-    font-style: normal;
-  }
   
   .bc-trend {
     font-size: 12px;
@@ -810,8 +774,8 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
     color: #64748b;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
+    background: var(--mist);
+    border-bottom: 1px solid var(--line);
     gap: 1rem;
   }
   
@@ -828,7 +792,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
     display: flex;
     align-items: center;
     padding: 1.15rem 1.5rem;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--mist);
     transition: background 0.15s ease;
     cursor: pointer;
     gap: 1rem;
@@ -844,7 +808,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
   
   /* Highlight Row (Current User) */
   .list-row-highlight {
-    background: #f8fafc;
+    background: var(--mist);
     border-left: 3px solid #10b981;
   }
   
@@ -966,7 +930,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
   .tool-tag.tag-antigravity { background: #f3e8ff; color: #6b21a8; }
   .tool-tag.tag-cherry { background: #ffe4e6; color: #9f1239; }
   .tool-tag.tag-claude { background: #ffedd5; color: #9a3412; }
-  .tool-tag.tag-default { background: #f1f5f9; color: #475569; }
+  .tool-tag.tag-default { background: var(--mist); color: #475569; }
 
   .lb-num-tokens {
     font-size: 1.15rem;
@@ -1024,46 +988,6 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
     transform: translateY(-1px);
   }
   
-  /* Floating Pill Widget */
-  .floating-pill-widget {
-    position: fixed;
-    bottom: 40px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(20, 20, 20, 0.85);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 50px;
-    padding: 0.6rem 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    z-index: 100;
-    text-decoration: none;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.1);
-    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  }
-
-  .floating-pill-widget:hover {
-    transform: translateX(-50%) scale(1.05);
-  }
-
-  .fp-icon {
-    font-size: 1.1rem;
-  }
-
-  .fp-text {
-    color: #ddd;
-    font-size: 0.95rem;
-    font-weight: 500;
-  }
-
-  .fp-cta {
-    color: #10B981;
-    font-size: 0.95rem;
-    font-weight: 600;
-  }
 
   @media (max-width: 1024px) {
     .bento-grid {
@@ -1211,7 +1135,7 @@ const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) /
     border-radius: 8px;
     margin-bottom: 1rem;
     font-size: 0.85rem;
-    color: #e5e7eb;
+    color: var(--line);
     border: 1px solid rgba(255,255,255,0.03);
   }
   

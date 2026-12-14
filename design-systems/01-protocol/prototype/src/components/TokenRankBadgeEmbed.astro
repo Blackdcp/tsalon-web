@@ -14,7 +14,7 @@ const defaultMd = `[![TokenRank](${defaultBadgeUrl})](https://www.tsalon.tech${p
 ---
 
 <div
-  class="tr-badge-embed chart-box"
+  class="tr-badge-embed chart-box tool-surface"
   data-user-id={idStr}
   data-profile-url={`https://www.tsalon.tech${profilePath}`}
   data-copied-label={isEn ? 'Copied ✓' : '已复制 ✓'}
@@ -120,7 +120,7 @@ const defaultMd = `[![TokenRank](${defaultBadgeUrl})](https://www.tsalon.tech${p
     margin-top: 1.5rem;
     text-align: left;
     background: #ffffff;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--line);
     border-radius: 12px;
     padding: 1.25rem;
   }
@@ -131,16 +131,6 @@ const defaultMd = `[![TokenRank](${defaultBadgeUrl})](https://www.tsalon.tech${p
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-bottom: 0.9rem;
-  }
-  .tr-copy-btn {
-    padding: 0.45rem 0.95rem;
-    border-radius: 8px;
-    border: 1px solid #111827;
-    background: #111827;
-    color: #ffffff;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
   }
   .tr-badge-controls {
     display: flex;
@@ -155,28 +145,11 @@ const defaultMd = `[![TokenRank](${defaultBadgeUrl})](https://www.tsalon.tech${p
     border-radius: 8px;
     gap: 2px;
   }
-  .tr-style-pill,
-  .tr-theme-pill {
-    border: none;
-    background: transparent;
-    padding: 0.32rem 0.7rem;
-    border-radius: 6px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #4b5563;
-    cursor: pointer;
-  }
-  .tr-style-pill.active,
-  .tr-theme-pill.active {
-    background: #ffffff;
-    color: #111827;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-  }
   .tr-badge-preview {
     display: flex;
     align-items: center;
     padding: 0.75rem;
-    background: #f8fafc;
+    background: var(--mist);
     border: 1px dashed #cbd5e1;
     border-radius: 10px;
   }
@@ -188,8 +161,8 @@ const defaultMd = `[![TokenRank](${defaultBadgeUrl})](https://www.tsalon.tech${p
   .tr-md-code {
     margin: 0.85rem 0 0;
     padding: 0.7rem 0.9rem;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--mist);
+    border: 1px solid var(--line);
     border-radius: 8px;
     font-size: 0.78rem;
     overflow-x: auto;

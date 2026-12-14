@@ -1,0 +1,156 @@
+#main-content .tool-shell {
+  --background-page: #fff;
+  --background-subtle: var(--mist);
+  --border-default: var(--line);
+  --text-secondary: var(--muted);
+  --text-tertiary: var(--muted);
+  --text-muted: var(--muted);
+  --action-primary: var(--ink);
+  --action-link: var(--ink);
+  --color-ink-950: var(--ink);
+  --color-border: var(--line);
+  --color-text: var(--ink);
+  --color-gray: var(--muted);
+  --color-bg: #fff;
+  --color-bg-card: #fff;
+  --border: var(--line);
+  --text-main: var(--ink);
+  --text-sec: var(--muted);
+  --bg-soft: var(--mist);
+  --positive: #186747;
+  --card-shadow: none;
+  --accent: var(--ink);
+  width: min(1160px, 100% - var(--gutter) * 2);
+  max-width: none;
+  margin: 0 auto;
+  padding: clamp(52px, 5.5vw, 84px) 0 clamp(76px, 9vw, 128px);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#main-content .tool-shell > .container { width: 100%; max-width: none; padding-inline: 0; margin-inline: auto; }
+.tool-shell :where(div, section, article, aside, header, nav, form, li, label, input, select) { min-width: 0; }
+#main-content .tool-shell .mono { font-family: inherit; letter-spacing: normal; text-transform: none; }
+#main-content .tool-shell .tool-crumb {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  margin: 0 0 20px; padding: 0; color: var(--muted); font-weight: 500; line-height: 1.6;
+  font-family: inherit; font-size: 13px; letter-spacing: normal; text-transform: none;
+}
+#main-content .tool-crumb a { color: inherit; text-decoration: none; }
+#main-content .tool-crumb a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+#main-content .tool-shell .tool-head {
+  padding: 0 0 clamp(28px, 3.5vw, 44px); margin: 0; min-height: 0;
+  border: 0; background: transparent; text-align: left;
+}
+#main-content .tool-shell .tool-head h1 {
+  margin: 0; max-width: 1000px; font-family: inherit; font-size: clamp(34px, 4.6vw, 54px);
+  font-weight: 800; line-height: 1.14; letter-spacing: -.045em; text-wrap: balance; color: var(--ink);
+}
+#main-content .tool-head :is(h1 + p, .lead, .hero-desc, .rep-lead, .methodology-lede) {
+  max-width: 760px; margin: 18px 0 0; color: var(--muted); font-size: clamp(16px, 1.35vw, 18px);
+  line-height: 1.8; text-wrap: pretty;
+}
+#main-content .tool-head :is(.quick-links, .preset-row, .cmp-verdict-box, .lt-direct, .direct-answer-box) { margin-top: 24px; }
+#main-content .tool-shell :is(h2,h3,h4) { letter-spacing: -.03em; line-height: 1.3; color: var(--ink); }
+#main-content .tool-shell :is(.section-title,.faq-main-title,.history-title,section > h2,.section-header h2) { font-size: clamp(23px, 2.25vw, 32px); }
+#main-content .tool-shell :is(.tool-surface,.card,.bento-card,.stat-card,.chart-box,.tool-card,.guide-card,.hub-card,
+  .planner-section,.metric-card,.calc-controls-panel,.kpi-box,.cost-split-card,.calc-faq-card,.error-card,.other-error-card,
+  .inline-widget-card,.error-faq-card,.cmp-card,.cmp-choice-card,.cmp-other-card,.cmp-faq-item,.rep-kpi-card,.rep-cite-box,
+  .template-card,.related-links-card,.rel-item,.action-card,.faq-item,.lt-card,.lt-link-card,.methodology-faq-item,
+  .leaderboard-list-container,.tokenrank-faq-card,.filter-panel-premium,.key-facts-banner) {
+  border: 1px solid var(--line); border-radius: 20px; box-shadow: none; background: #fff; color: var(--ink);
+}
+#main-content .tool-shell :is(.community-conversion-card,.cmp-verdict-box,.direct-answer-box,.lt-direct,.lt-result-box,
+  .planner-verdict-box,.calc-result-box,.control-card,.key-facts-banner,.related-deep-guide,.iw-result,.kpi-box) {
+  background: var(--mist); color: var(--ink); border: 1px solid var(--line); border-radius: 20px;
+}
+#main-content .tool-shell :is(.cmp-card,.error-card,.other-error-card,.action-card,.rel-item,.cmp-other-card,.lt-link-card):hover {
+  background: var(--mist); border-color: #c7c9cf; box-shadow: none; transform: translateY(-2px);
+}
+#main-content .tool-shell :is(.tool-pill,.btn,.pill-link,.copy-btn,.btn-share-mini,.btn-onboard-mini,.tr-copy-btn,
+  .preset-btn,.calc-preset-btn,.tab-btn,.pill-item,.tr-style-pill,.tr-theme-pill,.tabs a,.back-link) {
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px; max-width: 100%;
+  min-height: 38px; height: auto; padding: 8px 16px; border: 1px solid #d7d8dc; border-radius: 999px;
+  background: #fff; color: var(--ink); box-shadow: none; cursor: pointer; text-align: center; text-decoration: none;
+  font-family: inherit; font-size: 14px; font-weight: 580; line-height: 1.4; letter-spacing: normal; white-space: normal;
+}
+#main-content .tool-shell :is(.tool-pill,.btn) { min-height: 46px; padding-inline: 22px; font-size: 15px; }
+#main-content .tool-shell :is(.btn-outline,.pill-link,.preset-btn,.calc-preset-btn,.tab-btn,.pill-item,.tabs a,.back-link,.tr-style-pill,.tr-theme-pill):hover { background: var(--mist); }
+#main-content .tool-shell :is(.tool-pill,.btn-dark,.pill-link.accent,.copy-btn,.btn-share-mini,.btn-onboard-mini,.tr-copy-btn,
+  .preset-btn.active,.calc-preset-btn.active,.tab-btn.active,.pill-item.active,.tabs a.active,.tr-style-pill.active,.tr-theme-pill.active) {
+  background: var(--ink); border-color: var(--ink); color: #fff;
+}
+#main-content .tool-shell :is(.tool-pill,.btn-dark,.copy-btn,.tr-copy-btn):hover { background: #36393e; transform: translateY(-2px); }
+#main-content .tool-shell :is(.provider-tabs,.calc-presets,.tab-buttons,.tr-pill-group,.tabs,.time-filter-pills) {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0; border: 0; background: transparent; overflow: visible;
+}
+#main-content .tool-shell :is(.provider-tabs,.tab-buttons) { margin-bottom: 24px; }
+#main-content .tool-shell :is(.provider-tabs,.tab-buttons) .tab-btn { min-height: 44px; flex: 0 1 auto; }
+#main-content .tool-shell .tab-badge { font-size: 12px; color: inherit; background: transparent; border: 0; padding: 0; }
+#main-content .tool-shell :is(input,select,textarea) { max-width: 100%; border-radius: 12px; border-color: #d7d8dc; font-variant-numeric: tabular-nums; }
+#main-content .tool-shell input[type=range] { accent-color: var(--ink); appearance: auto; cursor: pointer; }
+#main-content .tool-shell :focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+#main-content .tool-shell .tool-table-wrap {
+  width: 100%; max-width: 100%; border-radius: 20px; border: 1px solid var(--line); background: #fff; overflow-x: auto;
+}
+#main-content .tool-table-wrap table { width: 100%; margin: 0; border: 0; border-collapse: collapse; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+#main-content .tool-table-wrap :is(th,td) { padding: 15px 18px; border: 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.6; }
+#main-content .tool-table-wrap th { color: var(--muted); background: var(--mist); font: inherit; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: normal; white-space: nowrap; }
+#main-content .tool-table-wrap tbody tr:last-child td { border-bottom: 0; }
+#main-content .tool-shell :is(pre,.tool-command) {
+  display: block; max-width: 100%; padding: 20px; border-radius: 16px; border: 1px solid var(--edge);
+  background: var(--panel); color: #f5f5f7; overflow-x: auto; font: 13px/1.75 var(--mono);
+}
+#main-content .tool-shell pre code { color: inherit; background: none; padding: 0; font: inherit; }
+#main-content .tool-shell :is(.badge,.pace-badge,.tool-tag,.hero-top-badge,.cmp-badge,.lt-badge,.rep-tag,.section-badge-tag,
+  .hub-tag,.action-tag,.history-count,.error-meta code,.error-card-top code,.loc-chip) {
+  background: var(--mist); color: var(--muted); border: 0; border-radius: 999px; padding: 5px 11px;
+  font-weight: 550; line-height: 1.5; font-family: inherit; font-size: 12px; text-transform: none; letter-spacing: normal; white-space: normal;
+}
+#main-content .tool-head :is(.hero-top-badge,.cmp-badge,.lt-badge,.rep-meta,.error-meta) { display: inline-flex; margin-bottom: 16px; }
+#main-content .tool-shell :is(.badge-success,.badge-reset,.badge-info,.is-good) { background: #e9f6ef; color: #186747; }
+#main-content .tool-shell :is(.badge-warning,.badge-card,.alert-banner) { background: #fff6e7; color: #834810; border-color: #f5e6cc; border-radius: 20px; }
+#main-content .tool-shell :is(.badge-danger,.is-bad,.error-card-top code,.error-meta code) { background: #fceeea; color: #923724; }
+#main-content .tool-shell :is(.metric-val,.result-time,.bc-value,.value,.kpi-value,.card-value,.lb-num-tokens,.lb-num-cost) {
+  font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: -.035em; white-space: normal;
+}
+#main-content .tool-shell :is(.page-title,.dashboard-header) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
+#main-content .tool-shell .page-title-side { display: flex; padding: 0; margin: 0; }
+#main-content .tool-shell .page-title-main p a { font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+#main-content .tool-shell .filter-panel-premium { gap: 16px; padding: 16px; flex-wrap: wrap; }
+#main-content .tool-shell .date-display { color: var(--muted); font-size: 13px; }
+#main-content .tool-shell .help-icon {
+  display: inline-grid; place-items: center; width: 15px; height: 15px; border: 1px solid #d7d8dc;
+  border-radius: 50%; font-size: 10px; font-weight: 600; color: var(--muted); vertical-align: middle;
+}
+#main-content .tool-shell .leaderboard-list-container { overflow-x: auto; }
+#main-content .tool-shell :is(.list-row,.lb-header-row) { border-color: var(--line); }
+#main-content .tool-shell :is(.list-row-highlight,.list-row-onboard,.lb-header-row) { background: var(--mist); color: var(--ink); }
+#main-content .tool-shell :is(.lb-name-text,.lb-user-link) { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+#main-content .tool-shell .event-main { width: 100%; }
+#main-content .tool-shell .calc-row { border-radius: 20px; }
+#main-content .tool-shell .calc-result-box { padding: 16px; }
+#main-content .tool-shell :is(.iw-compare-box,.range-number-box) { border-radius: 14px; }
+#main-content .tool-shell :is(.hub-action,.control-item label,.fact-col) { flex-wrap: wrap; }
+#main-content .tool-shell :is(.card-label,.metric-label,.kpi-label,.bc-title,.fact-label,.preset-label,.control-label,.result-label) {
+  color: var(--muted); font-family: inherit; text-transform: none; letter-spacing: normal;
+}
+#main-content .tool-shell .alert-banner { display: flex; flex-wrap: wrap; gap: 16px; }
+#main-content .tool-shell .alert-content { flex: 1 1 300px; }
+#main-content .tool-shell .pulse-dot:not(.unavailable) { background: var(--red); flex: none; animation: none; }
+@media (max-width: 760px) {
+  #main-content .tool-shell :is(.calc-workspace,.planner-body,.charts-row,.calc-row,.error-body-grid,.related-grid,.action-grid,.hub-cards-grid,.cmp-grid,.lt-grid-2,.summary-kpis) { grid-template-columns: minmax(0,1fr); }
+  #main-content .tool-shell :is(.user-info,.header-actions,.key-facts-banner,.template-header,.section-header,.tb-header,.filter-panel-premium,.quick-links,.iw-row,.share-actions,.location) { flex-wrap: wrap; gap: 10px; }
+  #main-content .tool-shell :is(.time-filter-pills,.tabs,.filter-panel-premium,.header-actions,.tab-btn,.provider-tabs,.preset-row) { max-width: 100%; }
+  #main-content .tool-shell :is(.stats-grid,.bento-grid,.stats-bento,.planner-metrics) { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  #main-content .tool-shell .calc-result-box { flex-basis: auto; }
+  #main-content .tool-shell :is(.stat-card,.bento-card,.rep-kpi-card,.metric-card) { padding: 16px; }
+  #main-content .tool-shell :is(.stat-card .value,.bc-value,.card-value,.metric-val,.rep-kpi-card strong) { font-size: clamp(18px,5vw,26px); }
+  #main-content .tool-shell :is(.tool-card,.planner-section,.calc-controls-panel,.template-card,.chart-box,.community-conversion-card,.related-links-card,.inline-widget-card) { padding: 18px; }
+  #main-content .tool-shell .lb-col-details { flex-basis: 100%; margin-inline: 0; flex-wrap: wrap; }
+  #main-content .tool-shell .lb-col-user { flex-basis: 65%; }
+  #main-content .tool-shell .provider-tabs .tab-btn { flex: 1 1 45%; flex-wrap: wrap; padding-inline: 10px; }
+  #main-content .tool-shell .tab-badge { width: 100%; }
+  #main-content .tool-shell .rep-meta { flex-wrap: wrap; }
+}

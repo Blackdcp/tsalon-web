@@ -140,16 +140,15 @@ const jsonLd = [
 ---
 
 <BaseLayout title={title} description={description} alternatePath={altPath} locale={locale} jsonLd={jsonLd}>
-  <main class="calc-page">
+  <main class="calc-page tool-shell">
     <div class="container">
-      <nav class="calc-breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
-        <a href={isEn ? '/en/' : '/'}>{isEn ? 'Home' : '首页'}</a>
+      <nav class="calc-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+        <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span aria-hidden="true">/</span>
         <span>{isEn ? 'AI Coding Cost Calculator' : 'AI 编程成本计算器'}</span>
       </nav>
 
-      <header class="calc-hero">
-        <p class="eyebrow">TOOLS // PRICING SNAPSHOT {PRICING_SNAPSHOT_DATE}</p>
+      <header class="calc-hero tool-head">
         <h1>{isEn ? 'AI Coding Cost & Subscription Break-Even Calculator' : 'AI 编程 Token 成本与订阅盈亏计算器'}</h1>
         <p class="calc-lead">
           {isEn
@@ -249,7 +248,7 @@ const jsonLd = [
 
           <div class="cost-split-card">
             <div class="cost-split-head">
-              <span class="mono">{isEn ? 'CLAUDE SONNET BILL COMPOSITION' : 'CLAUDE SONNET 月度账单构成拆解'}</span>
+              <span class="mono">{isEn ? 'Claude Sonnet bill breakdown' : 'CLAUDE SONNET 月度账单构成拆解'}</span>
               <span id="cost-split-legend" class="mono">—</span>
             </div>
             <div class="cost-split-bar" aria-hidden="true">
@@ -259,7 +258,7 @@ const jsonLd = [
             </div>
           </div>
 
-          <div class="table-wrap">
+          <div class="table-wrap tool-table-wrap">
             <table class="cost-table">
               <thead>
                 <tr>
@@ -292,7 +291,7 @@ const jsonLd = [
           <p class="table-footnote" style="margin-top:0.5rem;">
             {isEn ? (
               <>
-                📖 Deep dives:{' '}
+                Deep dives:{' '}
                 <a href="/en/reports/">2026 AI Coding Token & Cache Benchmark Report →</a> ·{' '}
                 <a href="/en/articles/prompt-caching-cost-and-quota-guide/">Prompt Caching Cost Breakdown →</a> ·{' '}
                 <a href="/en/articles/long-horizon-agent-refactoring-within-5-hour-limit/">Long-Horizon Refactoring Within 5h Limits →</a> ·{' '}
@@ -300,7 +299,7 @@ const jsonLd = [
               </>
             ) : (
               <>
-                📖 配套深度实测与报告：{' '}
+                配套深度实测与报告：{' '}
                 <a href="/reports/">《2026 AI 编程真实消耗与缓存基准报告》→</a> ·{' '}
                 <a href="/articles/prompt-caching-cost-and-quota-guide/">《Prompt Caching 成本定量拆解》→</a> ·{' '}
                 <a href="/articles/long-horizon-agent-refactoring-within-5-hour-limit/">《长链路 Agent 重构防 5 小时限流手册》→</a> ·{' '}
@@ -504,26 +503,10 @@ const jsonLd = [
     padding-bottom: var(--space-24);
     min-height: 80vh;
   }
-  .calc-breadcrumb {
-    display: flex;
-    gap: 0.5rem;
-    font-size: var(--text-12);
-    color: var(--text-tertiary);
-    margin-bottom: var(--space-6);
-  }
-  .calc-breadcrumb a {
-    color: var(--text-secondary);
-    text-decoration: none;
-  }
   .calc-hero {
     padding-bottom: var(--space-8);
     border-bottom: 1px solid var(--border-default);
     margin-bottom: var(--space-8);
-  }
-  .calc-hero h1 {
-    font-size: clamp(1.9rem, 4vw, 2.75rem);
-    letter-spacing: -0.03em;
-    margin: var(--space-2) 0 var(--space-4);
   }
   .calc-lead {
     max-width: 760px;
@@ -551,9 +534,9 @@ const jsonLd = [
     cursor: pointer;
   }
   .preset-live {
-    border-color: #2563eb;
-    color: #1d4ed8;
-    background: #eff6ff;
+    border-color: var(--ink);
+    color: var(--ink);
+    background: var(--mist);
   }
   .preset-btn.active,
   .preset-btn:hover {
@@ -564,7 +547,7 @@ const jsonLd = [
   .live-status-note {
     margin: 0.75rem 0 0;
     font-size: var(--text-12);
-    color: #1d4ed8;
+    color: var(--ink);
   }
   .calc-workspace {
     display: grid;
@@ -626,7 +609,7 @@ const jsonLd = [
   }
   .verdict-sub {
     font-size: 1.05rem;
-    color: #2563eb;
+    color: var(--ink);
   }
   .cost-split-card {
     padding: var(--space-4);
@@ -648,9 +631,9 @@ const jsonLd = [
     height: 12px;
     border-radius: 999px;
     overflow: hidden;
-    background: #f1f5f9;
+    background: var(--mist);
   }
-  .seg-in { background: #2563eb; }
+  .seg-in { background: var(--ink); }
   .seg-cache { background: #10b981; }
   .seg-out { background: #f59e0b; }
   .table-wrap {

@@ -120,17 +120,16 @@ const structuredData = [
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription} alternatePath={altPath} languageSwitchPath={altPath} jsonLd={structuredData}>
-  <main class="quota-sheet-page container">
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href={isZh ? '/' : '/en/'}>{isZh ? '首页' : 'Home'}</a>
+  <main class="quota-sheet-page container tool-shell">
+    <nav class="breadcrumb tool-crumb" aria-label="Breadcrumb">
+      <a href={isZh ? '/tools/' : '/en/tools/'}>{isZh ? '工具' : 'Tools'}</a>
       <span>/</span>
       <a href={isZh ? '/whenreset/' : '/en/whenreset/'}>{isZh ? 'WhenReset 重置雷达' : 'WhenReset Radar'}</a>
       <span>/</span>
       <span aria-current="page">{isZh ? '2026 订阅配额总表' : '2026 Quotas Cheat Sheet'}</span>
     </nav>
 
-    <header class="hero-card">
-      <div class="eyebrow">2026 RATE-LIMIT &amp; QUOTA REFERENCE</div>
+    <header class="hero-card tool-head">
       <h1>
         {isZh
           ? '2026 AI 编程订阅额度、RPM/TPM 与重置规则总表'
@@ -147,10 +146,10 @@ const structuredData = [
         <a href="#google-gemini" class="pill-link">Google Gemini &amp; Antigravity</a>
         <a href="#cursor-ide" class="pill-link">Cursor IDE</a>
         <a href={isZh ? '/whenreset/' : '/en/whenreset/'} class="pill-link accent">
-          {isZh ? '⏱️ 返回实时重置雷达' : '⏱️ Live Reset Radar'}
+          {isZh ? '返回实时重置雷达' : 'Live Reset Radar'}
         </a>
         <a href={isZh ? '/compare/' : '/en/compare/'} class="pill-link">
-          {isZh ? '⚖️ 订阅选型横评' : '⚖️ Side-by-Side Comparisons'}
+          {isZh ? '订阅选型横评' : 'Side-by-Side Comparisons'}
         </a>
       </div>
     </header>
@@ -168,7 +167,7 @@ const structuredData = [
           ? 'Claude 订阅采用「5 小时滚动窗口（自首条消息起算）+ 7 天累计周上限」双层限流机制；Opus 4.6 的单次 Token 权重消耗约为 Sonnet 4.6 的 3–5 倍。'
           : 'Claude subscriptions enforce a dual-layer limit: a 5-hour rolling window (triggered by your first prompt) plus a 7-day rolling weekly cap. Opus 4.6 consumes roughly 3–5x the window weight of Sonnet 4.6.'}
       </p>
-      <div class="table-wrap">
+      <div class="table-wrap tool-table-wrap">
         <table>
           <thead>
             <tr>
@@ -233,7 +232,7 @@ const structuredData = [
           ? 'OpenAI Codex（含 Codex CLI 与云端容器任务）共享 ChatGPT 账号的「5 小时突发窗口 + 7 天滚动周池」，且不定期发放官方补偿/里程碑 2x 额度重置。'
           : 'OpenAI Codex (CLI and cloud container tasks) shares your ChatGPT subscription’s 5-hour burst window + 7-day rolling weekly pool, alongside periodic official rate-limit resets and 2x promos.'}
       </p>
-      <div class="table-wrap">
+      <div class="table-wrap tool-table-wrap">
         <table>
           <thead>
             <tr>
@@ -284,7 +283,7 @@ const structuredData = [
           ? 'Google 体系结合了「每模型独立 5 小时滚动配额桶（Antigravity）」与「太平洋时间午夜（Midnight PT，即北京时间夏令时 15:00 / 冬令时 16:00）每日请求数（RPD）硬重置」。'
           : 'Google combines per-model independent 5-hour rolling buckets (in Antigravity) with a hard daily RPD reset at Midnight Pacific Time (15:00 UTC+8 during PDT / 16:00 UTC+8 during PST).'}
       </p>
-      <div class="table-wrap">
+      <div class="table-wrap tool-table-wrap">
         <table>
           <thead>
             <tr>
@@ -342,7 +341,7 @@ const structuredData = [
           ? 'Cursor 采用按账单周期重置的月度配额池（500 Fast Requests 或等效 $20 信用池），开启 Thinking 或 Max Mode 会按倍率加速消耗。'
           : 'Cursor uses a monthly billing-date reset pool (500 Fast Requests / $20 included usage credit); enabling Thinking or Max Mode multiplies consumption per turn.'}
       </p>
-      <div class="table-wrap">
+      <div class="table-wrap tool-table-wrap">
         <table>
           <thead>
             <tr>
@@ -383,12 +382,12 @@ const structuredData = [
     <!-- Actionable Next Steps -->
     <section class="action-grid">
       <a href={isZh ? '/calculator/' : '/en/calculator/'} class="action-card">
-        <span class="action-tag">{isZh ? '算清真实账单' : 'COST SIMULATOR'}</span>
+        <span class="action-tag">{isZh ? '算清真实账单' : 'Cost simulator'}</span>
         <h3>{isZh ? 'AI 编程 Token 成本与缓存收益计算器' : 'AI Coding Token & Cache Cost Calculator'}</h3>
         <p>{isZh ? '输入你的日均 Token 与缓存命中率，对比 API 按量计费与 $20/$100/$200 订阅的盈亏平衡点。' : 'Compare API pay-as-you-go vs $20/$100/$200 subscriptions using your actual daily token volume and cache hit ratio.'}</p>
       </a>
       <a href={isZh ? '/templates/' : '/en/templates/'} class="action-card">
-        <span class="action-tag">{isZh ? '直接复制省额度' : 'CONFIG TEMPLATES'}</span>
+        <span class="action-tag">{isZh ? '直接复制省额度' : 'Config templates'}</span>
         <h3>{isZh ? '高缓存命中率 CLAUDE.md / AGENTS.md 配置模板库' : 'High-Cache-Hit CLAUDE.md & AGENTS.md Templates'}</h3>
         <p>{isZh ? '一键复制经过实战验证的静态系统提示词与三阶段重构检查点模板，把 5 小时窗口续航提升 2.5 倍。' : 'Copy battle-tested static prompt prefixes and 3-stage refactoring checkpoints to stretch your 5-hour window by 2.5x.'}</p>
       </a>
@@ -421,41 +420,6 @@ const structuredData = [
     max-width: 1120px;
     margin: 0 auto;
   }
-  .breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    font-size: 0.875rem;
-    color: var(--text-muted, #8b949e);
-    margin-bottom: 1.5rem;
-  }
-  .breadcrumb a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .breadcrumb a:hover {
-    text-decoration: underline;
-  }
-  .hero-card {
-    padding: 2rem;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.02);
-    margin-bottom: 2.5rem;
-  }
-  .eyebrow {
-    font-family: var(--font-mono, monospace);
-    font-size: 0.78rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #38bdf8;
-    margin-bottom: 0.75rem;
-  }
-  .hero-card h1 {
-    font-size: clamp(1.65rem, 3vw, 2.35rem);
-    line-height: 1.25;
-    margin: 0 0 1rem;
-  }
   .lead {
     font-size: 1.05rem;
     line-height: 1.65;
@@ -466,26 +430,6 @@ const structuredData = [
     display: flex;
     flex-wrap: wrap;
     gap: 0.65rem;
-  }
-  .pill-link {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.45rem 0.9rem;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    text-decoration: none;
-    color: inherit;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.03);
-    transition: border-color 0.15s ease, transform 0.15s ease;
-  }
-  .pill-link:hover {
-    border-color: #38bdf8;
-    transform: translateY(-1px);
-  }
-  .pill-link.accent {
-    border-color: rgba(56, 189, 248, 0.45);
-    color: #38bdf8;
   }
   .sheet-section {
     margin-bottom: 2.75rem;
@@ -504,7 +448,7 @@ const structuredData = [
   }
   .sub-link {
     font-size: 0.88rem;
-    color: #38bdf8;
+    color: var(--ink);
     text-decoration: none;
   }
   .sub-link:hover {
@@ -561,7 +505,7 @@ const structuredData = [
     transition: border-color 0.15s ease, transform 0.15s ease;
   }
   .action-card:hover {
-    border-color: #38bdf8;
+    border-color: var(--ink);
     transform: translateY(-2px);
   }
   .action-tag {
@@ -569,7 +513,7 @@ const structuredData = [
     font-family: var(--font-mono, monospace);
     font-size: 0.72rem;
     letter-spacing: 0.06em;
-    color: #38bdf8;
+    color: var(--ink);
     margin-bottom: 0.5rem;
   }
   .action-card h3 {

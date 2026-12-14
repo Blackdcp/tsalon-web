@@ -73,10 +73,11 @@ const jsonLd = [
   locale="en"
   jsonLd={jsonLd}
 >
-  <main class="reset-page">
+  <main class="reset-page tool-shell">
     <div class="container">
+      <nav class="tool-crumb" aria-label="Breadcrumb"><a href="/en/tools/">Tools</a><span aria-hidden="true">/</span><span>WhenReset</span></nav>
       <!-- Top Title & Live Status -->
-      <section class="reset-hero">
+      <section class="reset-hero tool-head">
         <div class="hero-top-badge">
           <span class:list={['pulse-dot', { unavailable: status === 'unavailable' }]}></span>
           <span>{status === 'unavailable' ? 'WhenReset.dev records currently unavailable' : status === 'empty' ? 'No records available from WhenReset.dev' : 'WhenReset.dev Event Records'}{updatedAtBeijing && ` · Read at ${updatedAtBeijing} (UTC+8)`}</span>
@@ -87,10 +88,10 @@ const jsonLd = [
         <!-- Unified 4-Provider At-a-Glance Strip -->
         <div class="unified-overview-strip" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.75rem; margin: 1.25rem 0;">
           {[codex, claude, grok, google].map((p) => (
-            <div style="padding:0.85rem 1rem; border-radius:10px; border:1px solid var(--border-default, #e2e8f0); background:var(--background-page, #ffffff); text-align:left; display:flex; flex-direction:column; gap:0.25rem;">
+            <div style="padding:0.85rem 1rem; border-radius:20px; border:1px solid var(--line); background:var(--background-page, #ffffff); text-align:left; display:flex; flex-direction:column; gap:0.25rem;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
                 <strong style="font-size:0.9rem;">{p.name}</strong>
-                <span class="mono" style="font-size:0.72rem; padding:0.15rem 0.45rem; border-radius:99px; background:#f1f5f9; color:#334155;">
+                <span class="mono" style="font-size:0.72rem; padding:0.15rem 0.45rem; border-radius:99px; background:var(--mist); color:#334155;">
                   {p.latestEvent?.categoryLabelEn || (p.dailySchedule ? `Daily ${p.dailySchedule.resetHourBeijing}` : 'Tracking')}
                 </span>
               </div>
@@ -102,7 +103,7 @@ const jsonLd = [
                 )}
               </div>
               <div style="font-size:0.76rem; color:var(--text-tertiary);">
-                {p.dailySchedule ? p.dailySchedule.countdownEn : `Cadence: ${p.nextEstimated.relativeTextEn}`} · <a href={`/en/whenreset/${p.provider}/`} style="color:var(--action-link);">Details ↗</a>
+                {p.dailySchedule ? p.dailySchedule.countdownEn : `Cadence: ${p.nextEstimated.relativeTextEn}`} · <a href={`/en/whenreset/${p.provider}/`} style="color:var(--action-link);">Details</a>
               </div>
             </div>
           ))}
@@ -111,22 +112,18 @@ const jsonLd = [
         <!-- Provider Switcher Tabs -->
         <div class="provider-tabs">
           <button class="tab-btn active" data-provider="codex">
-            <span class="tab-icon">⚡️</span>
             <span class="tab-name">OpenAI Codex</span>
             <span class="tab-badge">Records</span>
           </button>
           <button class="tab-btn" data-provider="claude">
-            <span class="tab-icon">🧠</span>
             <span class="tab-name">Anthropic Claude</span>
             <span class="tab-badge">Records</span>
           </button>
           <button class="tab-btn" data-provider="grok">
-            <span class="tab-icon">🚀</span>
             <span class="tab-name">xAI Grok</span>
             <span class="tab-badge">Records</span>
           </button>
           <button class="tab-btn" data-provider="google">
-            <span class="tab-icon">✨</span>
             <span class="tab-name">Google Gemini</span>
             <span class="tab-badge">Daily + Events</span>
           </button>
@@ -145,7 +142,6 @@ const jsonLd = [
       <div id="section-codex" class="provider-section active">
         {codex.watchNotice?.isOpen && (
           <div class="alert-banner">
-            <div class="alert-icon">🚨</div>
             <div class="alert-content">
               <div class="alert-title">{codex.watchNotice.titleEn || "Notice in the source feed"}</div>
               <p class="alert-text">{codex.watchNotice.text}</p>
@@ -155,7 +151,7 @@ const jsonLd = [
             </div>
             {codex.watchNotice.tweetUrl && (
               <a href={codex.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="btn btn-dark alert-btn">
-                Source Post <span>↗</span>
+                Source Post
               </a>
             )}
           </div>
@@ -174,7 +170,7 @@ const jsonLd = [
             <div class="card-value">{codex.latestEvent?.landedAtBeijing || '—'}</div>
             <div class="card-sub">Reason: {codex.latestEvent?.reasonEn || 'Not specified in this record'}</div>
             {codex.latestEvent?.postUrl && (
-              <a href={codex.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">Source post ↗</a>
+              <a href={codex.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">Source post</a>
             )}
           </div>
           <div class="bento-card">
@@ -194,7 +190,6 @@ const jsonLd = [
         <!-- Window Time Calculator -->
         <div class="tool-card">
           <div class="tool-header">
-            <div class="tool-icon">⏳</div>
             <div>
               <h2 class="tool-title">Five-Hour Window Calculator</h2>
               <p class="tool-sub">Enter a known window start, not the moment you hit the limit. Computes an assumed 5-hour window end only; refer to your product client for real account recovery.</p>
@@ -222,7 +217,7 @@ const jsonLd = [
             <span class="history-count">Up to 30 loaded records · UTC+8</span>
           </div>
 
-          <div class="table-responsive">
+          <div class="table-responsive tool-table-wrap">
             <table class="radar-table">
               <thead>
                 <tr>
@@ -248,7 +243,7 @@ const jsonLd = [
                     <td class="cell-src">
                       {e.postUrl ? (
                         <a href={e.postUrl} target="_blank" rel="noreferrer" class="src-link">
-                          Post ↗
+                          Post
                         </a>
                       ) : (
                         '--'
@@ -266,7 +261,6 @@ const jsonLd = [
       <div id="section-claude" class="provider-section">
         {claude.watchNotice?.isOpen && (
           <div class="alert-banner">
-            <div class="alert-icon">🚨</div>
             <div class="alert-content">
               <div class="alert-title">{claude.watchNotice.titleEn || "Notice in the source feed"}</div>
               <p class="alert-text">{claude.watchNotice.text}</p>
@@ -276,7 +270,7 @@ const jsonLd = [
             </div>
             {claude.watchNotice.tweetUrl && (
               <a href={claude.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="btn btn-dark alert-btn">
-                Source Post <span>↗</span>
+                Source Post
               </a>
             )}
           </div>
@@ -295,7 +289,7 @@ const jsonLd = [
             <div class="card-value">{claude.latestEvent?.landedAtBeijing || '—'}</div>
             <div class="card-sub">Reason: {claude.latestEvent?.reasonEn || 'Not specified in this record'}</div>
             {claude.latestEvent?.postUrl && (
-              <a href={claude.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">Source post ↗</a>
+              <a href={claude.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">Source post</a>
             )}
           </div>
           <div class="bento-card">
@@ -315,7 +309,6 @@ const jsonLd = [
         <!-- Window Time Calculator for Claude -->
         <div class="tool-card">
           <div class="tool-header">
-            <div class="tool-icon">⏳</div>
             <div>
               <h2 class="tool-title">Five-Hour Window Calculator</h2>
               <p class="tool-sub">Enter a known window start, not the moment you hit the limit. Computes an assumed 5-hour window end only; refer to your product client for real account recovery.</p>
@@ -343,7 +336,7 @@ const jsonLd = [
             <span class="history-count">Up to 30 loaded records · UTC+8</span>
           </div>
 
-          <div class="table-responsive">
+          <div class="table-responsive tool-table-wrap">
             <table class="radar-table">
               <thead>
                 <tr>
@@ -369,7 +362,7 @@ const jsonLd = [
                     <td class="cell-src">
                       {e.postUrl ? (
                         <a href={e.postUrl} target="_blank" rel="noreferrer" class="src-link">
-                          Post ↗
+                          Post
                         </a>
                       ) : (
                         '--'
@@ -387,7 +380,6 @@ const jsonLd = [
       <div id="section-grok" class="provider-section">
         {grok.watchNotice?.isOpen && (
           <div class="alert-banner">
-            <div class="alert-icon">🚨</div>
             <div class="alert-content">
               <div class="alert-title">{grok.watchNotice.titleEn || "Notice in the source feed"}</div>
               <p class="alert-text">{grok.watchNotice.text}</p>
@@ -397,7 +389,7 @@ const jsonLd = [
             </div>
             {grok.watchNotice.tweetUrl && (
               <a href={grok.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="btn btn-dark alert-btn">
-                Source Post <span>↗</span>
+                Source Post
               </a>
             )}
           </div>
@@ -416,7 +408,7 @@ const jsonLd = [
             <div class="card-value">{grok.latestEvent?.landedAtBeijing || '—'}</div>
             <div class="card-sub">Reason: {grok.latestEvent?.reasonEn || 'Not specified in this record'}</div>
             {grok.latestEvent?.postUrl && (
-              <a href={grok.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">Source post ↗</a>
+              <a href={grok.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">Source post</a>
             )}
           </div>
           <div class="bento-card">
@@ -436,7 +428,6 @@ const jsonLd = [
         <!-- Window Time Calculator for Grok -->
         <div class="tool-card">
           <div class="tool-header">
-            <div class="tool-icon">⏳</div>
             <div>
               <h2 class="tool-title">Five-Hour Window Calculator</h2>
               <p class="tool-sub">Enter a known window start, not the moment you hit the limit. Computes an assumed 5-hour window end only; refer to your product client for real account recovery.</p>
@@ -464,7 +455,7 @@ const jsonLd = [
             <span class="history-count">Up to 30 loaded records · UTC+8</span>
           </div>
 
-          <div class="table-responsive">
+          <div class="table-responsive tool-table-wrap">
             <table class="radar-table">
               <thead>
                 <tr>
@@ -490,7 +481,7 @@ const jsonLd = [
                     <td class="cell-src">
                       {e.postUrl ? (
                         <a href={e.postUrl} target="_blank" rel="noreferrer" class="src-link">
-                          Post ↗
+                          Post
                         </a>
                       ) : (
                         '--'
@@ -517,7 +508,7 @@ const jsonLd = [
             <div class="card-label">Last Midnight PT Reset (UTC+8)</div>
             <div class="card-value">{google.dailySchedule?.lastDailyBeijing || '—'}</div>
             <div class="card-sub">Applies to Google AI Studio & Gemini CLI daily RPD</div>
-            <a href="/en/whenreset/google/" class="card-link">Open Google Tracker & Per-Model Pool Rules ↗</a>
+            <a href="/en/whenreset/google/" class="card-link">Open Google Tracker & Per-Model Pool Rules</a>
           </div>
           <div class="bento-card">
             <div class="card-label">Antigravity Quota Isolation</div>
@@ -535,7 +526,6 @@ const jsonLd = [
 
         <div class="tool-card">
           <div class="tool-header">
-            <div class="tool-icon">⏳</div>
             <div>
               <h2 class="tool-title">Google / Antigravity Five-Hour Window Calculator</h2>
               <p class="tool-sub">For Pro, Ultra, and Antigravity tiers using 5-hour rolling windows, enter your known first-message timestamp in UTC+8.</p>
@@ -623,7 +613,6 @@ const jsonLd = [
             </div>
 
             <div class="planner-verdict-box">
-              <div class="verdict-icon">💡</div>
               <div>
                 <p id="weekly-calc-summary" class="verdict-text">Calculating usage pacing and recommended daily budgets from your input...</p>
                 <p style="margin:0.4rem 0 0; font-size:0.8rem; color:var(--text-secondary);">
@@ -644,7 +633,6 @@ const jsonLd = [
         <div class="hub-cards-grid">
           <div class="hub-card">
             <div class="hub-card-header">
-              <span class="hub-icon">📡</span>
               <div>
                 <h3 class="hub-title">Real-Time RSS Feed</h3>
                 <span class="hub-tag">Standard RSS 2.0</span>
@@ -659,7 +647,6 @@ const jsonLd = [
 
           <div class="hub-card">
             <div class="hub-card-header">
-              <span class="hub-icon">🤖</span>
               <div>
                 <h3 class="hub-title">Feishu & Webhook Bot Alerts</h3>
                 <span class="hub-tag">Automated Bot Alerts</span>
@@ -667,13 +654,12 @@ const jsonLd = [
             </div>
             <p class="hub-desc">Poll our public <code>/api/reset/data</code> endpoint via GitHub Actions to deliver live reset alerts to Slack, Discord, or Feishu groups.</p>
             <div class="hub-action">
-              <a href="https://github.com/Blackdcp/tsalon-web#whenreset-api" target="_blank" rel="noreferrer" class="btn btn-outline full-width">View API Docs & Actions Script ↗</a>
+              <a href="https://github.com/Blackdcp/tsalon-web#whenreset-api" target="_blank" rel="noreferrer" class="btn btn-outline full-width">View API Docs & Actions Script</a>
             </div>
           </div>
 
           <div class="hub-card">
             <div class="hub-card-header">
-              <span class="hub-icon">🔔</span>
               <div>
                 <h3 class="hub-title">Browser Desktop Alerts</h3>
                 <span class="hub-tag">Zero Installation</span>
@@ -687,7 +673,6 @@ const jsonLd = [
 
           <div class="hub-card">
             <div class="hub-card-header">
-              <span class="hub-icon">🔌</span>
               <div>
                 <h3 class="hub-title">Claude Code & Cursor MCP Server</h3>
                 <span class="hub-tag">Streamable HTTP MCP</span>
@@ -832,14 +817,6 @@ const jsonLd = [
     50% { opacity: 0.4; transform: scale(0.85); }
   }
 
-  .hero-title {
-    font-size: clamp(2rem, 4vw, 3rem);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    margin: 0 0 var(--space-4);
-  }
-
   .hero-desc {
     max-width: 720px;
     color: var(--text-secondary);
@@ -911,10 +888,6 @@ const jsonLd = [
     gap: var(--space-4);
   }
 
-  .alert-icon {
-    font-size: 1.8rem;
-  }
-
   .alert-content {
     flex: 1;
   }
@@ -977,7 +950,7 @@ const jsonLd = [
   }
 
   .card-value.highlight {
-    color: #2563eb;
+    color: var(--ink);
   }
 
   .time-sub {
@@ -1008,7 +981,7 @@ const jsonLd = [
 
   .card-link {
     font-size: var(--text-11);
-    color: #2563eb;
+    color: var(--ink);
     margin-top: var(--space-2);
     text-decoration: underline;
   }
@@ -1026,11 +999,6 @@ const jsonLd = [
     gap: var(--space-4);
     align-items: flex-start;
     margin-bottom: var(--space-6);
-  }
-
-  .tool-icon {
-    font-size: 2rem;
-    line-height: 1;
   }
 
   .tool-title {
@@ -1207,9 +1175,9 @@ const jsonLd = [
   }
 
   .badge-card {
-    background: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid #bfdbfe;
+    background: var(--mist);
+    color: var(--ink);
+    border: 1px solid var(--line);
   }
 
   .src-link {
@@ -1223,9 +1191,9 @@ const jsonLd = [
     display: inline-block;
     font-size: var(--text-11);
     font-family: var(--font-mono);
-    color: #2563eb;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
+    color: var(--ink);
+    background: var(--mist);
+    border: 1px solid var(--line);
     padding: 2px 8px;
     border-radius: 999px;
     margin-bottom: var(--space-2);
@@ -1413,7 +1381,6 @@ const jsonLd = [
     padding: var(--space-4);
   }
 
-  .verdict-icon { font-size: 1.4rem; }
   .verdict-text { font-size: var(--text-13); margin: 0; color: var(--text-secondary); line-height: 1.5; }
 
   /* Hub section */
@@ -1442,7 +1409,6 @@ const jsonLd = [
     margin-bottom: var(--space-3);
   }
 
-  .hub-icon { font-size: 1.8rem; }
   .hub-title { font-size: var(--text-16); font-weight: bold; margin: 0 0 2px; }
   .hub-tag { font-size: var(--text-10); font-family: var(--font-mono); color: var(--text-tertiary); }
   .hub-desc { font-size: var(--text-12); color: var(--text-secondary); line-height: 1.5; margin: 0 0 var(--space-5); flex: 1; }

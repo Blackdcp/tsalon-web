@@ -296,22 +296,23 @@ const profileJsonLd = [
 ---
 
 <BaseLayout alternatePath={`/en/tokenrank/user/${id}/`} languageSwitchPath={`/en/tokenrank/user/${id}?time=${timeFilter}&metric=${metricFilter}`} title={`${userData.name} 的数据看板 - T Salon`} description={`查看 ${userData.name} 的详细 Token 消耗趋势和 AI 数据看板。`} image={`/tokenrank/og/${id}.png`} jsonLd={profileJsonLd}>
-  <div class="dashboard-container">
-    <header class="dashboard-header">
+  <div class="dashboard-container tool-shell">
+    <nav class="tool-crumb" aria-label="面包屑"><a href="/tools/">工具</a><span aria-hidden="true">/</span><span>TokenRank</span></nav>
+    <header class="dashboard-header tool-head">
       <div class="user-info">
         <img src={userData.image} alt={userData.name} class="avatar" />
         <div>
           <h1>{userData.name}</h1>
           <span class="location">
-            {topToolLabel && <><span class="loc-chip">🤖 主力 {topToolLabel}</span></>}
-            {joinDays > 0 && <><span class="loc-sep">·</span><span class="loc-chip">📅 加入 {joinDays} 天</span></>}
-            {lifetimeRank && <><span class="loc-sep">·</span><span class="loc-chip">🏆 全站第 {lifetimeRank} 名</span></>}
+            {topToolLabel && <><span class="loc-chip">主力 {topToolLabel}</span></>}
+            {joinDays > 0 && <><span class="loc-sep">·</span><span class="loc-chip">加入 {joinDays} 天</span></>}
+            {lifetimeRank && <><span class="loc-sep">·</span><span class="loc-chip">全站第 {lifetimeRank} 名</span></>}
             {!topToolLabel && joinDays === 0 && !lifetimeRank && <span class="loc-chip">T Salon 成员</span>}
           </span>
         </div>
       </div>
       <div class="header-actions">
-        <a href={`/tokenrank?time=${timeFilter}&metric=${metricFilter}`} class="back-link">Token 排行榜 ↗</a>
+        <a href={`/tokenrank?time=${timeFilter}&metric=${metricFilter}`} class="back-link">Token 排行榜</a>
       </div>
     </header>
 
@@ -333,28 +334,28 @@ const profileJsonLd = [
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-top">
-          <span class="label">{timeFilter === 'today' ? '当日' : timeFilter === 'yesterday' ? '昨日' : timeFilter === 'all' ? '历史' : `近${days}天`} {metricLabel} ❔</span>
+          <span class="label">{timeFilter === 'today' ? '当日' : timeFilter === 'yesterday' ? '昨日' : timeFilter === 'all' ? '历史' : `近${days}天`} {metricLabel} <span class="help-icon" aria-hidden="true">?</span></span>
         </div>
         <div class="value">{periodTokensObj.val}<span class="unit">{periodTokensObj.unit}</span></div>
         <div class="subtext">日均 {formatAmountStr(avgTokens)} · {avgLabel}</div>
       </div>
       <div class="stat-card">
         <div class="stat-top">
-          <span class="label">预估成本 ❔</span>
+          <span class="label">预估成本 <span class="help-icon" aria-hidden="true">?</span></span>
         </div>
         <div class="value"><span class="unit">$</span>{periodCost.toLocaleString('en-US', {maximumFractionDigits: 0})}</div>
         <div class="subtext">中央价目等效成本 · {PRICING_SNAPSHOT_DATE}</div>
       </div>
       <div class="stat-card">
         <div class="stat-top">
-          <span class="label">有效 token ❔</span>
+          <span class="label">有效 token <span class="help-icon" aria-hidden="true">?</span></span>
         </div>
         <div class="value">{freshTokensObj.val}<span class="unit">{freshTokensObj.unit}</span></div>
         <div class="subtext">占原始 token 的 {periodRawTokens > 0 ? (freshTokens / periodRawTokens * 100).toFixed(1) : 0}%</div>
       </div>
       <div class="stat-card">
         <div class="stat-top">
-          <span class="label">输出 token ❔</span>
+          <span class="label">输出 token <span class="help-icon" aria-hidden="true">?</span></span>
         </div>
         <div class="value">{formatAmountStr(periodOutTokens, 'total')}</div>
         <div class="subtext">所选时间范围内的生成输出</div>
@@ -362,28 +363,28 @@ const profileJsonLd = [
       
       <div class="stat-card">
         <div class="stat-top">
-          <span class="label">使用工具 ❔</span>
+          <span class="label">使用工具 <span class="help-icon" aria-hidden="true">?</span></span>
         </div>
         <div class="value">{toolsUsed} <span class="unit">个</span></div>
         <div class="subtext">主力 {toolKeys[0] || '无'}</div>
       </div>
       <div class="stat-card">
         <div class="stat-top">
-          <span class="label">预估生成时长 ❔</span>
+          <span class="label">预估生成时长 <span class="help-icon" aria-hidden="true">?</span></span>
         </div>
         <div class="value">{aiTimeMinutes >= 60 ? (aiTimeMinutes / 60).toFixed(1) : aiTimeMinutes} <span class="unit">{aiTimeMinutes >= 60 ? '小时' : '分钟'}</span></div>
         <div class="subtext">输出量 ÷ 80 tokens/秒 · 估算值</div>
       </div>
       <div class="stat-card">
         <div class="stat-top">
-          <span class="label">缓存读占比{timeFilter === 'all' ? '（历史）' : ''} ❔</span>
+          <span class="label">缓存读占比{timeFilter === 'all' ? '（历史）' : ''} <span class="help-icon" aria-hidden="true">?</span></span>
         </div>
         <div class="value">{cacheHitRate}<span class="unit">%</span></div>
         <div class="subtext">缓存读 {formatAmountStr(cacheReadTokensTotal, 'total')}</div>
       </div>
       <div class="stat-card">
         <div class="stat-top">
-          <span class="label">连续活跃 ❔</span>
+          <span class="label">连续活跃 <span class="help-icon" aria-hidden="true">?</span></span>
         </div>
         <div class="value">{activeStreak} <span class="unit">天</span></div>
         <div class="subtext">截至{timeFilter === 'yesterday' ? '昨日' : '今日'} · 所选窗口内</div>
@@ -437,7 +438,7 @@ const profileJsonLd = [
             <div class="progress-item">
               <span class="p-label">{k === 'codex' ? 'Codex' : k === 'antigravity' ? 'Antigravity' : k}</span>
               <div class="p-bar-wrapper">
-                <div class="p-bar" style={`width: ${toolTotalSum > 0 ? Math.min(100, toolValues[i]/toolTotalSum*100) : 0}%; background-color: ${i===0 ? '#2563EB' : '#93C5FD'};`}></div>
+                <div class="p-bar" style={`width: ${toolTotalSum > 0 ? Math.min(100, toolValues[i]/toolTotalSum*100) : 0}%; background-color: ${i===0 ? 'var(--ink)' : '#9ca4af'};`}></div>
               </div>
               <div class="p-values">
                 <span class="p-val-amount">{formatAmountStr(toolValues[i], metricFilter)}</span>
@@ -457,7 +458,7 @@ const profileJsonLd = [
             <div class="progress-item">
               <span class="p-label">{k}</span>
               <div class="p-bar-wrapper">
-                <div class="p-bar" style={`width: ${modelTotalSum > 0 ? Math.min(100, modelValues[i]/modelTotalSum*100) : 0}%; background-color: ${i===0 ? '#2563EB' : '#93C5FD'};`}></div>
+                <div class="p-bar" style={`width: ${modelTotalSum > 0 ? Math.min(100, modelValues[i]/modelTotalSum*100) : 0}%; background-color: ${i===0 ? 'var(--ink)' : '#9ca4af'};`}></div>
               </div>
               <div class="p-values">
                 <span class="p-val-amount">{formatAmountStr(modelValues[i], metricFilter)}</span>
@@ -479,9 +480,9 @@ const profileJsonLd = [
         <div class="comp-cache-write" style={`width: ${compCacheWritePct}%;`}></div>
       </div>
       <div class="comp-legend">
-        <span><div class="dot" style="background:#2563EB;"></div> 输入 {compInPct.toFixed(1)}%</span>
-        <span><div class="dot" style="background:#93C5FD;"></div> 输出 {compOutPct.toFixed(1)}%</span>
-        <span><div class="dot" style="background:#E5E7EB;"></div> 缓存读 {compCacheReadPct.toFixed(1)}%</span>
+        <span><div class="dot" style="background:var(--ink);"></div> 输入 {compInPct.toFixed(1)}%</span>
+        <span><div class="dot" style="background:#9ca4af;"></div> 输出 {compOutPct.toFixed(1)}%</span>
+        <span><div class="dot" style="background:var(--line);"></div> 缓存读 {compCacheReadPct.toFixed(1)}%</span>
         <span><div class="dot" style="background:#D1D5DB;"></div> 缓存写 {compCacheWritePct.toFixed(1)}%</span>
       </div>
       <div class="subtext" style="margin-top:0.5rem;">Pricing snapshot: {PRICING_SNAPSHOT_DATE} · 成本为按中央价目折算的 API 等效成本</div>
@@ -490,7 +491,7 @@ const profileJsonLd = [
     <!-- Data Table -->
     <div class="chart-box">
       <h3>按天明细 · {windowLabel}</h3>
-      <div class="table-responsive">
+      <div class="table-responsive tool-table-wrap">
         <table class="data-table">
           <thead>
             <tr>
@@ -563,27 +564,7 @@ const profileJsonLd = [
 </script>
 
 <style>
-  :root {
-    --bg-page: #F9FAFB;
-    --border: #E5E7EB;
-    --text-main: #111827;
-    --text-sec: #6B7280;
-    --accent: #2563EB;
-    --positive: #10B981;
-    --card-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  }
 
-  body {
-    background-color: var(--bg-page);
-  }
-
-  .dashboard-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 2rem 1rem;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    color: var(--text-main);
-  }
   
   .dashboard-header {
     display: flex;
@@ -594,7 +575,6 @@ const profileJsonLd = [
   
   .user-info { display: flex; align-items: center; gap: 1rem; }
   .avatar { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); }
-  .user-info h1 { margin: 0 0 0.2rem 0; font-size: 1.25rem; font-weight: 600; }
   .location { font-size: 0.8rem; color: var(--text-sec); display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
   .location .loc-chip { background: var(--bg-soft, rgba(127,127,127,0.1)); padding: 0.1rem 0.5rem; border-radius: 999px; white-space: nowrap; }
   .location .loc-sep { opacity: 0.4; }
@@ -615,22 +595,6 @@ const profileJsonLd = [
     display: flex;
     gap: 0.5rem;
     margin-bottom: 1.5rem;
-  }
-  .tabs a {
-    background: #fff;
-    border: 1px solid var(--border);
-    padding: 0.35rem 1rem;
-    border-radius: 9999px;
-    color: var(--text-sec);
-    font-size: 0.875rem;
-    cursor: pointer;
-    text-decoration: none;
-  }
-  .tabs a.active {
-    background: #F3F4F6;
-    border-color: #D1D5DB;
-    color: var(--text-main);
-    font-weight: 500;
   }
   .current-date { margin-left: auto; font-size: 0.875rem; color: var(--text-sec); align-self: center; }
 
@@ -685,9 +649,9 @@ const profileJsonLd = [
 
   /* Token Composition */
   .composition-bar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; margin-bottom: 1rem; background: #F3F4F6; }
-  .comp-input { background: #2563EB; }
-  .comp-output { background: #93C5FD; }
-  .comp-cache-read { background: #E5E7EB; }
+  .comp-input { background: var(--ink); }
+  .comp-output { background: #9ca4af; }
+  .comp-cache-read { background: var(--line); }
   .comp-legend { display: flex; gap: 1.5rem; font-size: 0.8rem; color: var(--text-sec); }
   .comp-legend span { display: flex; align-items: center; gap: 0.4rem; }
   .dot { width: 8px; height: 8px; border-radius: 50%; }
@@ -700,7 +664,7 @@ const profileJsonLd = [
   .td-total { font-weight: 600; }
   .hit-rate-cell { display: flex; align-items: center; gap: 0.5rem; }
   .tiny-bar { width: 40px; height: 4px; background: #F3F4F6; border-radius: 2px; }
-  .tiny-fill { height: 100%; background: #111827; border-radius: 2px; }
+  .tiny-fill { height: 100%; background: var(--ink); border-radius: 2px; }
 
   @media (max-width: 1024px) {
     .stats-grid { grid-template-columns: repeat(2, 1fr); }

@@ -248,15 +248,16 @@ seoJsonLd.push({
 ---
 
 <BaseLayout alternatePath="/tokenrank/" languageSwitchPath={`/tokenrank/?time=${timeFilter}&metric=${metricFilter}`} title="Token Leaderboard — T Salon" description="AI coding usage reported by community participants, shown with cache, without cache, and as estimated cost, with methodology and data notes." image="/images/home-community-group.webp" jsonLd={seoJsonLd}>
-  <main class="container page-content">
+  <main class="container page-content tool-shell">
 
-    <header class="page-title" style="margin-bottom: 1.5rem; border-bottom: none; padding-bottom: 0;">
+    <nav class="tool-crumb" aria-label="Breadcrumb"><a href="/en/tools/">Tools</a><span aria-hidden="true">/</span><span>TokenRank</span></nav>
+    <header class="page-title tool-head">
       <div class="page-title-main">
         <h1>Token Leaderboard</h1>
         <p class="page-subtitle">AI coding usage reported by community contributors</p><p><a href="/en/tokenrank/methodology/">Methodology & data definitions →</a></p>
       </div>
       <div class="page-title-side">
-        <span class="mono">STATS / TOKEN RANK</span>
+        <a href="/en/tokenrank/connect/" class="tool-pill">Connect now</a>
       </div>
     </header>
 
@@ -366,7 +367,7 @@ seoJsonLd.push({
         <a rel="nofollow" href={`?time=${timeFilter}&metric=total`} class={`pill-item ${sortMode !== 'cache' && metricFilter === 'total' ? 'active' : ''}`}>With cache</a>
         <a rel="nofollow" href={`?time=${timeFilter}&metric=norm`} class={`pill-item ${sortMode !== 'cache' && metricFilter === 'norm' ? 'active' : ''}`}>No cache</a>
         <a rel="nofollow" href={`?time=${timeFilter}&metric=cost`} class={`pill-item ${sortMode !== 'cache' && metricFilter === 'cost' ? 'active' : ''}`}>Estimated cost</a>
-        <a rel="nofollow" href={`?time=${timeFilter}&metric=total&sort=cache`} class={`pill-item ${sortMode === 'cache' ? 'active' : ''}`}>⚡ Cache Efficiency</a>
+        <a rel="nofollow" href={`?time=${timeFilter}&metric=total&sort=cache`} class={`pill-item ${sortMode === 'cache' ? 'active' : ''}`}>Cache Efficiency</a>
       </div>
 
       <div class="date-display">
@@ -400,7 +401,7 @@ seoJsonLd.push({
             </div>
             <div class="lb-col-details" style="display: flex; align-items: center; gap: 0.85rem;">
               <span class="user-highlight-desc">Thanks for sharing your data</span>
-              <button class="btn-share-mini" onclick="openShareModal()">Share ↗</button>
+              <button class="btn-share-mini" onclick="openShareModal()">Share</button>
             </div>
             <div class="lb-col-tokens">
               <div class="lb-num-tokens">{formatDisplayAmount(rankValue(currentUser), metricFilter)}</div>
@@ -426,7 +427,7 @@ seoJsonLd.push({
             </div>
             <div class="lb-col-tokens">-</div>
             <div class="lb-col-cost">
-              <a href="/en/tokenrank/connect" class="btn-onboard-mini">Get on the board ↗</a>
+              <a href="/en/tokenrank/connect/" class="btn-onboard-mini">Get on the board</a>
             </div>
           </div>
         )}
@@ -474,7 +475,7 @@ seoJsonLd.push({
                     return <span class={`tool-tag ${tagClass}`}>{toolName} {formatDisplayAmount(amount, metricFilter)}</span>;
                 })}
                 {userCacheRate(user) > 0 && (
-                  <span class="tool-tag" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;">⚡ Cache {userCacheRate(user).toFixed(1)}%</span>
+                  <span class="tool-tag" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;">Cache {userCacheRate(user).toFixed(1)}%</span>
                 )}
               </div>
               <div class="lb-col-tokens">
@@ -493,15 +494,14 @@ seoJsonLd.push({
       <section class="tool-benchmarks-section" aria-labelledby="tool-benchmarks-title">
         <div class="tb-header">
           <div>
-            <p class="mono">FIRST-PARTY DATASET / TOOL BENCHMARKS</p>
             <h2 id="tool-benchmarks-title">AI Coding Tool Token Volume & Prompt Cache Hit Rate</h2>
           </div>
-          <a href="/tokenrank/stats.json" class="tb-json-link mono">JSON API (/tokenrank/stats.json) ↗</a>
+          <a href="/tokenrank/stats.json" class="tb-json-link mono">JSON API (/tokenrank/stats.json)</a>
         </div>
         <p class="tb-intro">
           Aggregated from real developer telemetry in the active time window, comparing total tokens with cache, normalized net tokens, generated output tokens, and prompt cache hit rate across AI coding tools. See <a href="/en/tokenrank/methodology/">Methodology & Data Definitions</a> (CC BY 4.0).
         </p>
-        <div class="tb-table-wrap">
+        <div class="tb-table-wrap tool-table-wrap">
           <table class="tb-table">
             <thead>
               <tr>
@@ -542,12 +542,6 @@ seoJsonLd.push({
       </div>
     </section>
 
-    <!-- Floating Onboarding Widget (Bottom Pill) -->
-    <a href="/en/tokenrank/connect" class="floating-pill-widget">
-      <span class="fp-icon">🚀</span>
-      <span class="fp-text">Not on the board yet?</span>
-      <span class="fp-cta">Start tracking now &rarr;</span>
-    </a>
 
   </main>
 
@@ -587,7 +581,7 @@ seoJsonLd.push({
   }
   .tb-json-link {
     font-size: 0.8rem;
-    color: #2563eb;
+    color: var(--ink);
     text-decoration: none;
   }
   .tb-intro {
@@ -664,36 +658,12 @@ seoJsonLd.push({
     gap: 0.5rem;
   }
 
-  .pill-item {
-    padding: 0.35rem 1rem;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    color: #999;
-    background: #fff;
-    border: 1px solid #eaeaea;
-    text-decoration: none;
-    transition: all 0.2s ease;
-  }
-
-  .pill-item:hover {
-    border-color: #ccc;
-    color: #333;
-  }
-
-  .pill-item.active {
-    background: #f8f9fa;
-    color: #111;
-    font-weight: 600;
-    border-color: #e2e8f0;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-  }
-
   .mode-switch-segmented {
     display: inline-flex;
-    background: #f1f5f9;
+    background: var(--mist);
     padding: 3px;
     border-radius: 24px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--line);
   }
 
   .mode-tab {
@@ -708,12 +678,12 @@ seoJsonLd.push({
   }
 
   .mode-tab:hover {
-    color: #0f172a;
+    color: var(--ink);
   }
 
   .mode-tab.active {
     background: #ffffff;
-    color: #0f172a;
+    color: var(--ink);
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   }
 
@@ -751,13 +721,6 @@ seoJsonLd.push({
     align-items: center;
     gap: 4px;
     font-weight: 400;
-  }
-
-  .help-icon {
-    font-size: 11px;
-    color: #ccc;
-    font-weight: normal;
-    font-style: normal;
   }
 
   .bc-trend {
@@ -810,8 +773,8 @@ seoJsonLd.push({
     color: #64748b;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
+    background: var(--mist);
+    border-bottom: 1px solid var(--line);
     gap: 1rem;
   }
 
@@ -828,7 +791,7 @@ seoJsonLd.push({
     display: flex;
     align-items: center;
     padding: 1.15rem 1.5rem;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--mist);
     transition: background 0.15s ease;
     cursor: pointer;
     gap: 1rem;
@@ -844,7 +807,7 @@ seoJsonLd.push({
 
   /* Highlight Row (Current User) */
   .list-row-highlight {
-    background: #f8fafc;
+    background: var(--mist);
     border-left: 3px solid #10b981;
   }
 
@@ -966,7 +929,7 @@ seoJsonLd.push({
   .tool-tag.tag-antigravity { background: #f3e8ff; color: #6b21a8; }
   .tool-tag.tag-cherry { background: #ffe4e6; color: #9f1239; }
   .tool-tag.tag-claude { background: #ffedd5; color: #9a3412; }
-  .tool-tag.tag-default { background: #f1f5f9; color: #475569; }
+  .tool-tag.tag-default { background: var(--mist); color: #475569; }
 
   .lb-num-tokens {
     font-size: 1.15rem;
@@ -1022,47 +985,6 @@ seoJsonLd.push({
   .btn-share-mini:hover {
     background: #059669;
     transform: translateY(-1px);
-  }
-
-  /* Floating Pill Widget */
-  .floating-pill-widget {
-    position: fixed;
-    bottom: 40px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(20, 20, 20, 0.85);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 50px;
-    padding: 0.6rem 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    z-index: 100;
-    text-decoration: none;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.1);
-    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  }
-
-  .floating-pill-widget:hover {
-    transform: translateX(-50%) scale(1.05);
-  }
-
-  .fp-icon {
-    font-size: 1.1rem;
-  }
-
-  .fp-text {
-    color: #ddd;
-    font-size: 0.95rem;
-    font-weight: 500;
-  }
-
-  .fp-cta {
-    color: #10B981;
-    font-size: 0.95rem;
-    font-weight: 600;
   }
 
   @media (max-width: 1024px) {
@@ -1211,7 +1133,7 @@ seoJsonLd.push({
     border-radius: 8px;
     margin-bottom: 1rem;
     font-size: 0.85rem;
-    color: #e5e7eb;
+    color: var(--line);
     border: 1px solid rgba(255,255,255,0.03);
   }
 

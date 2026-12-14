@@ -24,8 +24,9 @@ const displayToken = uploadToken || '';
 ---
 
 <BaseLayout alternatePath="/tokenrank/connect/" title="Local Token Audit & Leaderboard Sync — T Salon" description="Run a zero-login local AI token receipt audit (--dry-run) or link GitHub for one-shot leaderboard sync and dynamic README badges." image="/images/home-community-group.webp">
-  <main>
-    <header class="container page-title">
+  <main class="tool-shell connect-page">
+    <nav class="tool-crumb" aria-label="Breadcrumb"><a href="/en/tools/">Tools</a><span aria-hidden="true">/</span><span>Connect TokenRank</span></nav>
+    <header class="container page-title tool-head">
       <div class="page-title-main">
         <h1>Local Checkup & Leaderboard Sync</h1>
         <p class="lead">Run a zero-login local receipt checkup first, or link GitHub to publish your rank & README badge</p>
@@ -39,28 +40,28 @@ const displayToken = uploadToken || '';
       <div class="event-main" style="max-width: 760px; margin: 0 auto;">
 
         <!-- Step 1: Zero-Login Local Dry-Run Checkup -->
-        <div style="margin-bottom: 1.5rem; padding: 1.5rem; border: 1px solid var(--border-default); border-radius: 12px; background: var(--background-page);">
+        <div style="margin-bottom: 1.5rem; padding: 1.5rem; border: 1px solid var(--border-default); border-radius: 20px; background: var(--background-page);">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.6rem;">
-            <span class="mono" style="font-size:0.75rem; color:#c2410c; font-weight:700;">STEP 1 · ZERO-LOGIN LOCAL CHECKUP (--dry-run)</span>
+            <span class="mono" style="font-size:0.75rem; color:var(--ink); font-weight:700;">STEP 1 · ZERO-LOGIN LOCAL CHECKUP (--dry-run)</span>
             <span style="font-size:0.78rem; color:var(--text-secondary);">No sign-in · No upload · No background daemon</span>
           </div>
           <h2 style="font-size:1.15rem; margin:0 0 0.5rem;">Preview your local AI coding token receipt in Terminal</h2>
           <p style="font-size:0.9rem; color:var(--text-secondary); margin:0 0 0.85rem;">
             Want to check your Claude Code, Codex, or Cursor token volume and prompt cache savings before signing in? Run this one-shot command locally—<strong>it prints your receipt and exits without uploading anything</strong>:
           </p>
-          <code style="word-break: break-all; color: var(--action-link); font-family: monospace; display: block; background: #f8fafc; padding: 0.9rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0; font-size:0.86rem;">
+          <code class="tool-command">
             bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run
           </code>
           <p style="margin:0.75rem 0 0; font-size:0.8rem; color:var(--text-secondary);">
-            🔒 <strong>Privacy Guarantee</strong>: 100% open-source and auditable (<code>/scripts/agent.mjs</code>). Only aggregate token counts and model IDs are read—<strong>your source code, file paths, and prompts never leave your machine</strong>.
+            <strong>Privacy Guarantee</strong>: 100% open-source and auditable (<code>/scripts/agent.mjs</code>). Only aggregate token counts and model IDs are read—<strong>your source code, file paths, and prompts never leave your machine</strong>.
           </p>
         </div>
 
-        <div class="content-section" style="text-align: center; padding: 2.25rem 1.5rem; border: 1px solid var(--color-border); border-radius: 12px;">
+        <div class="content-section" style="text-align: center; padding: 2.25rem 1.5rem; border: 1px solid var(--color-border); border-radius: 20px;">
           
           {!session ? (
             <div>
-              <span class="mono" style="font-size:0.75rem; color:#2563eb; font-weight:700; display:block; margin-bottom:0.5rem;">STEP 2 · SYNC TO LEADERBOARD & GET GITHUB BADGE</span>
+              <span class="mono" style="font-size:0.75rem; color:var(--ink); font-weight:700; display:block; margin-bottom:0.5rem;">STEP 2 · SYNC TO LEADERBOARD & GET GITHUB BADGE</span>
               <h2 style="font-size:1.25rem; margin:0 0 0.75rem;">Sign in with GitHub for your personal sync command</h2>
               <p style="margin-bottom: 1.5rem; color:var(--text-secondary); font-size:0.92rem;">Defaults to a clean one-shot sync (no background daemon required) and unlocks your personal dashboard + dynamic GitHub README SVG badges.</p>
               <button id="login" class="btn btn-dark btn-block" style="font-size: 1.1rem; padding: 0.95rem;">
@@ -75,9 +76,9 @@ const displayToken = uploadToken || '';
               <h3>Signed in as {session.user?.name}</h3>
               <p style="margin-bottom: 1.5rem; color: var(--color-gray);">This is your personal command — keep it private.</p>
               <div class="code-tabs" style="margin-top: 1rem; text-align: left;">
-                <div class="tab-buttons" style="display: inline-flex; gap: 0; margin-bottom: 1.25rem; background: var(--background-subtle); border: 1px solid var(--border-default); border-radius: 6px; padding: 4px;">
-                  <button class="tab-btn active" data-target="mac-linux" style="padding: 0.5rem 1.5rem; border: none; background: var(--action-primary); color: var(--background-page); font-size: 0.95rem; font-weight: 600; cursor: pointer; border-radius: 4px; transition: all 0.2s;">Mac / Linux</button>
-                  <button class="tab-btn" data-target="windows" style="padding: 0.5rem 1.5rem; border: none; background: transparent; color: var(--text-secondary); font-size: 0.95rem; font-weight: 600; cursor: pointer; border-radius: 4px; transition: all 0.2s;">Windows</button>
+                <div class="tab-buttons">
+                  <button class="tab-btn active" data-target="mac-linux">Mac / Linux</button>
+                  <button class="tab-btn" data-target="windows">Windows</button>
                 </div>
                 
                 <div id="mac-linux" class="tab-content" style="background: var(--background-page); border: 1px solid var(--border-default); padding: 1.5rem; border-radius: 8px; overflow-x: auto; display: block;">
@@ -85,14 +86,14 @@ const displayToken = uploadToken || '';
                     Recommended: One-Shot Sync (runs once & exits, no background daemon)
                   </h4>
                   <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.6rem;">Run this once in Terminal to sync your latest usage immediately:</p>
-                  <code style="word-break: break-all; color: var(--action-link); font-family: monospace; display: block; background: #f8fafc; padding: 1rem; border-radius: 6px; border: 1px solid #e2e8f0;">
+                  <code class="tool-command">
                     bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="{displayToken}"
                   </code>
 
                   <details style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px dashed var(--border-default);">
                     <summary style="cursor:pointer; font-size:0.86rem; font-weight:600; color:var(--text-secondary);">Optional: Install automatic daily background sync (--install)</summary>
                     <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0.5rem 0;">Pass <code>--install</code> if you want a daily 09:17 + login background sync job:</p>
-                    <code style="word-break: break-all; color: var(--action-link); font-family: monospace; display: block; background: #f8fafc; padding: 0.85rem; border-radius: 6px; border: 1px solid #e2e8f0; font-size:0.82rem;">
+                    <code class="tool-command">
                       bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="{displayToken}" --install
                     </code>
                   </details>
@@ -103,7 +104,7 @@ const displayToken = uploadToken || '';
                     PowerShell Sync Command
                   </h4>
                   <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Run this in PowerShell (no admin needed) to sync your usage:</p>
-                  <code style="word-break: break-all; color: var(--action-link); font-family: monospace; display: block; background: #f8fafc; padding: 1rem; border-radius: 6px; border: 1px solid #e2e8f0;">
+                  <code class="tool-command">
                     powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '{displayToken}'"
                   </code>
                 </div>

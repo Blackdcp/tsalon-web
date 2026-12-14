@@ -58,24 +58,24 @@ const jsonLd = [
   locale={locale}
   jsonLd={jsonLd}
 >
-  <main class="error-detail-page">
+  <main class="error-detail-page tool-shell">
     <div class="container">
-      <nav class="error-breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
-        <a href={isEn ? '/en/' : '/'}>{isEn ? 'Home' : '首页'}</a>
+      <nav class="error-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+        <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span aria-hidden="true">/</span>
         <a href={`${prefix}/errors/`}>{isEn ? 'Error Wiki' : '报错速查库'}</a>
         <span aria-hidden="true">/</span>
         <span>{entry.product}</span>
       </nav>
 
-      <header class="error-header">
+      <header class="error-header tool-head">
         <div class="error-meta mono">
           <span>{entry.product}</span>
           <code>{entry.code}</code>
         </div>
         <h1>{isEn ? entry.titleEn : entry.titleZh}</h1>
         <div class="direct-answer-box">
-          <p class="mono">{isEn ? 'DIRECT ANSWER' : '一句话结论'}</p>
+          <p class="mono">{isEn ? 'Direct answer' : '一句话结论'}</p>
           <p class="direct-answer-text">{isEn ? entry.directAnswerEn : entry.directAnswerZh}</p>
           <a href={isEn ? entry.toolPathEn : entry.toolPathZh} class="btn btn-dark">
             {isEn ? entry.toolLabelEn : entry.toolLabelZh}
@@ -108,12 +108,12 @@ const jsonLd = [
           </div>
           <div class="iw-compare-grid">
             <div class="iw-compare-box is-good">
-              <span class="mono">{isEn ? 'HEALTHY (85% CACHE HIT)' : '健康状态（85% 缓存命中）'}</span>
+              <span class="mono">{isEn ? 'Healthy (85% cache hit)' : '健康状态（85% 缓存命中）'}</span>
               <strong>$520 / {isEn ? 'mo' : '月'}</strong>
               <p>{isEn ? 'Most repository context is served at 10% cache-read price.' : '绝大部分上下文走 $0.30/M 的低价缓存读取通道。'}</p>
             </div>
             <div class="iw-compare-box is-bad">
-              <span class="mono">{isEn ? 'CACHE BUSTED (0% CACHE HIT)' : '缓存全失效（0% 缓存命中）'}</span>
+              <span class="mono">{isEn ? 'Cache miss (0% cache hit)' : '缓存全失效（0% 缓存命中）'}</span>
               <strong>$1,782 / {isEn ? 'mo (3.4x higher)' : '月（暴涨 3.4 倍）'}</strong>
               <p>{isEn ? 'Dynamic prefixes force full $3/1M input billing on every turn.' : '前缀失效导致每轮全按 $3/M 全价新输入计费。'}</p>
             </div>
@@ -144,7 +144,7 @@ const jsonLd = [
 
       {relatedArticle && (
         <aside class="related-deep-guide">
-          <span class="mono">{isEn ? 'DEEP DIVE GUIDE' : '关联深度指南'}</span>
+          <span class="mono">{isEn ? 'Deep dive' : '关联深度指南'}</span>
           <a href={relatedArticle.path}>{relatedArticle.title} →</a>
         </aside>
       )}
@@ -204,17 +204,6 @@ const jsonLd = [
     padding-top: var(--space-12);
     padding-bottom: var(--space-24);
   }
-  .error-breadcrumb {
-    display: flex;
-    gap: 0.5rem;
-    font-size: var(--text-12);
-    color: var(--text-tertiary);
-    margin-bottom: var(--space-6);
-  }
-  .error-breadcrumb a {
-    color: var(--text-secondary);
-    text-decoration: none;
-  }
   .error-header {
     margin-bottom: var(--space-8);
   }
@@ -233,15 +222,9 @@ const jsonLd = [
     color: #b91c1c;
     border-radius: 4px;
   }
-  .error-header h1 {
-    font-size: clamp(1.85rem, 3.8vw, 2.5rem);
-    letter-spacing: -0.025em;
-    line-height: 1.25;
-    margin: 0 0 var(--space-6);
-  }
   .direct-answer-box {
     padding: var(--space-6);
-    border-left: 4px solid #2563eb;
+    border-left: 4px solid var(--ink);
     background: var(--background-subtle);
     border-top: 1px solid var(--border-default);
     border-right: 1px solid var(--border-default);
@@ -250,7 +233,7 @@ const jsonLd = [
   .direct-answer-box .mono {
     margin: 0 0 0.5rem;
     font-size: var(--text-11);
-    color: #2563eb;
+    color: var(--ink);
     letter-spacing: 0.08em;
   }
   .direct-answer-text {

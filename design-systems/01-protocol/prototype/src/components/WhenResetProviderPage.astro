@@ -145,7 +145,7 @@ const metaByProvider: Record<ProviderKey, {
     faqZh: [
       {
         q: '为什么看到有人说 Codex 发卡了，我的额度却没有恢复？',
-        a: '发卡（重置卡）与全网重置不同。重置卡通常针对特定订阅层级（如 Pro 或 Plus）或需手动领取，具体适用范围与领取方式请点击本页记录表格中的「推文 ↗」查看官方原帖。',
+        a: '发卡（重置卡）与全网重置不同。重置卡通常针对特定订阅层级（如 Pro 或 Plus）或需手动领取，具体适用范围与领取方式请点击本页记录表格中的「推文」查看官方原帖。',
       },
       {
         q: 'Codex 的历史间隔参考点是官方公布的下次重置时间吗？',
@@ -344,17 +344,17 @@ const jsonLd = [
   locale={locale}
   jsonLd={jsonLd}
 >
-  <main class="reset-page">
+  <main class="reset-page tool-shell">
     <div class="container">
-      <nav class="reset-breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
-        <a href={isEn ? '/en/' : '/'}>{isEn ? 'Home' : '首页'}</a>
+      <nav class="reset-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+        <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span aria-hidden="true">/</span>
         <a href={hubPath}>{isEn ? 'Reset Radar' : '重置雷达'}</a>
         <span aria-hidden="true">/</span>
         <span>{pData.name}</span>
       </nav>
 
-      <section class="reset-hero">
+      <section class="reset-hero tool-head">
         <div class="hero-top-badge">
           <span class:list={['pulse-dot', { unavailable: status === 'unavailable' }]}></span>
           <span>
@@ -372,19 +372,15 @@ const jsonLd = [
             <span class="tab-name">{isEn ? 'All Models Overview' : '全部模型总览'}</span>
           </a>
           <a href={isEn ? '/en/whenreset/codex/' : '/whenreset/codex/'} class:list={['tab-btn', { active: provider === 'codex' }]} aria-current={provider === 'codex' ? 'page' : undefined}>
-            <span class="tab-icon">⚡️</span>
             <span class="tab-name">OpenAI Codex</span>
           </a>
           <a href={isEn ? '/en/whenreset/claude/' : '/whenreset/claude/'} class:list={['tab-btn', { active: provider === 'claude' }]} aria-current={provider === 'claude' ? 'page' : undefined}>
-            <span class="tab-icon">🧠</span>
             <span class="tab-name">Anthropic Claude</span>
           </a>
           <a href={isEn ? '/en/whenreset/grok/' : '/whenreset/grok/'} class:list={['tab-btn', { active: provider === 'grok' }]} aria-current={provider === 'grok' ? 'page' : undefined}>
-            <span class="tab-icon">🚀</span>
             <span class="tab-name">xAI Grok</span>
           </a>
           <a href={isEn ? '/en/whenreset/google/' : '/whenreset/google/'} class:list={['tab-btn', { active: provider === 'google' }]} aria-current={provider === 'google' ? 'page' : undefined}>
-            <span class="tab-icon">✨</span>
             <span class="tab-name">Google Gemini</span>
           </a>
         </nav>
@@ -393,7 +389,6 @@ const jsonLd = [
       <div class="provider-section active">
         {pData.watchNotice?.isOpen && (
           <div class="alert-banner">
-            <div class="alert-icon">🚨</div>
             <div class="alert-content">
               <div class="alert-title">{isEn ? (pData.watchNotice.titleEn || 'Notice in the source feed') : (pData.watchNotice.titleZh || '来源中的待发生通知')}</div>
               <p class="alert-text">{pData.watchNotice.text}</p>
@@ -403,25 +398,24 @@ const jsonLd = [
             </div>
             {pData.watchNotice.tweetUrl && (
               <a href={pData.watchNotice.tweetUrl} target="_blank" rel="noreferrer" class="btn btn-dark alert-btn">
-                {isEn ? 'Source Post' : '查看来源原帖'} <span>↗</span>
+                {isEn ? 'Source Post' : '查看来源原帖'}
               </a>
             )}
           </div>
         )}
 
         {pData.dailySchedule && (
-          <div class="alert-banner" style="background:#eff6ff; border-color:#bfdbfe; margin-bottom:1.25rem;">
-            <div class="alert-icon">🕒</div>
+          <div class="alert-banner" style="background:var(--mist); border-color:var(--line); margin-bottom:1.25rem;">
             <div class="alert-content">
-              <div class="alert-title" style="color:#1e3a8a;">
+              <div class="alert-title" style="color:var(--ink);">
                 {isEn
                   ? `Google Daily RPD Reset Schedule: ${pData.dailySchedule.nextDateBeijing} ${pData.dailySchedule.nextTimeBeijing} (UTC+8)`
                   : `Google 每日 RPD 固定清零时间：北京时间 ${pData.dailySchedule.nextDateBeijing} ${pData.dailySchedule.nextTimeBeijing}`}
               </div>
-              <p class="alert-text" style="color:#1e40af; margin:0.25rem 0;">
+              <p class="alert-text" style="color:var(--ink); margin:0.25rem 0;">
                 {isEn ? pData.dailySchedule.countdownEn : pData.dailySchedule.countdownZh} · {isEn ? pData.dailySchedule.ruleNoteEn : pData.dailySchedule.ruleNoteZh}
               </p>
-              <div class="alert-meta" style="color:#3b82f6;">
+              <div class="alert-meta" style="color:var(--ink);">
                 {isEn
                   ? `Last daily Midnight PT reset: ${pData.dailySchedule.lastDailyBeijing} (UTC+8)`
                   : `最近一次太平洋午夜清零：北京时间 ${pData.dailySchedule.lastDailyBeijing}`}
@@ -442,7 +436,7 @@ const jsonLd = [
             <div class="card-value">{pData.latestEvent?.landedAtBeijing || '—'}</div>
             <div class="card-sub">{isEn ? `Reason: ${pData.latestEvent?.reasonEn || 'Not specified in this record'}` : `原因：${pData.latestEvent?.reasonZh || '该记录未说明'}`}</div>
             {pData.latestEvent?.postUrl && (
-              <a href={pData.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">{isEn ? 'Source post ↗' : '该事件原帖 ↗'}</a>
+              <a href={pData.latestEvent.postUrl} target="_blank" rel="noreferrer" class="card-link">{isEn ? 'Source post' : '该事件原帖'}</a>
             )}
           </div>
           <div class="bento-card">
@@ -465,7 +459,6 @@ const jsonLd = [
 
         <div class="tool-card">
           <div class="tool-header">
-            <div class="tool-icon">⏳</div>
             <div>
               <h2 class="tool-title">{isEn ? `${pData.name} Five-Hour Window Calculator` : `${pData.name} 五小时窗口时间计算器`}</h2>
               <p class="tool-sub">
@@ -503,7 +496,7 @@ const jsonLd = [
             <span class="history-count">{isEn ? 'Up to 30 loaded records · UTC+8' : '最多 30 条已读取记录 · 北京时间'}</span>
           </div>
 
-          <div class="table-responsive">
+          <div class="table-responsive tool-table-wrap">
             <table class="radar-table">
               <thead>
                 <tr>
@@ -537,7 +530,7 @@ const jsonLd = [
                     <td class="cell-src">
                       {e.postUrl ? (
                         <a href={e.postUrl} target="_blank" rel="noreferrer" class="src-link">
-                          {isEn ? 'Post ↗' : '推文 ↗'}
+                          {isEn ? 'Post' : '推文'}
                         </a>
                       ) : (
                         '--'
@@ -654,7 +647,6 @@ const jsonLd = [
             </div>
 
             <div class="planner-verdict-box">
-              <div class="verdict-icon">💡</div>
               <div>
                 <p id="weekly-calc-summary" class="verdict-text">{isEn ? 'Calculating usage pacing and recommended daily budgets from your input...' : '正在根据您的输入计算消耗节奏与剩余预算...'}</p>
                 <p style="margin:0.45rem 0 0; font-size:0.8rem; color:var(--text-secondary);">
@@ -703,20 +695,6 @@ const jsonLd = [
 </script>
 
 <style>
-  .reset-breadcrumb {
-    display: flex;
-    gap: 0.5rem;
-    font-size: var(--text-12);
-    color: var(--text-tertiary);
-    margin-bottom: var(--space-6);
-  }
-  .reset-breadcrumb a {
-    color: var(--text-secondary);
-    text-decoration: none;
-  }
-  .reset-breadcrumb a:hover {
-    text-decoration: underline;
-  }
   .pulse-dot.unavailable { background: var(--text-tertiary); animation: none; }
   .reset-page {
     padding-top: var(--space-12);
@@ -747,13 +725,6 @@ const jsonLd = [
     border-radius: 50%;
     background: #10b981;
     box-shadow: 0 0 8px #10b981;
-  }
-  .hero-title {
-    font-size: clamp(2rem, 4vw, 2.75rem);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    margin: 0 0 var(--space-4);
   }
   .hero-desc {
     max-width: 740px;
@@ -799,7 +770,6 @@ const jsonLd = [
     align-items: center;
     gap: var(--space-4);
   }
-  .alert-icon { font-size: 1.8rem; }
   .alert-content { flex: 1; }
   .alert-title { font-weight: 700; color: #92400e; margin-bottom: 4px; }
   .alert-text { margin: 0; color: #78350f; font-size: var(--text-14); }
@@ -820,10 +790,10 @@ const jsonLd = [
   }
   .card-label { font-size: var(--text-12); color: var(--text-tertiary); margin-bottom: var(--space-2); }
   .card-value { font-size: var(--text-24); font-weight: var(--font-weight-bold); color: var(--color-ink-950); margin-bottom: var(--space-2); }
-  .card-value.highlight { color: #2563eb; }
+  .card-value.highlight { color: var(--ink); }
   .card-sub { font-size: var(--text-13); color: var(--text-secondary); }
   .card-hint { font-size: var(--text-11); color: var(--text-tertiary); margin-top: var(--space-2); }
-  .card-link { display: inline-block; margin-top: var(--space-2); font-size: var(--text-12); color: #2563eb; text-decoration: none; }
+  .card-link { display: inline-block; margin-top: var(--space-2); font-size: var(--text-12); color: var(--ink); text-decoration: none; }
   .tool-card {
     background: var(--background-subtle);
     border: 1px solid var(--border-default);
@@ -831,7 +801,6 @@ const jsonLd = [
     margin-bottom: var(--space-10);
   }
   .tool-header { display: flex; gap: var(--space-4); align-items: flex-start; margin-bottom: var(--space-5); }
-  .tool-icon { font-size: 1.75rem; }
   .tool-title { margin: 0 0 4px; font-size: var(--text-18); }
   .tool-sub { margin: 0; font-size: var(--text-13); color: var(--text-secondary); }
   .calc-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-6); align-items: center; }
@@ -851,7 +820,7 @@ const jsonLd = [
   .radar-table th, .radar-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-default); }
   .radar-table th { background: var(--background-subtle); font-weight: 600; color: var(--text-secondary); }
   .badge { display: inline-block; padding: 2px 8px; font-size: var(--text-11); border-radius: 4px; font-weight: 600; }
-  .badge-reset { background: #dbeafe; color: #1e40af; }
+  .badge-reset { background: var(--mist); color: var(--ink); }
   .badge-card { background: #fef3c7; color: #92400e; }
   .guide-section { margin-bottom: var(--space-12); padding: var(--space-8); border: 1px solid var(--border-default); background: #fff; }
   .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-6); margin-top: var(--space-6); }

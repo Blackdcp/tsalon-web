@@ -84,17 +84,17 @@ const jsonLd = [
   languageSwitchPath={altPath}
   jsonLd={jsonLd}
 >
-  <main class="lt-page">
+  <main class="lt-page tool-shell">
     <div class="container lt-container">
-      <nav class="lt-breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
-        <a href={`${prefix}/`}>{isEn ? 'Home' : '首页'}</a>
+      <nav class="lt-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
+        <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
         <span>/</span>
         <a href={`${prefix}/whenreset/`}>{isEn ? 'WhenReset' : '重置雷达'}</a>
         <span>/</span>
         <span>{isEn ? meta.titleEn : meta.titleZh}</span>
       </nav>
 
-      <header class="lt-hero">
+      <header class="lt-hero tool-head">
         <span class="mono lt-badge">{isEn ? meta.badgeEn : meta.badgeZh}</span>
         <h1>{isEn ? meta.titleEn : meta.titleZh}</h1>
         <p class="lt-direct">{isEn ? meta.directEn : meta.directZh}</p>
@@ -135,7 +135,7 @@ const jsonLd = [
             <button type="button" id="lt-cursor-btn" class="btn btn-dark">{isEn ? 'Calculate Daily Budget' : '计算每日安全额度'}</button>
           </div>
           <div class="lt-result-box" aria-live="polite">
-            <span id="lt-cursor-badge" class="mono">{isEn ? 'PACING RESULT' : '配额评估结果'}</span>
+            <span id="lt-cursor-badge" class="mono">{isEn ? 'Pacing result' : '配额评估结果'}</span>
             <strong
               id="lt-cursor-budget"
               data-unit-day={isEn ? ' req/day (' : ' 次/天（剩余 '}
@@ -220,24 +220,21 @@ const jsonLd = [
 <style>
   .lt-page { padding-top: var(--space-12); padding-bottom: var(--space-24); }
   .lt-container { max-width: 820px; }
-  .lt-breadcrumb { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: var(--text-12); color: var(--text-tertiary); margin-bottom: var(--space-6); }
-  .lt-breadcrumb a { color: var(--text-secondary); text-decoration: none; }
   .lt-hero { margin-bottom: var(--space-8); }
-  .lt-badge { display: inline-block; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--accent-primary, #c2410c); margin-bottom: 0.65rem; }
-  .lt-hero h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.9rem; }
-  .lt-direct { margin: 0; padding: 1rem 1.15rem; border-radius: 12px; background: var(--surface-subtle, #f8fafc); border-left: 3px solid var(--accent-primary, #c2410c); color: var(--text-secondary); line-height: 1.65; }
-  .lt-card { padding: 1.4rem; border-radius: 16px; border: 1px solid var(--border-subtle, #e2e8f0); background: var(--surface-card, #ffffff); margin-bottom: var(--space-8); }
+  .lt-badge { display: inline-block; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--accent-primary, var(--ink)); margin-bottom: 0.65rem; }
+  .lt-direct { margin: 0; padding: 1rem 1.15rem; border-radius: 12px; background: var(--surface-subtle, var(--mist)); border-left: 3px solid var(--accent-primary, var(--ink)); color: var(--text-secondary); line-height: 1.65; }
+  .lt-card { padding: 1.4rem; border-radius: 16px; border: 1px solid var(--border-subtle, var(--line)); background: var(--surface-card, #ffffff); margin-bottom: var(--space-8); }
   .lt-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
   .lt-form-row { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1rem; }
   .lt-form-row label { font-size: 0.88rem; font-weight: 600; color: var(--text-primary); }
   .lt-form-row input { padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--border-subtle, #cbd5e1); font-size: 0.95rem; }
   .lt-actions { margin-bottom: 1rem; }
-  .lt-btn { padding: 0.65rem 1.2rem; border-radius: 9px; border: none; background: #111827; color: #ffffff; font-weight: 600; cursor: pointer; }
-  .lt-result-box { padding: 1rem 1.15rem; border-radius: 12px; background: var(--surface-subtle, #f8fafc); border: 1px solid var(--border-subtle, #e2e8f0); display: flex; flex-direction: column; gap: 0.35rem; }
-  .lt-result-box strong { font-size: 1.35rem; color: var(--accent-primary, #c2410c); }
+  .lt-btn { padding: 0.65rem 1.2rem; border-radius: 9px; border: none; background: var(--ink); color: #ffffff; font-weight: 600; cursor: pointer; }
+  .lt-result-box { padding: 1rem 1.15rem; border-radius: 12px; background: var(--surface-subtle, var(--mist)); border: 1px solid var(--border-subtle, var(--line)); display: flex; flex-direction: column; gap: 0.35rem; }
+  .lt-result-box strong { font-size: 1.35rem; color: var(--accent-primary, var(--ink)); }
   .lt-summary { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; }
   .lt-links { margin-bottom: var(--space-8); }
   .lt-links h2 { font-size: 1.15rem; margin-bottom: 0.85rem; }
   .lt-link-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; }
-  .lt-link-card { padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid var(--border-subtle, #e2e8f0); text-decoration: none; color: var(--text-primary); font-weight: 600; font-size: 0.9rem; }
+  .lt-link-card { padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid var(--border-subtle, var(--line)); text-decoration: none; color: var(--text-primary); font-weight: 600; font-size: 0.9rem; }
 </style>

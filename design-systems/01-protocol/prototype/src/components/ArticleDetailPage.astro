@@ -62,6 +62,7 @@ const primaryEventHref = relEvents[0]
 
 const dateISO = article.data.publishedAt.toISOString().slice(0, 10);
 const pageUrl = `${origin}${url(`/articles/${article.id}/`)}`;
+const hasCustomCover = Boolean(article.data.cover && article.data.cover !== '/images/default-cover.svg' && article.data.cover !== '/images/share-logo.jpg');
 const cover = article.data.cover && article.data.cover !== '/images/default-cover.svg' ? article.data.cover : '/images/share-logo.jpg';
 
 const copyIcon =
@@ -155,6 +156,19 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
           </button>
         </div>
 
+        {hasCustomCover && (
+          <figure class="wr-cover">
+            <img
+              src={article.data.cover}
+              alt={cleanHeading}
+              width="1200"
+              height="630"
+              loading="eager"
+              decoding="async"
+              fetchpriority="high"
+            />
+          </figure>
+        )}
         <div class="wr-lead">
           <b>{t('导读', 'In brief')}</b>
           <p>{article.data.summary}</p>
