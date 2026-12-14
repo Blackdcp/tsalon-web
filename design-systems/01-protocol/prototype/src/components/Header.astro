@@ -1,67 +1,94 @@
 ---
-import { localizedPath, type SiteLocale } from '../lib/i18n';
+import { localizedPath, withoutLocale, type SiteLocale } from '../lib/i18n';
 
 interface Props {
   locale: SiteLocale;
   alternatePath?: string;
   hasTranslation?: boolean;
+  readingProgress?: boolean;
 }
 
-const { locale, alternatePath, hasTranslation = false } = Astro.props;
-const pathname = Astro.url.pathname;
+const { locale, alternatePath, hasTranslation = false, readingProgress = false } = Astro.props;
+const en = locale === 'en';
 const route = (path: string) => localizedPath(path, locale);
-const isActive = (path: string) => pathname === route(path) || pathname.startsWith(route(path));
-const copy = locale === 'zh'
-  ? { home: 'T Salon 首页', nav: '主导航', events: '活动与现场', articles: '内容与观点', about: '关于 T Salon', contact: '联系我们', join: '一起做点事情', open: '打开导航', close: '关闭导航', language: 'English', languageTitle: hasTranslation ? '查看英文版' : '前往英文首页' }
-  : { home: 'T Salon home', nav: 'Main navigation', events: 'Events', articles: 'Stories & Ideas', about: 'About T Salon', contact: 'Contact', join: 'Take part', open: 'Open navigation', close: 'Close navigation', language: '中文', languageTitle: hasTranslation ? 'View in Chinese' : 'Go to the Chinese homepage' };
-const languageHref = hasTranslation && alternatePath ? alternatePath : (locale === 'zh' ? '/en/' : '/');
----
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="site-logo" href={route('/')} aria-label={copy.home}><img src="/images/logo-dark.png" alt="T Salon" /></a>
-    <nav class="desktop-nav" aria-label={copy.nav}>
-      <a href={route('/events/')} aria-current={isActive('/events/') ? 'page' : undefined}>{copy.events}</a>
-      <a href={route('/articles/')} aria-current={isActive('/articles/') ? 'page' : undefined}>{copy.articles}</a>
-      <a href={route('/about/')} aria-current={isActive('/about/') ? 'page' : undefined}>{copy.about}</a>
-      <a href={route('/contact/')} aria-current={isActive('/contact/') ? 'page' : undefined}>{copy.contact}</a>
-      <a href={route('/tokenrank/')} aria-current={isActive('/tokenrank/') ? 'page' : undefined}>{locale === 'zh' ? 'Token 排行榜' : 'Token Rank'}</a>
-      <a href={route('/whenreset/')} aria-current={isActive('/whenreset/') ? 'page' : undefined}>{locale === 'zh' ? '重置雷达' : 'Reset Radar'}</a>
-      <a href={route('/calculator/')} aria-current={isActive('/calculator/') ? 'page' : undefined}>{locale === 'zh' ? '成本计算' : 'Cost Calc'}</a>
-      <a href={route('/errors/')} aria-current={isActive('/errors/') ? 'page' : undefined}>{locale === 'zh' ? '报错速查' : 'Error Wiki'}</a>
-    </nav>
-    <a class="btn btn-dark header-action" href={`${route('/about/')}#join`}>{copy.join} <span>↗</span></a>
-    <a class="language-switch" href={languageHref} hreflang={locale === 'zh' ? 'en' : 'zh-Hans'} lang={locale === 'zh' ? 'en' : 'zh-CN'} title={copy.languageTitle} aria-label={copy.languageTitle} data-locale-choice={locale === 'zh' ? 'en' : 'zh'}>{copy.language}</a>
-    <details class="mobile-nav">
-      <summary aria-label={copy.open} data-open-label={copy.open} data-close-label={copy.close}><i></i></summary>
-      <nav class="mobile-menu" aria-label={copy.nav}>
-        <a href={route('/events/')}>{copy.events} <span>→</span></a>
-        <a href={route('/articles/')}>{copy.articles} <span>→</span></a>
-        <a href={route('/about/')}>{copy.about} <span>→</span></a>
-        <a href={route('/contact/')}>{copy.contact} <span>→</span></a>
-        <a href={route('/tokenrank/')}>{locale === 'zh' ? 'Token 排行榜' : 'Token Rank'} <span>→</span></a>
-        <a href={route('/whenreset/')}>{locale === 'zh' ? '重置雷达' : 'Reset Radar'} <span>→</span></a>
-        <a href={route('/calculator/')}>{locale === 'zh' ? '成本计算器' : 'Cost Calculator'} <span>→</span></a>
-        <a href={route('/errors/')}>{locale === 'zh' ? '报错速查库' : 'Error Wiki'} <span>→</span></a>
-        <a class="mobile-menu-action" href={`${route('/about/')}#join`}>{copy.join} <span>↗</span></a>
-        <a class="mobile-menu-language" href={languageHref} hreflang={locale === 'zh' ? 'en' : 'zh-Hans'} lang={locale === 'zh' ? 'en' : 'zh-CN'} aria-label={copy.languageTitle} data-locale-choice={locale === 'zh' ? 'en' : 'zh'}>{copy.language} <span>→</span></a>
-      </nav>
-    </details>
-  </div>
-</header>
+const basePath = withoutLocale(Astro.url.pathname);
+const topSegment = basePath.split('/')[1] || '';
 
-<script>
-  const nav = document.querySelector<HTMLDetailsElement>('.mobile-nav');
-  const summary = nav?.querySelector<HTMLElement>('summary');
-  const syncLabel = () => summary?.setAttribute('aria-label', nav?.open ? summary.dataset.closeLabel || '' : summary.dataset.openLabel || '');
-  nav?.addEventListener('toggle', syncLabel);
-  nav?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => nav.removeAttribute('open')));
-  document.addEventListener('click', (event) => {
-    if (nav?.open && event.target instanceof Node && !nav.contains(event.target)) nav.removeAttribute('open');
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && nav?.open) {
-      nav.removeAttribute('open');
-      summary?.focus();
-    }
-  });
-</script>
+const activeMap: Record<string, string> = {
+  events: 'events',
+  talks: 'events',
+  recordings: 'events',
+  gallery: 'events',
+  articles: 'articles',
+  topics: 'articles',
+  tools: 'tools',
+  submit: 'tools',
+  whenreset: 'tools',
+  tokenrank: 'tools',
+  calculator: 'tools',
+  errors: 'tools',
+  compare: 'tools',
+  reports: 'tools',
+  templates: 'tools',
+  mcp: 'tools',
+  about: 'about',
+  people: 'about',
+  history: 'about',
+  contact: 'about',
+};
+const current = activeMap[topSegment] ?? '';
+
+const nav = [
+  ['events', en ? 'Events' : '现场'],
+  ['articles', en ? 'Writing' : '文章'],
+  ['tools', en ? 'Tools' : '工具'],
+  ['about', en ? 'About' : '关于'],
+] as const;
+
+const languageHref = hasTranslation && alternatePath ? alternatePath : en ? '/' : '/en/';
+---
+<header id="mast">
+  <div class="bar">
+    <a class="logo" aria-label={en ? 'T Salon home' : 'T Salon 首页'} href={route('/')}>
+      <img class="wordmark brand-dark" src="/images/logo-dark.png" alt="T Salon" />
+      <img class="wordmark brand-white" src="/images/logo-white.png" alt="T Salon" />
+    </a>
+    <nav id="navigation" aria-label={en ? 'Main navigation' : '主导航'}>
+      {nav.map(([key, label]) => (
+        <a aria-current={key === current ? 'page' : undefined} href={route(`/${key}/`)}>{label}</a>
+      ))}
+    </nav>
+    <div class="utilities">
+      <button
+        type="button"
+        class="finder"
+        aria-label={en ? 'Search the site' : '全站搜索'}
+        aria-haspopup="dialog"
+        aria-controls="search"
+        aria-keyshortcuts="Meta+K Control+K"
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <circle cx="10" cy="10" r="6.5" />
+          <path d="M15 15l5 5" stroke-linecap="round" />
+        </svg>
+        <span>{en ? 'Search' : '搜索'}</span>
+        <kbd>⌘K</kbd>
+      </button>
+      <a
+        class="lang"
+        href={languageHref}
+        hreflang={en ? 'zh-Hans' : 'en'}
+        lang={en ? 'zh-CN' : 'en'}
+        data-locale-choice={en ? 'zh' : 'en'}
+      >
+        {en ? '中文' : 'EN'}
+      </a>
+      <a class="pill speak" href={`${route('/about/')}#speak`} aria-label={en ? 'Speak at T Salon' : '成为分享者'}>
+        <span class="speak-full">{en ? 'Speak at T Salon' : '成为分享者'}</span>
+        <span class="speak-short" aria-hidden="true">{en ? 'Speak' : '成为分享者'}</span>
+      </a>
+      <button type="button" class="menu" aria-controls="navigation" aria-expanded="false" aria-label={en ? 'Navigation menu' : '导航菜单'}></button>
+    </div>
+  </div>
+  {readingProgress && <span class="wr-mast-progress" aria-hidden="true"></span>}
+</header>

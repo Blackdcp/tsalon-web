@@ -1,0 +1,255 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { type Locale } from '../lib/community';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+
+const title = t('提交你的工具', 'Submit a tool');
+const description = t(
+  '向 T Salon 社区免费提交你的开发者工具或开源项目。审核通过后自动获得中英文独立收录页，展示社区徽章可享 48 小时优先审核。',
+  'Submit your developer tool or open-source project to T Salon Tools for free. Approved tools receive a dedicated bilingual listing page.',
+);
+
+const checkSvg =
+  '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4.5 10.5 3.6 3.6L15.5 6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const mailSvg =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const submitCategories = [
+  ['quota', t('额度与成本', 'Quota & cost')],
+  ['models', t('模型与排障', 'Models & errors')],
+  ['agents', t('Agent 接入与工作流', 'Agent integration & workflows')],
+  ['coding', t('编程与效率工具', 'Coding & developer productivity')],
+  ['opensource', t('开源项目与框架', 'Open-source projects')],
+  ['other', t('其他实用工具', 'Other developer tools')],
+] as const;
+
+const defaultBadgeCode = `<a href="https://www.tsalon.tech${url('/tools/')}" target="_blank" rel="noopener"><img src="https://www.tsalon.tech/tools/badge.svg" alt="Featured on T Salon" width="168" height="36" /></a>`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: title,
+    description,
+    url: `https://www.tsalon.tech${url('/submit/')}`,
+    inLanguage: en ? 'en' : 'zh-CN',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t('首页', 'Home'), item: `https://www.tsalon.tech${url('/')}` },
+      { '@type': 'ListItem', position: 2, name: t('工具', 'Tools'), item: `https://www.tsalon.tech${url('/tools/')}` },
+      { '@type': 'ListItem', position: 3, name: title, item: `https://www.tsalon.tech${url('/submit/')}` },
+    ],
+  },
+];
+---
+<BaseLayout
+  locale={locale}
+  title={`${title} · T Salon`}
+  description={description}
+  alternatePath={en ? '/submit/' : '/en/submit/'}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <div class="lab-shell submit-shell">
+      <section class="wrap submit-page">
+        <nav class="lab-breadcrumb" aria-label={t('面包屑', 'Breadcrumb')}>
+          <a href={url('/tools/')}>{t('工具', 'Tools')}</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{title}</span>
+        </nav>
+
+        <div class="submit-layout">
+          <div class="submit-intro">
+            <h1>{t('分享一个值得被同行看见的工具', 'Share a tool worth discovering')}</h1>
+            <p class="submit-lead">
+              {t(
+                '无论是你自己打造的开源工具、独立产品，还是日常真正在用的提效小工具，都可以提交到这里。审核通过后，我们会为它生成独立的中英文工具档案页并收录进 T Salon 工具目录。',
+                'Whether you built it yourself or rely on it daily, submit it here. Approved tools receive a dedicated bilingual listing page in T Salon Tools.',
+              )}
+            </p>
+
+            <div class="submit-criteria">
+              <h2>{t('我们优先收录', 'What we look for')}</h2>
+              <ul>
+                <li>
+                  <Fragment set:html={checkSvg} />
+                  <span>{t('明确解决一个真实的开发、AI 工程或协作痛点', 'A clear engineering use case or a better way to solve a real problem')}</span>
+                </li>
+                <li>
+                  <Fragment set:html={checkSvg} />
+                  <span>{t('提供可公开访问的官网、在线 Demo 或代码仓库', 'An accessible website, live demo, or public repository')}</span>
+                </li>
+                <li>
+                  <Fragment set:html={checkSvg} />
+                  <span>{t('清晰说明当前状态：开源免费、免费层、公测或候补', 'Clear current availability: open source, free tier, beta, or waitlist')}</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="submit-badge-box">
+              <h3>{t('展示 T Salon 社区徽章，享 48 小时优先审核', 'Add the T Salon badge for priority 48-hour review')}</h3>
+              <p>
+                {t(
+                  '在你的产品官网页脚或 GitHub README 挂上这枚极简徽章（完全可选），提交后我们将优先复核并在工具目录推荐展示。',
+                  'Optional: place this minimalist badge on your homepage or GitHub README to receive priority review and featured placement.',
+                )}
+              </p>
+              <div class="submit-badge-preview">
+                <img src="/tools/badge.svg" alt="Featured on T Salon" width="168" height="36" />
+                <button type="button" class="pill outline" style="min-height:36px;padding-inline:14px;font-size:13px;" data-copy={defaultBadgeCode}>
+                  {t('复制徽章代码', 'Copy badge HTML')}
+                </button>
+              </div>
+            </div>
+
+            <p class="submit-disclaimer">
+              {t(
+                '提交完全免费。我们会在收录前人工复核工具可用性与信息准确性；提交不保证一定收录，也不承诺固定上线时间。',
+                'Submitting is free. We manually review each tool before listing. Inclusion and timing are not guaranteed.',
+              )}
+            </p>
+          </div>
+
+          <div class="submit-card">
+            <div class="submit-card-head">
+              <h2>{t('推荐一个工具', 'Recommend a tool')}</h2>
+              <span class="submit-free-tag">{t('免费提交', 'Free submission')}</span>
+            </div>
+            <p class="submit-required-note">{t('带 * 为必填项。', 'Fields marked * are required.')}</p>
+            <div class="submit-mail-banner">
+              <Fragment set:html={mailSvg} />
+              <span>
+                {t(
+                  '填写下方信息一键提交进入审核队列，审核通过后将自动上架并邮件通知你；如遇网络异常也可一键复制邮件发送至 a342332978@gmail.com。',
+                  'Submit directly into our review queue below. Once approved, your tool is listed automatically and we follow up by email.',
+                )}
+              </span>
+            </div>
+
+            <form
+              class="submit-form"
+              data-submit-tool
+              data-endpoint="/api/submit-tool"
+              data-recipient="a342332978@gmail.com"
+              novalidate
+            >
+              <div class="submit-hp" aria-hidden="true">
+                <label for="tool-website-hp">Website</label>
+                <input id="tool-website-hp" name="website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <div class="submit-field">
+                <label for="tool-name">{t('产品 / 工具名称', 'Tool or project name')} <span aria-hidden="true">*</span></label>
+                <input
+                  id="tool-name"
+                  name="name"
+                  type="text"
+                  required
+                  maxlength="80"
+                  autocomplete="off"
+                  placeholder={t('例如：WhenReset、Claude Usage CLI', 'e.g. WhenReset, Claude Usage CLI')}
+                />
+              </div>
+
+              <div class="submit-field">
+                <label for="tool-url">{t('官网或仓库链接', 'Website or repository')} <span aria-hidden="true">*</span></label>
+                <input id="tool-url" name="url" type="url" required maxlength="2048" autocomplete="url" placeholder="https://" />
+              </div>
+
+              <div class="submit-field">
+                <label for="tool-tagline">{t('一句话介绍', 'One-line description')} <span aria-hidden="true">*</span></label>
+                <textarea
+                  id="tool-tagline"
+                  name="tagline"
+                  rows="2"
+                  required
+                  maxlength="200"
+                  placeholder={t('它帮哪类开发者解决什么具体问题？', 'Who does it help, and what problem does it solve?')}
+                ></textarea>
+              </div>
+
+              <div class="submit-field">
+                <label for="tool-category">{t('工具分类', 'Category')} <span aria-hidden="true">*</span></label>
+                <select id="tool-category" name="category" required>
+                  <option value="" selected>{t('请选择一个分类', 'Choose a category')}</option>
+                  {submitCategories.map(([val, label]) => (
+                    <option value={val}>{label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div class="submit-field">
+                <label for="tool-email">{t('联系邮箱', 'Contact email')} <span aria-hidden="true">*</span></label>
+                <input
+                  id="tool-email"
+                  name="email"
+                  type="email"
+                  required
+                  maxlength="254"
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  aria-describedby="submit-email-hint"
+                />
+                <small id="submit-email-hint">
+                  {t('仅用于审核沟通与上线通知，不会公开展示在工具页。', 'Used only to follow up on your submission. Never shown publicly.')}
+                </small>
+              </div>
+
+              <div class="submit-field">
+                <label for="tool-notes">
+                  {t('补充说明', 'Additional context')} <span class="submit-optional">{t('选填', 'Optional')}</span>
+                </label>
+                <textarea
+                  id="tool-notes"
+                  name="notes"
+                  rows="3"
+                  maxlength="1000"
+                  placeholder={t(
+                    '它有哪些差异化亮点？可附上定价、开源协议、GitHub 链接或使用场景。',
+                    'What makes it distinctive? Add pricing, open-source license, demo link, or current status.',
+                  )}
+                ></textarea>
+              </div>
+
+              <div class="submit-feedback" role="status" aria-live="polite" hidden></div>
+
+              <div class="submit-badge-box" data-submit-badge hidden>
+                <h3>{t('已入队！可选挂上你的专属收录徽章', 'Queued! Optional: embed your T Salon badge')}</h3>
+                <div class="submit-badge-code">
+                  <pre><code>{defaultBadgeCode}</code></pre>
+                  <div>
+                    <button type="button" class="pill outline" style="min-height:36px;padding-inline:14px;font-size:13px;" data-copy={defaultBadgeCode}>
+                      {t('复制徽章 HTML', 'Copy badge HTML')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <p class="submit-privacy">
+                {t('提交信息仅用于 T Salon 工具目录审核。', 'We use these details solely to review your submission.')}{' '}
+                <a href={url('/privacy/')}>{t('隐私说明', 'Privacy policy')}</a>
+              </p>
+
+              <div class="submit-actions">
+                <button type="submit" class="pill submit-primary">{t('提交工具审核', 'Submit tool for review')}</button>
+                <button type="button" class="pill outline submit-copy" data-submit-copy>{t('复制邮件正文', 'Copy email text')}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>

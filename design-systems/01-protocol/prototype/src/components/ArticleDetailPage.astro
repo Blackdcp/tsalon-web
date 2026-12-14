@@ -1,0 +1,261 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  DOMAINS,
+  SPEAKERS,
+  domainForArticle,
+  domainName,
+  genreForArticle,
+  portraitSrc,
+  portraitStyle,
+  speakerName,
+  speakerRole,
+  type Locale,
+} from '../lib/community';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  article: CollectionEntry<'articles'> | CollectionEntry<'articlesEn'>;
+  alternatePath?: string | null;
+}
+
+const { locale, article, alternatePath } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+const origin = 'https://www.tsalon.tech';
+
+const { Content, headings } = await render(article);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+const allArticles = (await getCollection(en ? 'articlesEn' : 'articles', ({ data }) => !data.draft && !data.seo.noindex)).sort(
+  (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
+);
+const idx = allArticles.findIndex((item) => item.id === article.id);
+const prevPost = idx > 0 ? allArticles[idx - 1] : null;
+const nextPost = idx >= 0 && idx < allArticles.length - 1 ? allArticles[idx + 1] : null;
+
+const dom = domainForArticle(article.data.topics, article.data.title, article.id);
+const gen = genreForArticle(article.data.type, article.id);
+const genreLabel = { essay: t('深度长文', 'Essays'), recap: t('现场复盘', 'Field notes'), interview: t('访谈整理', 'Interviews') }[gen];
+
+const related = allArticles
+  .filter((a) => a.id !== article.id && domainForArticle(a.data.topics, a.data.title, a.id) === dom)
+  .slice(0, 3);
+
+// Related event/talk & speaker attribution (articlesEn uses string[] while articles uses Reference[])
+const refId = (ref: string | { id: string }) => (typeof ref === 'string' ? ref : ref.id);
+const relEvents: string[] = ((article.data as Record<string, any>).relatedEvents ?? []).map(refId);
+const relTalks: string[] = ((article.data as Record<string, any>).relatedTalks ?? []).map(refId);
+const relRecordings: string[] = ((article.data as Record<string, any>).relatedRecordings ?? []).map(refId);
+const relEventIds = [...relEvents, ...relTalks, ...relRecordings];
+const linkedSpeakers = SPEAKERS.filter((p) => p.events.some((evId) => relEventIds.includes(evId)));
+const primaryEventHref = relEvents[0]
+  ? url(`/events/${relEvents[0]}/`)
+  : relTalks[0]
+    ? url(`/talks/${relTalks[0]}/`)
+    : relRecordings[0]
+      ? url(`/recordings/${relRecordings[0]}/`)
+      : null;
+
+const dateISO = article.data.publishedAt.toISOString().slice(0, 10);
+const pageUrl = `${origin}${url(`/articles/${article.id}/`)}`;
+const cover = article.data.cover && article.data.cover !== '/images/default-cover.svg' ? article.data.cover : '/images/share-logo.jpg';
+
+const copyIcon =
+  '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M12.5 5V4.75A1.75 1.75 0 0 0 10.75 3H4.75A1.75 1.75 0 0 0 3 4.75v6c0 .97.78 1.75 1.75 1.75H5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const chevronSvg =
+  '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 2.75 9.25 7 5 11.25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const agentPayload = `# ${article.data.title}\n\nSource: ${pageUrl}\nPublished: ${dateISO}\n\n${article.data.summary}\n\n${article.body || ''}`;
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: article.data.title,
+    description: article.data.summary,
+    image: `${origin}${cover}`,
+    datePublished: article.data.publishedAt.toISOString(),
+    ...(article.data.updatedAt ? { dateModified: article.data.updatedAt.toISOString() } : {}),
+    inLanguage: en ? 'en' : 'zh-CN',
+    articleSection: domainName(dom, locale),
+    keywords: article.data.topics,
+    mainEntityOfPage: pageUrl,
+    author: { '@type': 'Organization', name: 'T Salon', url: `${origin}${url('/about/')}` },
+    publisher: { '@type': 'Organization', name: 'T Salon', url: origin, logo: `${origin}/images/logo-dark.png` },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t('首页', 'Home'), item: `${origin}${url('/')}` },
+      { '@type': 'ListItem', position: 2, name: t('文章', 'Writing'), item: `${origin}${url('/articles/')}` },
+      { '@type': 'ListItem', position: 3, name: article.data.title, item: pageUrl },
+    ],
+  },
+];
+
+if (article.data.faq?.length) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    inLanguage: en ? 'en' : 'zh-CN',
+    mainEntity: article.data.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+    })),
+  });
+}
+
+const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
+---
+<BaseLayout
+  locale={locale}
+  title={article.data.seo.title || `${article.data.title} · T Salon`}
+  description={article.data.seo.description || article.data.summary}
+  image={cover}
+  noindex={article.data.seo.noindex}
+  alternatePath={alternatePath}
+  readingProgress={true}
+  ogType="article"
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <div class="wrap wr-reader">
+      <aside class="wr-nav">
+        <a class="wr-back" href={url('/articles/')}>{t('返回全部文章', 'All writing')}</a>
+        <nav aria-label={t('技术领域', 'Engineering fields')}>
+          {DOMAINS.map((d) => (
+            <a href={`${url('/articles/')}?domain=${d.id}`} aria-current={d.id === dom ? 'page' : undefined}>
+              {en ? d.en : d.zh}
+            </a>
+          ))}
+        </nav>
+      </aside>
+
+      <article class="wr-article">
+        <div class="wr-label">
+          <a href={`${url('/articles/')}?domain=${dom}`}>{domainName(dom, locale)}</a>
+          <i></i>
+          <a href={`${url('/articles/')}?genre=${gen}`}>{genreLabel}</a>
+        </div>
+        <h1>{cleanHeading}</h1>
+        <div class="wr-byline">
+          <span>
+            {t('T Salon 编辑部', 'T Salon Editors')} · <time datetime={dateISO}>{dateISO.replaceAll('-', '.')}</time> ·{' '}
+            {article.data.readingMinutes} {t('分钟', 'min')}
+          </span>
+          <button type="button" class="wr-copy" data-copy={agentPayload}>
+            <Fragment set:html={copyIcon} />
+            {t('复制给 Agent 阅读', 'Copy for an agent')}
+          </button>
+        </div>
+
+        <div class="wr-lead">
+          <b>{t('导读', 'In brief')}</b>
+          <p>{article.data.summary}</p>
+        </div>
+
+        {(primaryEventHref || linkedSpeakers.length > 0) && (
+          <div class="wr-credits">
+            {primaryEventHref && (
+              <a class="wr-credit-event" href={primaryEventHref}>
+                <span>
+                  <small>{t('关联现场活动', 'Related event')}</small>
+                  <b>{t('查看对应沙龙 / 对谈完整现场记录', 'View the corresponding salon or T Chat session')}</b>
+                </span>
+                <Fragment set:html={chevronSvg} />
+              </a>
+            )}
+            {linkedSpeakers.length > 0 && (
+              <div class="wr-credit-speakers">
+                {linkedSpeakers.slice(0, 6).map((p) => (
+                  <a class="wr-credit-speaker" href={url(`/people/${p.slug}/`)}>
+                    <span class="portrait">
+                      <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} loading="lazy" />
+                    </span>
+                    <span>
+                      <b>{speakerName(p, locale)}</b>
+                      <small>{speakerRole(p, locale)}</small>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tocHeadings.length > 0 && (
+          <details class="wr-mobile-toc">
+            <summary>{t('文章目录', 'Contents')}</summary>
+            {tocHeadings.map((h) => (
+              <a href={`#${h.slug}`}>{h.text}</a>
+            ))}
+          </details>
+        )}
+
+        <div class="wr-text" lang={en ? 'en' : 'zh-CN'}>
+          <Content />
+        </div>
+
+        {article.data.faq?.length ? (
+          <section class="session-faq">
+            <h2>{t('常见问题', 'FAQ')}</h2>
+            <div class="faq-list">
+              {article.data.faq.map((item, idx) => (
+                <details open={idx === 0}>
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <nav class="wr-pagination" aria-label={t('上一篇及下一篇', 'Previous and next articles')}>
+          {prevPost && (
+            <a href={url(`/articles/${prevPost.id}/`)} rel="prev">
+              <small>{t('上一篇', 'Previous article')}</small>
+              <strong>{prevPost.data.title}</strong>
+            </a>
+          )}
+          {nextPost && (
+            <a href={url(`/articles/${nextPost.id}/`)} rel="next">
+              <small>{t('下一篇', 'Next article')}</small>
+              <strong>{nextPost.data.title}</strong>
+            </a>
+          )}
+        </nav>
+
+        {related.length > 0 && (
+          <nav class="wr-related" aria-labelledby="wr-related-title">
+            <h2 id="wr-related-title">{t('同领域延伸阅读', 'Read more in this field')}</h2>
+            <div>
+              {related.map((post) => (
+                <a href={url(`/articles/${post.id}/`)}>
+                  <small>{post.data.publishedAt.toISOString().slice(0, 10).replaceAll('-', '.')}</small>
+                  <strong>{post.data.title}</strong>
+                  <Fragment set:html={chevronSvg} />
+                </a>
+              ))}
+            </div>
+          </nav>
+        )}
+      </article>
+
+      <aside class="wr-toc">
+        <div class="wr-progress" aria-hidden="true"><span></span></div>
+        <b>{t('文章目录', 'Contents')}</b>
+        <nav aria-label={t('文章目录', 'Contents')}>
+          {tocHeadings.map((h) => (
+            <a href={`#${h.slug}`}>{h.text}</a>
+          ))}
+        </nav>
+      </aside>
+    </div>
+  </main>
+</BaseLayout>

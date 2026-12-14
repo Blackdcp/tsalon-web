@@ -1,48 +1,118 @@
 ---
 import { localizedPath, type SiteLocale } from '../lib/i18n';
+import { DOMAINS, ORGANIZERS } from '../lib/community';
 
-interface Props { locale: SiteLocale; }
+interface Props {
+  locale: SiteLocale;
+}
+
 const { locale } = Astro.props;
+const en = locale === 'en';
 const route = (path: string) => localizedPath(path, locale);
-const friendLinks = [
-  { zh: '老司机技术', en: 'SwiftOldDriver', href: 'https://github.com/SwiftOldDriver' },
-  { zh: '小红花', en: 'Xiaohonghua', href: 'https://xhh.club/' },
-  { zh: 'GitWork', en: 'GitWork', href: 'https://gitwork.cn/' },
+
+const columns = [
+  {
+    title: en ? 'Events' : '现场',
+    href: route('/events/'),
+    links: [
+      [route('/events/') + '?view=salon', en ? 'Salons' : '线下沙龙'],
+      [route('/events/') + '?view=chat', 'T Chat'],
+      [route('/gallery/'), en ? 'Gallery' : '现场相册'],
+      [route('/recordings/'), en ? 'Recordings' : '分享录像'],
+    ],
+  },
+  {
+    title: en ? 'Writing' : '文章',
+    href: route('/articles/'),
+    links: DOMAINS.map((d) => [`${route('/articles/')}?domain=${d.id}`, en ? d.en : d.zh]),
+  },
+  {
+    title: en ? 'Tools' : '工具',
+    href: route('/tools/'),
+    links: [
+      [route('/whenreset/'), 'WhenReset'],
+      [route('/tokenrank/'), 'TokenRank'],
+      [route('/calculator/'), en ? 'Cost calculator' : '成本计算器'],
+      [route('/errors/'), '429 Wiki'],
+      [route('/mcp/'), 'MCP & llms.txt'],
+      [route('/submit/'), en ? 'Submit your tool' : '提交你的工具'],
+    ],
+  },
+  {
+    title: en ? 'About' : '关于',
+    href: route('/about/'),
+    links: [
+      [`${route('/about/')}#organizers`, en ? 'Co-founders' : '发起人'],
+      [`${route('/about/')}#history`, en ? 'Our story' : '十年历程'],
+      [route('/people/'), en ? 'Speaker directory' : '分享者名录'],
+      [`${route('/about/')}#partners`, en ? 'Partners' : '共建伙伴'],
+      [`${route('/about/')}#join`, en ? 'Join on WeChat' : '加入交流群'],
+    ],
+  },
 ];
-const copy = locale === 'zh' ? {
-  nav: '站内导航', events: '活动与现场', articles: '内容与观点', history: '社区年鉴', about: '关于 T Salon',
-  calculator: '成本计算器', errors: '报错速查库', reports: '数据基准报告', compare: '订阅与工具横评', quotas: '2026 配额总表', templates: '省 Token 模板库',
-  official: '关注公众号', participate: '一起做点事情', collaborate: '嘉宾与合作', contact: '联系我们',
-  friends: '友情链接', legal: '信任与条款', privacy: '隐私政策', terms: '使用条款', license: 'CC BY 4.0 开放许可',
-  tagline: ['技术发生在实践里', '社区让经验流动起来'], home: '返回 T Salon 首页',
-} : {
-  nav: 'Explore', events: 'Events', articles: 'Stories & Ideas', history: 'Community Archive', about: 'About T Salon',
-  calculator: 'Cost Calculator', errors: 'Error Wiki', reports: 'Benchmark Reports', compare: 'Tool Comparisons', quotas: '2026 Quotas Sheet', templates: 'Config Templates',
-  official: 'Follow on WeChat', participate: 'Do something together', collaborate: 'Speak or collaborate', contact: 'Contact Us',
-  friends: 'Friends of T Salon', legal: 'Trust & Legal', privacy: 'Privacy Policy', terms: 'Terms of Service', license: 'CC BY 4.0 License',
-  tagline: ['Technology is made in practice', 'Community lets experience travel'], home: 'T Salon home',
-};
 ---
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer-main">
-      <div class="footer-brand">
-        <a href={route('/')} aria-label={copy.home}><img src="/images/logo-dark.png" alt="T Salon" /></a>
-        <p>{copy.tagline.map((line) => <span>{line}</span>)}</p>
+<footer id="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="foot-logo" href={route('/')} aria-label="T Salon">
+          <img class="wordmark brand-dark" src="/images/logo-dark.png" alt="T Salon" />
+        </a>
+        <p>
+          {en
+            ? 'Founded by Apple developers in 2016. Across ten years and five cities, engineers have shared what they learned in practice.'
+            : '2016 年始于苹果开发者社区。十年五城，把一线工程师的真实判断留在同行之间。'}
+        </p>
+        <a class="foot-organizers" href={`${route('/about/')}#organizers`}>
+          <span class="organizer-faces" aria-hidden="true">
+            {ORGANIZERS.map((person) => (
+              <img class="organizer-avatar" src={person.avatar} width="30" height="30" alt="" />
+            ))}
+          </span>
+          <span>MM · EyreFree · Black</span>
+        </a>
       </div>
-      <nav class="footer-nav" aria-label={locale === 'zh' ? '页脚导航' : 'Footer navigation'}>
-        <div class="footer-col"><strong>{copy.nav}</strong><a href={route('/events/')}>{copy.events}</a><a href={route('/articles/')}>{copy.articles}</a><a href={route('/calculator/')}>{copy.calculator}</a><a href={route('/compare/')}>{copy.compare}</a><a href={route('/whenreset/quotas/')}>{copy.quotas}</a><a href={route('/templates/')}>{copy.templates}</a><a href={route('/reports/')}>{copy.reports}</a><a href={route('/errors/')}>{copy.errors}</a><a href={route('/history/')}>{copy.history}</a><a href={route('/about/')}>{copy.about}</a></div>
-        <div class="footer-col"><strong>{copy.participate}</strong><a href={`${route('/about/')}#official`}>{copy.official}</a><a href={`${route('/about/')}#cooperate`}>{copy.collaborate}</a><a href={route('/contact/')}>{copy.contact}</a><a href="https://github.com/Code-T" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://space.bilibili.com/488340243" target="_blank" rel="noopener noreferrer">bilibili</a></div>
-        <div class="footer-col"><strong>{copy.legal}</strong><a href={route('/privacy/')}>{copy.privacy}</a><a href={route('/terms/')}>{copy.terms}</a><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">{copy.license}</a></div>
-        <div class="footer-col"><strong>{copy.friends}</strong>
-          {friendLinks.map((link) => (
-            <a href={link.href} target="_blank" rel="noopener noreferrer">
-              {locale === 'zh' ? link.zh : link.en}
-            </a>
+      {columns.map((col) => (
+        <div>
+          <b><a href={col.href}>{col.title}</a></b>
+          {col.links.map(([href, label]) => (
+            <a href={href}>{label}</a>
           ))}
         </div>
-      </nav>
+      ))}
     </div>
-    <div class="footer-legal mono"><span>© 2016—2026 T Salon</span> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">苏ICP备15023694号-3</a></div>
+    <div class="colophon">
+      <p>
+        © 2016–2026 T Salon · {en ? 'Founded by Apple developers' : '始于苹果开发者社区'} ·{' '}
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">苏ICP备15023694号-3</a>
+      </p>
+      <div class="colophon-links">
+        <div>
+          <a href={route('/privacy/')}>{en ? 'Privacy' : '隐私'}</a>
+          <span aria-hidden="true">·</span>
+          <a href={route('/terms/')}>{en ? 'Terms' : '条款'}</a>
+        </div>
+        <div>
+          <a href={route('/llms.txt')}>llms.txt</a>
+          <span aria-hidden="true">·</span>
+          <a href={route('/rss.xml')}>RSS</a>
+          <span aria-hidden="true">·</span>
+          <a href="/sitemap.xml">Sitemap</a>
+        </div>
+      </div>
+    </div>
   </div>
 </footer>
+<dialog id="search">
+  <div class="search-head">
+    <input
+      type="search"
+      autocomplete="off"
+      placeholder={en ? 'Find writing, people, events and tools' : '搜索文章、分享者、现场和工具'}
+      aria-label={en ? 'Search' : '搜索'}
+    />
+    <button type="button" data-close>Esc</button>
+  </div>
+  <div class="hits"></div>
+</dialog>
+<div id="toast" role="status"></div>

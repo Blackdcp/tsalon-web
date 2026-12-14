@@ -1,0 +1,12 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import EventDetailPage from '../../../components/EventDetailPage.astro';
+
+export async function getStaticPaths() {
+  const items = await getCollection('recordings');
+  return items.map((recording) => ({ params: { id: recording.id }, props: { recording } }));
+}
+interface Props { recording: CollectionEntry<'recordings'>; }
+const { recording } = Astro.props;
+---
+<EventDetailPage locale="en" kind="recording" recording={recording} alternatePath={`/recordings/${recording.id}/`} />

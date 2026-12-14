@@ -1,0 +1,14 @@
+---
+import PersonDetailPage from '../../components/PersonDetailPage.astro';
+import { SPEAKERS, type SpeakerProfile } from '../../lib/community';
+
+export function getStaticPaths() {
+  return SPEAKERS.map((person) => ({ params: { slug: person.slug }, props: { person } }));
+}
+
+interface Props {
+  person: SpeakerProfile;
+}
+const { person } = Astro.props;
+---
+<PersonDetailPage locale="zh" person={person} />

@@ -1,0 +1,13 @@
+---
+import CommunityToolDetailPage from '../../components/CommunityToolDetailPage.astro';
+import { fetchApprovedCommunityToolBySlug } from '../../lib/feishu-bitable';
+
+export const prerender = false;
+const slug = Astro.params.slug ?? '';
+const tool = await fetchApprovedCommunityToolBySlug(slug);
+if (!tool) {
+  return new Response('Not found', { status: 404 });
+}
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+---
+<CommunityToolDetailPage locale="zh" tool={tool} />

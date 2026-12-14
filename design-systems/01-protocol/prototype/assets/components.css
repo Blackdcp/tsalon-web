@@ -12,7 +12,7 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-16);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 body, button, input, textarea { font-family: var(--font-sans); }
 a { color: inherit; text-decoration: none; }

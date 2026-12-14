@@ -12,8 +12,10 @@ test('unreviewed source transcripts are not shipped as public assets', () => {
 });
 
 test('reader pages contain edited recaps and video sources, not production workflow', () => {
-  const route = readFileSync('src/pages/articles/[id].astro', 'utf8');
-  assert.doesNotMatch(route, /TranscriptResources|\/transcripts\//);
+  for (const file of ['src/pages/articles/[id].astro', 'src/components/ArticleDetailPage.astro']) {
+    const route = readFileSync(file, 'utf8');
+    assert.doesNotMatch(route, /TranscriptResources|\/transcripts\//, file);
+  }
   const recaps = readdirSync('src/content/articles').filter(file => file.endsWith('-recap.md'));
   assert.ok(recaps.length >= 17);
   for (const file of recaps) {
@@ -25,11 +27,14 @@ test('reader pages contain edited recaps and video sources, not production workf
 
 
 test('recording archives expose exact original videos and edited articles only', () => {
-  for (const file of ['src/pages/recordings/index.astro', 'src/pages/recordings/[id].astro']) {
-    const source = readFileSync(file, 'utf8');
-    assert.doesNotMatch(source, /TranscriptResources|\/transcripts\/|自动转录|人工校听|TXT|SRT/, file);
-    assert.match(source, /relatedRecordings/);
-    assert.match(source, /!data\.draft && !data\.seo\.noindex/);
+  for (const [routeFile, compFile] of [
+    ['src/pages/recordings/index.astro', 'src/components/EventsHubPage.astro'],
+    ['src/pages/recordings/[id].astro', 'src/components/EventDetailPage.astro'],
+  ]) {
+    const combined = `${readFileSync(routeFile, 'utf8')}\n${readFileSync(compFile, 'utf8')}`;
+    assert.doesNotMatch(combined, /TranscriptResources|\/transcripts\/|自动转录|人工校听|TXT|SRT/, `${routeFile} -> ${compFile}`);
+    assert.match(combined, /relatedRecordings/, `${routeFile} -> ${compFile}`);
+    assert.match(combined, /!data\.draft && !data\.seo\.noindex/, `${routeFile} -> ${compFile}`);
   }
   const recordings = JSON.parse(readFileSync('src/data/recordings.json', 'utf8'));
   assert.equal(recordings.length, 17);

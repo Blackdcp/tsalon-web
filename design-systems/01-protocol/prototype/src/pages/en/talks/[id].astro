@@ -1,0 +1,12 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import EventDetailPage from '../../../components/EventDetailPage.astro';
+
+export async function getStaticPaths() {
+  const talks = await getCollection('talks');
+  return talks.map((talk) => ({ params: { id: talk.id }, props: { talk } }));
+}
+interface Props { talk: CollectionEntry<'talks'>; }
+const { talk } = Astro.props;
+---
+<EventDetailPage locale="en" kind="talk" talk={talk} alternatePath={`/talks/${talk.id}/`} />

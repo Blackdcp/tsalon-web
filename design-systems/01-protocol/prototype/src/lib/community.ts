@@ -1,0 +1,428 @@
+import activityArchive from '../data/activity-archive.json';
+import teamData from '../data/team.json';
+
+export type Locale = 'zh' | 'en';
+export type DomainId = 'ai' | 'apple' | 'web' | 'systems';
+
+export interface DomainInfo {
+  id: DomainId;
+  zh: string;
+  en: string;
+}
+
+export const DOMAINS: DomainInfo[] = [
+  { id: 'ai', zh: 'AI 与 Agent', en: 'AI & Agents' },
+  { id: 'apple', zh: 'Apple 与客户端', en: 'Apple & Mobile' },
+  { id: 'web', zh: '前端与图形', en: 'Frontend & Graphics' },
+  { id: 'systems', zh: '系统与工程', en: 'Systems & Engineering' },
+];
+
+export const domainName = (id: DomainId, locale: Locale) =>
+  (DOMAINS.find((d) => d.id === id) ?? DOMAINS[0])[locale];
+
+export function domainForArticle(topics: string[] = [], title = '', slug = ''): DomainId {
+  const hay = `${topics.join(' ')} ${title} ${slug}`.toLowerCase();
+  if (/(agent|llm|gpt|claude|codex|token|mcp|memos|memmy|prompt|ai |rag|grok|gemini|vibe|whenreset|大模型|记忆|配额|上下文|推理|模型)/.test(hay)) {
+    return 'ai';
+  }
+  if (/(swift|ios|wwdc|apple|xcode|llvm|flutter|android|kotlin|compose|mobile|客户端|阅读器|排版|音视频|国际化|功耗|移动|动态化路由|闲鱼|1688)/.test(hay)) {
+    return 'apple';
+  }
+  if (/(webpack|webassembly|wasm|frontend|lynx|pag|css|react|vue|mpflutter|前端|动效|在线文档|跨端|小程序)/.test(hay)) {
+    return 'web';
+  }
+  return 'systems';
+}
+
+export type ArticleGenre = 'essay' | 'recap' | 'interview';
+
+export function genreForArticle(type: string, slug = ''): ArticleGenre {
+  if (type === 'interview' || slug.startsWith('tchat-')) return 'interview';
+  if (type === 'field-note' || slug.endsWith('-recap')) return 'recap';
+  return 'essay';
+}
+
+export interface Organizer {
+  id: string;
+  name: string;
+  enName: string;
+  handle?: string;
+  avatar: string;
+  order: number;
+}
+
+const organizerEnNames: Record<string, string> = {
+  mm: 'Yidong Zheng',
+  eyrefree: 'EyreFree',
+  black: 'Black',
+};
+
+export const ORGANIZERS: Organizer[] = [...teamData]
+  .sort((a, b) => a.order - b.order)
+  .map((item) => ({
+    id: item.id,
+    name: item.name,
+    enName: organizerEnNames[item.id] ?? item.name,
+    handle: (item as { handle?: string }).handle,
+    avatar: item.avatar,
+    order: item.order,
+  }));
+
+type CropSpec = [src: string, width: number, x: number, y: number, size: number];
+
+const chatCrop = (no: number, x = 958, y = 439, size = 320): CropSpec => [
+  `talks/tchat-${no}.jpeg`,
+  1920,
+  x,
+  y,
+  size,
+];
+const shanghaiCrop = (id: string, x: number, y: number, size: number): CropSpec => [
+  `events/content/7870619038900-${id}.jpeg`,
+  1080,
+  x,
+  y,
+  size,
+];
+const openDayCrop = (x: number, y: number): CropSpec => [
+  'events/hdx-3711187585200.jpg',
+  720,
+  x,
+  y - 3,
+  68,
+];
+const archiveAvatarCrop = (eventId: string, index: number): CropSpec => {
+  const item = activityArchive.find((entry) => entry.id === eventId);
+  const avatars = item?.contentHtml.match(/<img[^>]+class="event-speaker-avatar"[^>]*>/g) ?? [];
+  const srcMatch = avatars[index]?.match(/src="\/images\/([^"]+)"/);
+  return [srcMatch?.[1] ?? 'share-logo.jpg', 100, 50, 50, 94];
+};
+
+export interface SpeakerProfile {
+  slug: string;
+  zh: string;
+  en: string;
+  domain: DomainId;
+  roleZh: string;
+  roleEn: string;
+  crop: CropSpec;
+  episode: number;
+  events: string[];
+}
+
+const rawProfiles: Array<[string, string, string, DomainId, string, string, CropSpec, number, ...string[]]> = [
+  ['fan-wenjie', '范文杰', 'Fan Wenjie', 'web', 'Webpack / Tecvan', 'Webpack / Tecvan', chatCrop(11, 958, 430, 296), 11, 'shenzhen-frontend-challenges'],
+  ['zong-yue', '宗玥', 'Zong Yue', 'ai', 'Memmy 研发负责人', 'Memmy engineering lead', shanghaiCrop('30246051751342623', 548, 377, 654), 0, 'hdx-7870619038900'],
+  ['chen-renjian', '陈仁健', 'Chen Renjian', 'web', '腾讯 · PAG 动效', 'Tencent · PAG', chatCrop(17), 17],
+  ['dai-ming', '戴铭', 'Dai Ming', 'apple', 'iOS 开发与 LLVM', 'iOS and LLVM', chatCrop(6), 6],
+  ['li-zelei', '李泽磊', 'Li Zelei', 'apple', '百度小说 · 排版引擎', 'Baidu · Typesetting', chatCrop(10), 10],
+  ['chen-jiaqi', '陈嘉琪', 'Chen Jiaqi', 'ai', 'PPIO · AI 云工程', 'PPIO · AI cloud', shanghaiCrop('30816051751772647', 512, 392, 676), 0, 'hdx-7870619038900'],
+  ['yu-hang', '于航', 'Yu Hang', 'web', 'WebAssembly / PayPal', 'WebAssembly / PayPal', chatCrop(14, 958, 404, 244), 14],
+  ['qin-mao', '覃貌 Tim', 'Qin Mao Tim', 'ai', 'Zion 开发者生态负责人', 'Zion developer relations', shanghaiCrop('30786051752022665', 512, 395, 687), 0, 'hdx-7870619038900'],
+  ['long-yi', '龙熠', 'Long Yi', 'apple', '客户端国际化', 'Client localization', chatCrop(9), 9],
+  ['bill', 'Bill', 'Bill', 'web', '字节跳动 · Lynx', 'ByteDance · Lynx', chatCrop(15), 15],
+  ['xu-yanfei', '徐雁斐', 'Xu Yanfei', 'ai', '百姓 AI · AI 教育', 'Baixing · AI education', archiveAvatarCrop('hdx-8699104705200', 3), 0, 'hdx-8699104705200'],
+  ['cao-licheng', '曹立成', 'Cao Licheng', 'apple', '1688 终端架构', '1688 client architecture', chatCrop(13), 13],
+  ['wang-zhenhui', '王振辉（新宿）', 'Wang Zhenhui', 'apple', '闲鱼 · Flutter', 'Xianyu · Flutter', chatCrop(2), 2],
+  ['feng-yadong', '丰亚东', 'Feng Yadong', 'systems', '字节跳动 · APM', 'ByteDance · APM', chatCrop(5), 5],
+  ['zhang-yanrui', '张彦瑞', 'Zhang Yanrui', 'systems', '知乎 · 埋点治理', 'Zhihu · Instrumentation', chatCrop(12, 727), 12],
+  ['wu-yun', '武蕴', 'Wu Yun', 'systems', '知乎 · A/B 实验', 'Zhihu · A/B testing', chatCrop(12, 1199), 12],
+  ['lian-shu', '莲叔', 'Lian Shu', 'apple', 'UC · 音视频', 'UC · Media playback', chatCrop(8), 8],
+  ['lao-cai', '老财', 'Lao Cai', 'ai', '优设 · AI 助手', 'UISDC · AI assistants', archiveAvatarCrop('hdx-6704677921900', 1), 0, 'hdx-6704677921900'],
+  ['yin-bohao', '尹伯昊', 'Yin Bohao', 'ai', '私有大模型实践', 'Private language models', archiveAvatarCrop('hdx-8699104705200', 4), 0, 'hdx-8699104705200', 'yin-bohao-private-model'],
+  ['wang-haihua', '王海华', 'Wang Haihua', 'ai', '货拉拉 · 大数据架构', 'Lalamove · Data infrastructure', archiveAvatarCrop('hdx-6704677921900', 0), 0, 'hdx-6704677921900'],
+  ['kuang-zhenrong', '匡振荣', 'Kuang Zhenrong', 'ai', 'ChatGPT 与知识工作', 'ChatGPT for knowledge work', archiveAvatarCrop('hdx-6704677921900', 2), 0, 'hdx-6704677921900'],
+  ['yang-fan', '杨帆', 'Yang Fan', 'ai', 'CODE.FUN 创始人', 'Founder of CODE.FUN', archiveAvatarCrop('hdx-6704677921900', 3), 0, 'hdx-6704677921900', 'yang-fan-remote-startup'],
+  ['ren-kai', '任凯', 'Ren Kai', 'ai', 'ChatGPT 应用开发', 'ChatGPT app development', archiveAvatarCrop('hdx-8699104705200', 1), 0, 'hdx-8699104705200'],
+  ['shao-xiaochun', '邵晓春', 'Shao Xiaochun', 'ai', 'UCloud · GPT 应用', 'UCloud · GPT applications', archiveAvatarCrop('hdx-8699104705200', 2), 0, 'hdx-8699104705200', 'shao-xiaochun-gpt-applications'],
+  ['xie-wenqing', '谢文清', 'Xie Wenqing', 'web', '飞书 · 在线文档', 'Lark · Document editing', ['news/tchat-launch-5.jpeg', 1080, 750, 774, 86], 0, 'xie-wenqing-collaborative-documents'],
+  ['zhao-hongmin', '赵宏民', 'Zhao Hongmin', 'systems', '互联网媒体观察', 'Technology media', chatCrop(4, 280, 394, 245), 4],
+  ['fan-feilong', '范飞龙', 'Fan Feilong', 'systems', 'CSDN · 研发管理', 'CSDN · Engineering', chatCrop(4, 268, 793, 280), 4],
+  ['cui-minghui', '崔明辉', 'Cui Minghui', 'web', 'MPFlutter / 小程序', 'MPFlutter / Mini programs', ['news/shenzhen-frontend-recap-03.jpg', 1080, 118, 182, 133], 0, 'shenzhen-frontend-challenges'],
+  ['zhang-zeya', '张泽亚', 'Zhang Zeya', 'web', '飞书 · 前端工程化', 'Lark · Frontend tooling', ['news/shenzhen-frontend-recap-04.jpg', 1080, 234, 182, 132], 0, 'shenzhen-frontend-challenges'],
+  ['chen-hailiang', '陈海亮', 'Chen Hailiang', 'apple', 'Android 功耗优化', 'Android power usage', openDayCrop(429, 158), 0, 'hdx-3711187585200'],
+  ['hu-jiachun', '胡嘉椿', 'Hu Jiachun', 'systems', '云真机测试平台', 'Device farms', openDayCrop(538, 159), 0, 'hdx-3711187585200'],
+  ['zhang-deyi', '张德艺', 'Zhang Deyi', 'apple', 'Android 出海应用', 'Android for global markets', openDayCrop(652, 158), 0, 'hdx-3711187585200'],
+  ['cao-yanbin', '曹雁彬', 'Cao Yanbin', 'ai', 'AI 与用户反馈', 'AI in user feedback', openDayCrop(425, 301), 0, 'hdx-3711187585200'],
+  ['zhang-tao', '张涛', 'Zhang Tao', 'apple', '客户端架构与路由', 'Client architecture', openDayCrop(538, 300), 0, 'hdx-3711187585200'],
+  ['wang-kaijing', '王恺靖', 'Wang Kaijing', 'apple', 'iOS 动态化路由', 'Dynamic routing on iOS', openDayCrop(652, 300), 0, 'hdx-3711187585200'],
+];
+
+export const SPEAKERS: SpeakerProfile[] = rawProfiles.map(
+  ([slug, zh, en, domain, roleZh, roleEn, crop, episode, ...events]) => ({
+    slug,
+    zh,
+    en,
+    domain,
+    roleZh,
+    roleEn,
+    crop,
+    episode,
+    events: episode ? [`tchat-${episode}`, ...events] : events,
+  }),
+);
+
+export const speakerBySlug = (slug: string) => SPEAKERS.find((p) => p.slug === slug);
+
+export function speakerByName(label: string): SpeakerProfile | undefined {
+  const clean = label.replace(/\s+/g, '').toLowerCase();
+  return SPEAKERS.find(
+    (p) =>
+      clean.includes(p.zh.replace(/\s+/g, '').toLowerCase()) ||
+      clean.includes(p.en.replace(/\s+/g, '').toLowerCase()),
+  );
+}
+
+export function speakerName(p: SpeakerProfile, locale: Locale) {
+  return locale === 'en' ? p.en : p.zh;
+}
+
+export function speakerRole(p: SpeakerProfile, locale: Locale) {
+  return locale === 'en' ? p.roleEn : p.roleZh;
+}
+
+export function portraitStyle(crop: CropSpec) {
+  const [, width, x, y, size] = crop;
+  const pct = (n: number) => `${((100 * n) / size).toFixed(5)}%`;
+  return `width:${pct(width)};left:${pct(size / 2 - x)};top:${pct(size / 2 - y)}`;
+}
+
+export function portraitSrc(crop: CropSpec) {
+  return `/images/${crop[0]}`;
+}
+
+export const PEER_QUESTIONS: Array<[slug: string, zh: string, en: string]> = [
+  ['zong-yue', '换一个 Agent，它还记得上次修复的过程吗？', 'Will a new agent remember how the last fix worked?'],
+  ['fan-wenjie', '一次构建，怎样从入口追到最后一个插件？', 'How do you trace a build from entry point to final plugin?'],
+  ['chen-renjian', '同一段设计动效，怎样在每个平台上还原？', 'How do you reproduce the same motion on every platform?'],
+  ['dai-ming', '一行代码，经过 LLVM 之后变成了什么？', 'What happens to a line of code as it passes through LLVM?'],
+  ['li-zelei', '字号变了，阅读器怎样找回刚才那一页？', 'How do you keep a reader’s place when the font size changes?'],
+  ['chen-jiaqi', '模型请求突增时，推理服务怎样稳住响应时间？', 'How do you keep inference latency steady when requests spike?'],
+  ['yu-hang', '把计算移进 WebAssembly，开销到底省在哪？', 'When does moving work to WebAssembly pay off?'],
+  ['qin-mao', 'AI 生成的应用，怎样接上真实的业务数据？', 'How does an AI-generated app connect to real business data?'],
+  ['long-yi', '当语言、时区和历法都变了，代码里的哪些假设会先失效？', 'Which assumptions break first when the language, time zone and calendar change?'],
+  ['bill', '同一套界面，怎样让 Web 开发者写出原生的交互手感？', 'How can web developers give a shared UI the feel of a native app?'],
+  ['xu-yanfei', '把 AI 带进课堂，怎样看出学生真的学会了？', 'When AI enters the classroom, how can you tell what students actually learned?'],
+  ['cao-licheng', '活动页早上上线、下午下架，怎样做到不用等客户端发版？', 'How can an app launch a campaign in the morning and remove it that afternoon without shipping an update?'],
+  ['wang-zhenhui', '把 Flutter 加进现有客户端，页面和原生能力怎样接起来？', 'When adding Flutter to an existing app, how do you connect its screens to native features?'],
+  ['feng-yadong', '线上变卡了，怎样用 APM 数据找到该改的那一段代码？', 'When an app slows down in production, how do you use APM data to find the code responsible?'],
+  ['zhang-yanrui', '一个埋点从定义到上线，怎样验证每次上报的口径一致？', 'How do you verify that an analytics event means the same thing from definition to production?'],
+  ['wu-yun', 'A/B 实验的指标涨了，怎样确认差异来自实验本身？', 'When a metric moves in an A/B test, how do you know the experiment caused it?'],
+  ['lian-shu', '视频首帧出得慢，怎样区分网络、解码和渲染的耗时？', 'When the first video frame is late, how do you isolate network, decoding and rendering time?'],
+  ['lao-cai', '把 AI 助手接进日常工作，哪些环节还需要人来复核？', 'Where do people still need to check the work of an AI assistant?'],
+  ['yin-bohao', '资料留在内网，怎样验证私有模型真的找到了答案？', 'With data kept on a private network, how do you verify that a private model found the answer?'],
+  ['yang-fan', '远程团队没有同一张桌子，怎样让工程决策随时可追溯？', 'How does a remote team make engineering decisions easy to trace?'],
+  ['wang-haihua', '业务数据进入大模型应用前，哪些口径要先统一？', 'Which data definitions need to agree before business data reaches a language model?'],
+];
+
+export const TOOL_CATEGORIES = [
+  { id: '0', zh: '额度与成本', en: 'Quota & cost' },
+  { id: '1', zh: '模型与排障', en: 'Models & errors' },
+  { id: '2', zh: 'Agent 接入', en: 'Agent integration' },
+  { id: '3', zh: '社区推荐工具', en: 'Community tools' },
+];
+
+export const TOOL_GLYPHS: Record<string, string> = {
+  clock: '<circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2m3-8 1.5-1.5"/>',
+  chart: '<path d="M5 19v-6m7 6V5m7 14V9" stroke-width="3.2"/>',
+  calc: '<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M9 7h6M9 12h.1m2.9 0h.1m2.9 0h.1M9 16h.1m2.9 0h.1m2.9 0h.1"/>',
+  limit: '<path d="M10.2 4.6a2.1 2.1 0 0 1 3.6 0l8 13.4a2 2 0 0 1-1.8 3H4a2 2 0 0 1-1.8-3zM12 9v5m0 3h.1"/>',
+  link: '<path d="M10 7l2.6-2.6a5 5 0 0 1 7 7L17 14M7 10l-2.6 2.6a5 5 0 0 0 7 7L14 17M8.5 15.5l7-7"/>',
+  report: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/>',
+  compare: '<circle cx="8.5" cy="12" r="6.5"/><circle cx="15.5" cy="12" r="6.5"/>',
+  code: '<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>',
+};
+
+export interface BuiltinTool {
+  path: string;
+  group: number;
+  symbol: keyof typeof TOOL_GLYPHS;
+  nameZh: string;
+  nameEn: string;
+  descZh: string;
+  descEn: string;
+  featured?: boolean;
+  subLinks?: Array<[path: string, zh: string, en: string]>;
+}
+
+export const BUILTIN_TOOLS: BuiltinTool[] = [
+  {
+    path: '/whenreset/',
+    group: 0,
+    symbol: 'clock',
+    nameZh: 'WhenReset',
+    nameEn: 'WhenReset',
+    descZh: '实时监控 Codex、Claude、Grok 与 Gemini 额度重置、发卡记录与 5 小时窗口',
+    descEn: 'Live reset radar for Codex, Claude, Grok and Gemini quotas plus five-hour window calculators.',
+    featured: true,
+    subLinks: [
+      ['/whenreset/codex/', 'OpenAI Codex 重置', 'OpenAI Codex resets'],
+      ['/whenreset/claude/', 'Anthropic Claude 重置', 'Anthropic Claude resets'],
+      ['/whenreset/grok/', 'xAI Grok 重置', 'xAI Grok resets'],
+      ['/whenreset/google/', 'Google Gemini 清零', 'Google Gemini resets'],
+      ['/whenreset/claude-5-hour-calculator/', '5 小时窗口计算器', '5-hour window calculator'],
+      ['/whenreset/cursor-fast-requests/', 'Cursor 快速请求', 'Cursor fast requests'],
+      ['/whenreset/quotas/', '2026 配额总表', '2026 quota cheat sheet'],
+    ],
+  },
+  {
+    path: '/tokenrank/',
+    group: 1,
+    symbol: 'chart',
+    nameZh: 'TokenRank',
+    nameEn: 'TokenRank',
+    descZh: '实时开发者 Token 消耗榜单、GitHub 徽章与编程助手用量对比',
+    descEn: 'Live developer token leaderboard, shareable GitHub badges and coding assistant comparisons.',
+    featured: true,
+    subLinks: [
+      ['/tokenrank/connect/', '连接上报脚本', 'Connect upload script'],
+      ['/tokenrank/methodology/', '统计与扣重口径', 'Methodology & net tokens'],
+    ],
+  },
+  {
+    path: '/calculator/',
+    group: 0,
+    symbol: 'calc',
+    nameZh: '成本计算器',
+    nameEn: 'Cost calculator',
+    descZh: '对比按量 API、Prompt Cache 命中率与订阅套餐的真实月度花费',
+    descEn: 'Compare metered API bills, prompt cache savings and monthly subscription plans.',
+    featured: true,
+  },
+  {
+    path: '/errors/',
+    group: 1,
+    symbol: 'limit',
+    nameZh: '429 Wiki',
+    nameEn: '429 Wiki',
+    descZh: 'AI 编程限流、过载、上下文溢出与缓存失效排障指南',
+    descEn: 'Troubleshooting guides for rate limits, overload errors, context limits and cache misses.',
+    featured: true,
+  },
+  {
+    path: '/mcp/',
+    group: 2,
+    symbol: 'link',
+    nameZh: 'MCP & llms.txt',
+    nameEn: 'MCP & llms.txt',
+    descZh: '通过远程 MCP 端点查询配额重置记录，或通过 llms.txt 检索社区全文',
+    descEn: 'Connect Claude Code, Cursor or Codex CLI to live reset data and community full-text indexes.',
+    featured: true,
+  },
+  {
+    path: '/reports/',
+    group: 0,
+    symbol: 'report',
+    nameZh: '成本基准报告',
+    nameEn: 'Cost benchmarks',
+    descZh: '用同一份工作量横向对比八组主流编程模型 API 价格与缓存成本',
+    descEn: 'Compare eight coding models side by side on an identical engineering workload.',
+  },
+  {
+    path: '/compare/',
+    group: 1,
+    symbol: 'compare',
+    nameZh: '编程工具横评',
+    nameEn: 'Coding tool comparisons',
+    descZh: '深度对比 Claude Code、Codex、Cursor 等开发环境、套餐与计费差异',
+    descEn: 'Side-by-side comparisons of Claude Code, Codex, Cursor, pricing tiers and quota rules.',
+  },
+  {
+    path: '/templates/',
+    group: 2,
+    symbol: 'code',
+    nameZh: '项目配置模板',
+    nameEn: 'Project templates',
+    descZh: '开箱即用的 CLAUDE.md、AGENTS.md、.cursorrules 与 MCP 省 Token 规则',
+    descEn: 'Ready-to-use CLAUDE.md, AGENTS.md, .cursorrules and MCP setup templates.',
+  },
+];
+
+export function toolIconSvg(symbol: string) {
+  const path = TOOL_GLYPHS[symbol] ?? TOOL_GLYPHS.code;
+  return `<span class="tool-icon" data-symbol="${symbol}" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
+}
+
+export function cleanLegacyEventHtml(rawHtml: string) {
+  return String(rawHtml || '')
+    .replace(/<span class="mono">[^<]*<\/span>/gi, '')
+    .replace(/<p class="event-section-number[^"]*">[^<]*<\/p>/gi, '')
+    .replace(/（(?:嘉宾招募中|志愿者招募中)[^）]*）/g, '')
+    .replace(/\((?:嘉宾招募中|志愿者招募中)[^)]*\)/g, '')
+    .replace(/(&nbsp;|\u00a0)+/g, ' ')
+    .replace(/[↗↘]/g, '')
+    .replace(/ *→ */g, '，')
+    .replace(/<p>\s*<\/p>/g, '')
+    .trim();
+}
+
+export const TALK_NOTE_SLUGS = [
+  'laolv-engineering-quality',
+  'xinsu-flutter-engineering',
+  'kabi-mobile-architecture',
+  'career-transition-roundtable',
+  'fengyadong-apm-engineering',
+  'daiming-llvm-learning',
+  'yuu-linkedin-mobile',
+  'lianshu-audio-video-career',
+  'longyi-internationalization',
+  'lizelei-reader-engine',
+  'fanwenjie-webpack-career',
+  'zhihu-tracking-ab',
+  'caolicheng-client-architecture',
+  'yuhang-webassembly-career',
+  'bill-cross-platform-career',
+  'overtrue-open-source',
+  'chenrenjian-pag',
+];
+
+export const RECORDING_TITLES_EN: Record<string, string> = {
+  'lencx-chatgpt-open-source': 'Lencx on building an open-source ChatGPT client',
+  'yin-bohao-private-model': 'Yin Bohao on private language models',
+  'shao-xiaochun-gpt-applications': 'GPT applications with Shao Xiaochun',
+  'wwdc23-developer-review': 'WWDC23 through the eyes of developers',
+  'xie-wenqing-collaborative-documents': 'Collaborative editors with Xie Wenqing',
+  'du-zhenqiang-tidb': 'TiDB and the cloud with Du Zhenqiang',
+  'remote-work-questions': 'Remote work Q&A',
+  'qi-wei-remote-collaboration': 'Nick Qi on communicating requirements remotely',
+  'tom-diverse-remote-team': 'Tom on working with a diverse remote team',
+  'jiang-haoqun-open-source-remote': 'Remote work in open source with Jiang Haoqun',
+  'guan-yijun-student-remote-work': 'Remote internships with Guan Yijun',
+  'yang-fan-remote-startup': 'Building a remote startup with Yang Fan',
+  'corki-remote-work-experience': 'A day in remote work with Corki',
+  'tsalon-2022-restart': 'T Salon in 2022, a community returns',
+  'wwdc22-playground': 'WWDC22.playground, days 0–5',
+  'shenzhen-frontend-challenges': 'Frontend engineering in Shenzhen',
+  'shanghai-mobile-practices': 'Mobile engineering in Shanghai',
+};
+
+export const RECORDING_SUMMARIES_EN: Record<string, string> = {
+  'lencx-chatgpt-open-source': 'Lencx revisits the decisions behind an open-source desktop client for ChatGPT.',
+  'yin-bohao-private-model': 'Yin Bohao explains how model tuning and workflow orchestration fit together.',
+  'shao-xiaochun-gpt-applications': 'Shao Xiaochun shares the practical lessons of building applications with GPT in 2023.',
+  'tsalon-2022-restart': 'A one-minute film about the return of the developer meetups in 2022.',
+  'wwdc23-developer-review': 'Two discussions on Swift, SwiftUI, UIKit and the first reactions to Vision Pro.',
+  'wwdc22-playground': 'Six live sessions from the keynote to code labs, design discussions and student projects.',
+  'shenzhen-frontend-challenges': 'Five engineers discuss monitoring, MPFlutter, the frontend toolchain, Flutter Web and Webpack performance.',
+  'shanghai-mobile-practices': 'Three talks on Android coroutines, a custom rendering engine and MVI in Jetpack Compose.',
+};
+
+export const GALLERY_TITLES_EN = [
+  'Frontend engineering in Shenzhen',
+  'Frontend engineering in Shenzhen',
+  'Mobile engineering in Shanghai',
+  'Mobile engineering in Shanghai',
+  'A typhoon did not stop the meetup',
+  'T Salon at iTutorGroup',
+  'Mobile development in August',
+  'A meetup at DaDa',
+  'Our second event with Ele.me',
+  'First gathering of the year',
+  'A small group discussion',
+  'T Salon with Ele.me',
+  'Our first meetup with Ele.me',
+  'Our first meetup with Ele.me',
+  'Our first December',
+  'An early iOS talk',
+  'The first summer together',
+];

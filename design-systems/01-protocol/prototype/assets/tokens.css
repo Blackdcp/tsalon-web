@@ -1,19 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
-
+/* System-native typography — avoids render-blocking Google Fonts in mainland China */
 :root {
-  /* Color */
-  --color-ink-950: #151515;
-  --color-ink-800: #30302f;
-  --color-ink-650: #5b5b59;
-  --color-ink-500: #7b7b77;
+  /* Color — harmonized with T Salon v2 */
+  --color-ink-950: #1d1f23;
+  --color-ink-800: #36393e;
+  --color-ink-650: #60646c;
+  --color-ink-500: #787c85;
   --color-canvas: #ffffff;
-  --color-surface: #f6f6f3;
-  --color-surface-raised: #fbfbf9;
-  --color-line: #e4e4e0;
-  --color-line-strong: #c9c9c3;
-  --color-signal: #146ef5;
-  --color-signal-dark: #0b55c4;
-  --color-success: #14804a;
+  --color-surface: #f5f5f7;
+  --color-surface-raised: #fafafb;
+  --color-line: #e8e8ed;
+  --color-line-strong: #d4d6dd;
+  --color-signal: #e54826;
+  --color-signal-dark: #c93b1c;
+  --color-success: #16654e;
   --color-warning: #9a5b00;
 
   /* Semantic */
@@ -24,10 +23,10 @@
   --background-subtle: var(--color-surface);
   --border-default: var(--color-line);
   --action-primary: var(--color-ink-950);
-  --action-link: var(--color-signal);
+  --action-link: #1d1f23;
 
   /* Type */
-  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+  --font-sans: Inter, 'Segoe UI Variable Display', 'Segoe UI Variable Text', 'Noto Sans SC', 'PingFang SC', sans-serif;
   --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -65,30 +64,30 @@
   --space-40: 10rem;
 
   /* Layout */
-  --container-max: 90rem;
-  --content-max: 74rem;
+  --container-max: 78rem;
+  --content-max: 72.5rem;
   --reading-max: 46rem;
   --gutter-desktop: 2.5rem;
   --gutter-mobile: 1.25rem;
-  --header-height: 4.75rem;
+  --header-height: 72px;
 
   /* Shape and effect */
-  --radius-control: 0.3125rem;
-  --radius-card: 0.5rem;
+  --radius-control: 12px;
+  --radius-card: 20px;
   --radius-pill: 999px;
-  --shadow-raised: 0 24px 80px rgba(21, 21, 21, 0.08);
-  --focus-ring: 0 0 0 3px rgba(20, 110, 245, 0.28);
+  --shadow-raised: 0 24px 80px rgba(29, 31, 35, 0.08);
+  --focus-ring: 0 0 0 3px rgba(229, 72, 38, 0.24);
 
   /* Motion */
   --duration-fast: 140ms;
   --duration-base: 220ms;
   --duration-slow: 360ms;
-  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (max-width: 760px) {
   :root {
-    --header-height: 4.25rem;
+    --header-height: 72px;
     --text-72: 3rem;
     --text-88: 3.5rem;
     --space-24: 4.5rem;

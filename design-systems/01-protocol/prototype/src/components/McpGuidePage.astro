@@ -1,0 +1,197 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { toolIconSvg, type Locale } from '../lib/community';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+
+const endpoint = 'https://www.tsalon.tech/api/reset/mcp';
+const config = JSON.stringify({ mcpServers: { 'tsalon-whenreset': { type: 'http', url: endpoint } } }, null, 2);
+const cursorConfig = JSON.stringify({ mcpServers: { 'tsalon-whenreset': { url: endpoint } } }, null, 2);
+const codexConfig = `[mcp_servers.tsalon-whenreset]\nurl = "${endpoint}"`;
+const initPayload = {
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'initialize',
+  params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'curl', version: '1.0' } },
+};
+const curlCmd = [
+  `curl -i "${endpoint}"`,
+  '-H "Content-Type: application/json"',
+  '-H "Accept: application/json, text/event-stream"',
+  `--data '${JSON.stringify(initPayload)}'`,
+].join(' \\\n  ');
+
+const clients = [
+  {
+    name: 'Claude Desktop',
+    file: t('自定义连接器 URL', 'Custom connector URL'),
+    code: endpoint,
+    help: t('在 Customize 的 Connectors 中添加自定义连接器，并粘贴此地址。', 'In Customize, open Connectors, add a custom connector and paste this URL.'),
+    docs: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
+  },
+  {
+    name: 'Cursor',
+    file: '.cursor/mcp.json',
+    code: cursorConfig,
+    help: t('将这一项合并到项目根目录的 .cursor/mcp.json。', 'Merge this server into .cursor/mcp.json at the root of your project.'),
+    docs: 'https://cursor.com/guides/coding-agent-mcp',
+  },
+  {
+    name: 'Codex CLI',
+    file: '~/.codex/config.toml',
+    code: codexConfig,
+    help: t('将此配置段合并到 ~/.codex/config.toml，然后重新启动 Codex。', 'Merge this block into ~/.codex/config.toml and restart Codex.'),
+    docs: 'https://learn.chatgpt.com/docs/extend/mcp',
+  },
+  {
+    name: 'cURL',
+    file: 'Shell · initialize',
+    code: curlCmd,
+    help: t('在支持 POSIX 引号的终端运行，检查 HTTP 响应与 MCP 初始化结果。', 'Run this in a shell with POSIX quoting to inspect the HTTP response and MCP initialization.'),
+    docs: 'https://py.sdk.modelcontextprotocol.io/troubleshooting/',
+  },
+];
+
+const llmsUrl = `https://www.tsalon.tech${url('/llms.txt')}`;
+const title = 'MCP & llms.txt';
+const desc = t(
+  '通过 WhenReset 的远程 MCP 端点查询公开配额重置记录，或通过 llms.txt 索引读取 T Salon 社区工程文章。',
+  'Query live quota reset events over remote MCP, or use llms.txt to let agents index T Salon engineering articles.',
+);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'T Salon MCP & llms.txt',
+    description: desc,
+    url: `https://www.tsalon.tech${url('/mcp/')}`,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    isAccessibleForFree: true,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t('首页', 'Home'), item: `https://www.tsalon.tech${url('/')}` },
+      { '@type': 'ListItem', position: 2, name: t('工具', 'Tools'), item: `https://www.tsalon.tech${url('/tools/')}` },
+      { '@type': 'ListItem', position: 3, name: title, item: `https://www.tsalon.tech${url('/mcp/')}` },
+    ],
+  },
+];
+---
+<BaseLayout
+  locale={locale}
+  title={`${title} · T Salon`}
+  description={desc}
+  alternatePath={en ? '/mcp/' : '/en/mcp/'}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <div class="lab-shell">
+      <article class="wrap lab-page">
+        <header class="lab-header">
+          <nav class="lab-breadcrumb" aria-label={t('面包屑', 'Breadcrumb')}>
+            <a href={url('/tools/')}>{t('工具', 'Tools')}</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{title}</span>
+          </nav>
+          <div class="lab-heading">
+            <Fragment set:html={toolIconSvg('link')} />
+            <div class="lab-heading-copy">
+              <h1>{title}</h1>
+              <p>{desc}</p>
+              <div class="lab-status">
+                <span>{t('公开免鉴权', 'Public endpoint')}</span>
+                <span>{t('实时数据', 'Live data')}</span>
+                <span>{t('支持多客户端', 'Multi-client')}</span>
+              </div>
+            </div>
+            <a class="pill lab-cta" href="#tool-workbench">{t('查看客户端配置', 'Get client setup')}</a>
+          </div>
+        </header>
+
+        <div class="lab-layout">
+          <div class="lab-workbench" id="tool-workbench">
+            <section class="lab-pane">
+              <h2>{t('选择客户端并复制配置', 'Choose a client and copy its setup')}</h2>
+              <div class="lab-chips lab-client-tabs" role="tablist" aria-label={t('选择客户端', 'Select a client')}>
+                {clients.map((c, i) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    id={`lab-client-${i}`}
+                    aria-selected={i === 0 ? 'true' : 'false'}
+                    aria-controls={`lab-config-${i}`}
+                    tabindex={i === 0 ? 0 : -1}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+              {clients.map((c, i) => (
+                <div role="tabpanel" id={`lab-config-${i}`} aria-labelledby={`lab-client-${i}`} hidden={i !== 0}>
+                  <div class="lab-code">
+                    <header>
+                      <strong>{c.file}</strong>
+                      <button type="button" data-copy={c.code}>{t('复制', 'Copy')}</button>
+                    </header>
+                    <pre><code>{c.code}</code></pre>
+                  </div>
+                  <p class="lab-note">
+                    {c.help} <a href={c.docs} target="_blank" rel="noopener noreferrer">{t('配置文档', 'Setup documentation')}</a>
+                  </p>
+                </div>
+              ))}
+            </section>
+
+            <section class="lab-pane">
+              <h2>{t('社区内容索引', 'Community index')}</h2>
+              <div class="lab-code">
+                <header>
+                  <strong>llms.txt</strong>
+                  <button type="button" data-copy={llmsUrl}>{t('复制', 'Copy')}</button>
+                </header>
+                <pre><code>{llmsUrl}</code></pre>
+              </div>
+              <p class="lab-note" style="margin-top:12px;">
+                <a class="lab-link" href={url('/llms.txt')}>{t('打开 llms.txt 索引', 'Open llms.txt')}</a>
+                {' · '}
+                <a class="lab-link" href={url('/llms-full.txt')}>{t('打开全文镜像 llms-full.txt', 'Open llms-full.txt')}</a>
+              </p>
+            </section>
+          </div>
+
+          <aside class="lab-sidebar">
+            <div class="lab-sidebar-inner">
+              <section>
+                <h2>{t('适用场景', 'When to use')}</h2>
+                <ul>
+                  <li>{t('让 Claude Code / Cursor 直接查询 Codex、Claude、Grok 最新配额重置事件。', 'Let Claude Code or Cursor query live Codex, Claude and Grok quota reset events.')}</li>
+                  <li>{t('让 Agent 通过 llms.txt 准确引用 T Salon 的工程复盘原文。', 'Let coding agents cite original T Salon engineering essays via llms.txt.')}</li>
+                </ul>
+              </section>
+              <section>
+                <h2>{t('相关工具', 'Related tools')}</h2>
+                <nav>
+                  <a class="lab-link" href={url('/whenreset/')}>WhenReset</a>
+                  <a class="lab-link" href={url('/templates/')}>{t('项目配置模板', 'Templates')}</a>
+                  <a class="lab-link" href={url('/tools/')}>{t('全部工具', 'All tools')}</a>
+                </nav>
+              </section>
+            </div>
+          </aside>
+        </div>
+      </article>
+    </div>
+  </main>
+</BaseLayout>

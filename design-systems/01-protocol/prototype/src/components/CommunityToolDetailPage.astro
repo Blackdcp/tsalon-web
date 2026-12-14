@@ -1,0 +1,112 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { toolIconSvg, type Locale } from '../lib/community';
+import type { CommunityToolItem } from '../lib/feishu-bitable';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  tool: CommunityToolItem;
+}
+
+const { locale, tool } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+const origin = 'https://www.tsalon.tech';
+const pageUrl = `${origin}${url(`/tools/${tool.slug}/`)}`;
+const desc = en ? tool.taglineEn || tool.tagline : tool.tagline;
+const badgeCode = `<a href="${pageUrl}" target="_blank" rel="noopener"><img src="${origin}/tools/badge.svg" alt="Featured on T Salon" width="168" height="36" /></a>`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: tool.name,
+    description: desc,
+    url: tool.url,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    ...(tool.maker ? { author: { '@type': 'Organization', name: tool.maker } } : {}),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t('首页', 'Home'), item: `${origin}${url('/')}` },
+      { '@type': 'ListItem', position: 2, name: t('工具', 'Tools'), item: `${origin}${url('/tools/')}` },
+      { '@type': 'ListItem', position: 3, name: tool.name, item: pageUrl },
+    ],
+  },
+];
+---
+<BaseLayout
+  locale={locale}
+  title={`${tool.name} · ${t('社区工具', 'Community Tools')} · T Salon`}
+  description={desc}
+  alternatePath={en ? `/tools/${tool.slug}/` : `/en/tools/${tool.slug}/`}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <div class="lab-shell">
+      <article class="wrap lab-page">
+        <header class="lab-header">
+          <nav class="lab-breadcrumb" aria-label={t('面包屑', 'Breadcrumb')}>
+            <a href={url('/tools/')}>{t('工具', 'Tools')}</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{tool.name}</span>
+          </nav>
+          <div class="lab-heading">
+            <Fragment set:html={toolIconSvg('code')} />
+            <div class="lab-heading-copy">
+              <h1>{tool.name}</h1>
+              <p>{desc}</p>
+              <div class="lab-status">
+                <span>{t('社区收录工具', 'Community listed')}</span>
+                {tool.maker && <span>{tool.maker}</span>}
+                {tool.publishedAt && <span>{tool.publishedAt}</span>}
+              </div>
+            </div>
+            <a class="pill lab-cta" href={tool.url} target="_blank" rel="noopener noreferrer">
+              {t('访问工具官网', 'Visit tool')}
+            </a>
+          </div>
+        </header>
+
+        <div class="lab-layout">
+          <div class="lab-workbench">
+            <section class="lab-pane">
+              <h2>{t('工具简介', 'Overview')}</h2>
+              <p>{desc}</p>
+              {tool.notes && <p style="margin-top:14px;color:var(--muted);">{tool.notes}</p>}
+            </section>
+            <section class="lab-pane">
+              <h2>{t('社区徽章', 'Community badge')}</h2>
+              <p>{t('如果你是该工具的作者，欢迎在官网或 GitHub README 中展示 T Salon 收录徽章。', 'If you maintain this tool, feel free to display the T Salon listing badge on your website or README.')}</p>
+              <div class="submit-badge-preview" style="margin-top:14px;">
+                <img src="/tools/badge.svg" alt="Featured on T Salon" width="168" height="36" />
+                <button type="button" class="pill outline" style="min-height:36px;padding-inline:14px;font-size:13px;" data-copy={badgeCode}>
+                  {t('复制徽章代码', 'Copy badge HTML')}
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <aside class="lab-sidebar">
+            <div class="lab-sidebar-inner">
+              <section>
+                <h2>{t('直达链接', 'Links')}</h2>
+                <p><a class="lab-link" href={tool.url} target="_blank" rel="noopener noreferrer">{tool.url}</a></p>
+              </section>
+              <section>
+                <h2>{t('也在做开发者工具？', 'Building a developer tool?')}</h2>
+                <p>{t('欢迎免费提交到 T Salon 工具目录，让更多一线工程师看到。', 'Submit your tool to T Salon Tools for free review and listing.')}</p>
+                <a class="lab-link" href={url('/submit/')}>{t('提交你的工具', 'Submit a tool')}</a>
+              </section>
+            </div>
+          </aside>
+        </div>
+      </article>
+    </div>
+  </main>
+</BaseLayout>

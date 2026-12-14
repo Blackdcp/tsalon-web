@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import { archiveEn, talkSpeakerEn, talkTitleEn } from '../../data/en';
 import topics from '../../data/topics.json';
 import { topicSlugFor } from '../../lib/topics';
+import { SPEAKERS } from '../../lib/community';
 
 export const GET: APIRoute = async ({ site }) => {
   const origin = site?.origin ?? 'https://www.tsalon.tech';
@@ -28,7 +29,11 @@ export const GET: APIRoute = async ({ site }) => {
     `- [Home](${origin}/en/): Community positioning, event series and latest content`,
     `- [Events](${origin}/en/events/): Upcoming and past developer gatherings`,
     `- [Stories](${origin}/en/articles/): Field notes, interviews and observations from practitioners`,
-    `- [About](${origin}/en/about/): History, core team and partners`,
+    `- [Tools](${origin}/en/tools/): Directory of free open-source tools from T Salon and fellow developers`,
+    `- [Submit a tool](${origin}/en/submit/): Free community tool submission with dedicated bilingual listing pages`,
+    `- [MCP & llms.txt](${origin}/en/mcp/): Remote MCP setup and machine-readable full-text index`,
+    `- [Speakers](${origin}/en/people/): Directory of 35 frontline engineering speakers`,
+    `- [About](${origin}/en/about/): History, partners, and co-founders`,
     `- [Community archive](${origin}/en/history/): A visual archive of the community since 2016`,
     '',
     '## Community tools',
@@ -67,6 +72,9 @@ export const GET: APIRoute = async ({ site }) => {
       `- [Episode ${entry.data.episode}: ${talkTitleEn[entry.id]}](${origin}/articles/${entry.id}/) — Guest: ${talkSpeakerEn[entry.id]}.`,
       ...entry.data.videoParts.map((part, index) => `  - [Video part ${index + 1} (Chinese)](${part.url}) · Uploaded ${part.uploadedAt.slice(0, 10)} · ${part.durationSeconds} seconds`),
     ]),
+    '',
+    '## Community speakers (35 engineers)',
+    ...SPEAKERS.map((p) => `- [${p.en}](${origin}/en/people/${p.slug}/): ${p.roleEn}`),
     '',
     '## Official external channels',
     '- WeChat official account: codetsalon',

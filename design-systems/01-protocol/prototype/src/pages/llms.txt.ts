@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import topics from '../data/topics.json';
 import { topicSlugFor } from '../lib/topics';
+import { SPEAKERS } from '../lib/community';
 
 export const GET: APIRoute = async ({ site }) => {
   const origin = site?.origin ?? 'https://www.tsalon.tech';
@@ -29,7 +30,11 @@ export const GET: APIRoute = async ({ site }) => {
     `- [Home](${origin}/): 社区定位、活动系列与最新内容`,
     `- [Events](${origin}/events/): 正在报名的合作活动、活动详情、历史回顾与筹备主题`,
     `- [Content](${origin}/articles/): 活动实录、行业观察、人物访谈与社区新闻`,
-    `- [About](${origin}/about/): 社区介绍、核心团队与合作伙伴`,
+    `- [Tools](${origin}/tools/): 社区与同行开发者开源、免费的实用工具目录`,
+    `- [Submit a tool](${origin}/submit/): 免费向 T Salon 社区提交开发者工具，审核通过后自动获得独立双语收录页`,
+    `- [MCP & llms.txt](${origin}/mcp/): 远程 MCP 接入指南与机器可读全文索引`,
+    `- [Speakers](${origin}/people/): 35 位分享者名录与主题档案`,
+    `- [About](${origin}/about/): 社区介绍、十年历程、合作伙伴与发起人`,
     `- [Community archive](${origin}/history/): 2016 年以来的活动现场与社区历史`,
     `- [Join & Collaborate](${origin}/about/#join): 参加活动、成为嘉宾、联合主办与内容共创`,
     '',
@@ -82,6 +87,9 @@ export const GET: APIRoute = async ({ site }) => {
       ...entry.data.videoParts.map(part => `  - [${part.title}](${part.url}) · 稿件发布于 ${part.uploadedAt.slice(0, 10)} · ${part.durationSeconds} 秒 · 原发布账号：${part.owner.name}`),
       ...articles.filter(article => !article.data.seo.noindex && article.data.relatedRecordings.some(ref => ref.id === entry.id)).map(article => `  - 文字回顾：[${article.data.title}](${origin}/articles/${article.id}/)`),
     ]),
+    '',
+    '## 分享者名录（35 位一线工程师）',
+    ...SPEAKERS.map((p) => `- [${p.zh}](${origin}/people/${p.slug}/): ${p.roleZh}`),
     '',
     '## Official external channels',
     '- WeChat official account: codetsalon',

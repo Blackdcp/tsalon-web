@@ -1,0 +1,118 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { BUILTIN_TOOLS, TOOL_CATEGORIES, toolIconSvg, type Locale } from '../lib/community';
+import type { CommunityToolItem } from '../lib/feishu-bitable';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  communityTools: CommunityToolItem[];
+}
+
+const { locale, communityTools } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+
+const heading = t('工具', 'Tools');
+const intro = t(
+  '社区与同行开发者做的实用小工具，开源、免费、随手可用。',
+  'Practical tools built by the community and fellow developers. Open source, free and ready to use.',
+);
+const searchLabel = t('搜索工具或关键词', 'Search tools');
+
+const visibleCategories = communityTools.length > 0 ? TOOL_CATEGORIES : TOOL_CATEGORIES.slice(0, 3);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `${heading} · T Salon`,
+  description: intro,
+  url: `https://www.tsalon.tech${url('/tools/')}`,
+  inLanguage: en ? 'en' : 'zh-CN',
+};
+---
+<BaseLayout
+  locale={locale}
+  title={`${heading} · T Salon`}
+  description={intro}
+  alternatePath={en ? '/tools/' : '/en/tools/'}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <section class="wrap tools-page">
+      <div class="page-head">
+        <div>
+          <h1>{heading}</h1>
+          <p>{intro}</p>
+        </div>
+        <div class="tools-actions">
+          <label class="wr-search tools-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="7.2" />
+              <path d="m16 16 5 5" />
+            </svg>
+            <input type="search" aria-label={searchLabel} placeholder={searchLabel} />
+          </label>
+          <a class="pill tools-submit" href={url('/submit/')}>{t('提交工具', 'Submit a tool')}</a>
+        </div>
+      </div>
+
+      <div class="tools-filters wr-domain" role="group" aria-label={t('工具分类', 'Categories')}>
+        <button type="button" aria-pressed="true" data-category="all">{t('全部', 'All')}</button>
+        {visibleCategories.map((cat) => (
+          <button type="button" aria-pressed="false" data-category={cat.id}>{en ? cat.en : cat.zh}</button>
+        ))}
+      </div>
+
+      <div class="tools-grid" aria-live="polite">
+        {BUILTIN_TOOLS.map((tool) => {
+          const catLabel = en ? TOOL_CATEGORIES[tool.group].en : TOOL_CATEGORIES[tool.group].zh;
+          const links = tool.subLinks ?? [];
+          return (
+            <article class="tool-card" data-category={String(tool.group)} data-label={catLabel}>
+              <a class="tool-main" href={url(tool.path)}>
+                <h2>
+                  <Fragment set:html={toolIconSvg(tool.symbol)} />
+                  {en ? tool.nameEn : tool.nameZh}
+                </h2>
+                <p>{en ? tool.descEn : tool.descZh}</p>
+              </a>
+              {links.length > 0 ? (
+                <details>
+                  <summary>
+                    <small>{t('T Salon 社区', 'T Salon community')}</small>
+                    <span>{t(`${links.length} 项`, `${links.length} links`)}</span>
+                  </summary>
+                  {links.map(([subPath, zhLabel, enLabel]) => (
+                    <a href={url(subPath)}>{en ? enLabel : zhLabel}</a>
+                  ))}
+                </details>
+              ) : (
+                <small>{t('T Salon 社区', 'T Salon community')}</small>
+              )}
+            </article>
+          );
+        })}
+
+        {communityTools.map((tool) => (
+          <article class="tool-card" data-category="3" data-label={t('社区推荐工具', 'Community tools')}>
+            <a class="tool-main" href={url(`/tools/${tool.slug}/`)}>
+              <h2>
+                <Fragment set:html={toolIconSvg('code')} />
+                {tool.name}
+              </h2>
+              <p>{en ? tool.taglineEn || tool.tagline : tool.tagline}</p>
+            </a>
+            <small>{tool.maker || t('社区开发者提交', 'Community maker')}</small>
+          </article>
+        ))}
+      </div>
+
+      <div class="tools-empty wr-empty" hidden>
+        <p role="status">{t('没有找到符合条件的工具。', 'No tools match those filters.')}</p>
+        <button class="pill outline" type="button">{t('清除筛选', 'Clear filters')}</button>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

@@ -1,0 +1,176 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { archiveEn, talkTitleEn } from '../data/en';
+import {
+  RECORDING_TITLES_EN,
+  TALK_NOTE_SLUGS,
+  domainName,
+  portraitSrc,
+  portraitStyle,
+  speakerName,
+  speakerRole,
+  type Locale,
+  type SpeakerProfile,
+} from '../lib/community';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  person: SpeakerProfile;
+}
+
+const { locale, person } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+
+const events = await getCollection(en ? 'eventsEn' : 'events', ({ data }) => !data.draft);
+const archive = await getCollection('activityArchive');
+const talks = await getCollection('talks');
+const recordings = await getCollection('recordings');
+const articles = await getCollection(en ? 'articlesEn' : 'articles', ({ data }) => !data.draft && !data.seo.noindex);
+
+type EventEntry = { href: string; title: string; meta: string };
+const appearances: EventEntry[] = [];
+const relatedSlugs = new Set<string>();
+
+for (const id of person.events) {
+  if (id.startsWith('tchat-')) {
+    const talk = talks.find((item) => item.id === id);
+    if (talk) {
+      appearances.push({
+        href: url(`/talks/${talk.id}/`),
+        title: en ? talkTitleEn[talk.id] ?? talk.data.title : talk.data.title,
+        meta: `${t(`T Chat 第 ${talk.data.episode} 期`, `T Chat · Episode ${talk.data.episode}`)} · ${(talk.data.uploadedAt ?? '2022-05-01').slice(0, 10)}`,
+      });
+      const slug = `tchat-${TALK_NOTE_SLUGS[talk.data.episode - 1]}-recap`;
+      relatedSlugs.add(slug);
+    }
+    continue;
+  }
+  const ev = events.find((item) => item.id === id);
+  if (ev) {
+    appearances.push({
+      href: url(`/events/${ev.id}/`),
+      title: ev.data.title,
+      meta: `${t('线下沙龙', 'In person')} · ${ev.data.startDate.toISOString().slice(0, 10)}`,
+    });
+    if (id === 'hdx-7870619038900') relatedSlugs.add('ai-demo-to-production-recap');
+    continue;
+  }
+  const arch = archive.find((item) => item.id === id);
+  if (arch) {
+    const tr = archiveEn[arch.id];
+    appearances.push({
+      href: url(`/events/archive/${arch.id}/`),
+      title: en ? tr?.title ?? arch.id : arch.data.title,
+      meta: `${t('线下沙龙', 'In person')} · ${arch.data.startDate.toISOString().slice(0, 10)}`,
+    });
+    continue;
+  }
+  const rec = recordings.find((item) => item.id === id);
+  if (rec) {
+    appearances.push({
+      href: url(`/recordings/${rec.id}/`),
+      title: en ? RECORDING_TITLES_EN[rec.id] ?? rec.id : rec.data.title,
+      meta: `${t('现场录像', 'Recording')} · ${(rec.data.eventDate || rec.data.uploadedAt).slice(0, 10)}`,
+    });
+    if (id === 'shenzhen-frontend-challenges') {
+      relatedSlugs.add('shenzhen-frontend-recap');
+    }
+  }
+}
+
+const matchedArticles = articles.filter((a) => relatedSlugs.has(a.id));
+const name = speakerName(person, locale);
+const role = speakerRole(person, locale);
+const field = domainName(person.domain, locale);
+const pageUrl = `https://www.tsalon.tech${url(`/people/${person.slug}/`)}`;
+const desc = [name, role, ...appearances.map((a) => a.title)].join(' · ');
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name,
+    ...(en ? {} : { alternateName: person.en }),
+    jobTitle: role,
+    url: pageUrl,
+    description: desc,
+    knowsAbout: field,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t('首页', 'Home'), item: `https://www.tsalon.tech${url('/')}` },
+      { '@type': 'ListItem', position: 2, name: t('分享者名录', 'Speaker directory'), item: `https://www.tsalon.tech${url('/people/')}` },
+      { '@type': 'ListItem', position: 3, name, item: pageUrl },
+    ],
+  },
+];
+---
+<BaseLayout
+  locale={locale}
+  title={`${name} · T Salon`}
+  description={desc}
+  alternatePath={en ? `/people/${person.slug}/` : `/en/people/${person.slug}/`}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <article class="wrap archive-detail">
+      <a class="archive-back" href={url('/people/')}>{t('分享者名录', 'Speaker directory')}</a>
+      <div class="person-intro">
+        <a class="person-photo" href={url(`/people/${person.slug}/`)}>
+          <span class="portrait">
+            <img alt={name} src={portraitSrc(person.crop)} style={portraitStyle(person.crop)} />
+          </span>
+        </a>
+        <div>
+          <h1>{name}</h1>
+          <p>{role}</p>
+          <a class="person-field" href={`${url('/people/')}?domain=${person.domain}`}>{field}</a>
+        </div>
+      </div>
+
+      {appearances.length > 0 && (
+        <section class="archive-links">
+          <h2>{t('相关现场', 'Related events')}</h2>
+          <div>
+            {appearances.map((item) => (
+              <a class="archive-row" href={item.href}>
+                <span>
+                  <small>{item.meta}</small>
+                  {item.title}
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {matchedArticles.length > 0 && (
+        <section class="archive-links">
+          <h2>{t('相关写作', 'Related writing')}</h2>
+          <div>
+            {matchedArticles.map((post) => (
+              <a class="archive-row" href={url(`/articles/${post.id}/`)}>
+                <span>
+                  <small>{post.data.publishedAt.toISOString().slice(0, 10)}</small>
+                  {post.data.title}
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div class="archive-end">
+        <a href={`${url('/articles/')}?domain=${person.domain}`}>
+          {field} · {t('更多文章', 'More writing')}
+        </a>
+      </div>
+    </article>
+  </main>
+</BaseLayout>

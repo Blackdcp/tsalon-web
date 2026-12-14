@@ -1,0 +1,583 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { archiveEn, cityEn, talkSpeakerEn, talkTitleEn } from '../data/en';
+import {
+  RECORDING_SUMMARIES_EN,
+  RECORDING_TITLES_EN,
+  SPEAKERS,
+  TALK_NOTE_SLUGS,
+  cleanLegacyEventHtml,
+  portraitSrc,
+  portraitStyle,
+  speakerName,
+  speakerRole,
+  type Locale,
+  type SpeakerProfile,
+} from '../lib/community';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  kind: 'event' | 'archive' | 'talk' | 'recording';
+  event?: CollectionEntry<'events'> | CollectionEntry<'eventsEn'>;
+  archiveEvent?: CollectionEntry<'activityArchive'>;
+  talk?: CollectionEntry<'talks'>;
+  recording?: CollectionEntry<'recordings'>;
+  alternatePath?: string | null;
+}
+
+const { locale, kind, event, archiveEvent, talk, recording, alternatePath } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+const origin = 'https://www.tsalon.tech';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const fmtDuration = (seconds: number) =>
+  [seconds >= 3600 ? Math.floor(seconds / 3600) : null, pad(Math.floor(seconds / 60) % 60), pad(seconds % 60)]
+    .filter((v) => v !== null)
+    .join(':');
+
+const smallChevron =
+  '<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m8 5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const playIcon =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6a.8.8 0 0 1 1.2-.68l10.2 6.4a.8.8 0 0 1 0 1.36l-10.2 6.4A.8.8 0 0 1 8 18.4z"/></svg>';
+
+const allArticles = await getCollection(en ? 'articlesEn' : 'articles', ({ data }) => !data.draft && !data.seo.noindex);
+const allEvents = await getCollection(en ? 'eventsEn' : 'events', ({ data }) => !data.draft);
+const allArchive = await getCollection('activityArchive');
+const allTalks = await getCollection('talks');
+
+let ContentComp: any = null;
+if (event) {
+  const rendered = await render(event);
+  ContentComp = rendered.Content;
+}
+
+const id = event?.id ?? archiveEvent?.id ?? talk?.id ?? recording!.id;
+const matchedSpeakers: SpeakerProfile[] = SPEAKERS.filter((p) => p.events.includes(id));
+
+// Title, summary, date, location, hours, topics, cover, sourceUrl, agenda, faq, videoParts, relatedNotes
+let displayTitle = '';
+let seoTitle = '';
+let summary = '';
+let dateISO = '';
+let hours = '';
+let city = '';
+let placeLine = '';
+let formatLabel = '';
+let statusLabel = '';
+let capacity: number | undefined;
+let topics: string[] = [];
+let cover = '';
+let coverAlt = '';
+let sourceUrl = '';
+let agendaSlots: Array<{ time: string; title: string; description: string }> = [];
+let faqItems: Array<{ question: string; answer: string }> = [];
+let videoParts: Array<{ title: string; url: string; durationSeconds: number; uploadedAt?: string; bvid?: string; page?: number }> = [];
+let embedBvid = '';
+let embedPage = 1;
+let legacyHtml = '';
+let relatedNotes: typeof allArticles = [];
+
+const dedupeVenue = (venue?: string, address?: string) => {
+  const vBase = (venue || '').split(/[（(]/)[0].trim();
+  const hasVenue = Boolean(vBase && address && address.includes(vBase));
+  if (en) return venue && address && !hasVenue ? `${venue} · ${address}` : address || venue || '';
+  return venue && address && !hasVenue ? `${venue}（${address}）` : address || venue || '';
+};
+
+if (kind === 'event' && event) {
+  displayTitle = event.data.title;
+  seoTitle = event.data.seo.title || event.data.title;
+  summary = event.data.summary;
+  dateISO = event.data.startDate.toISOString().slice(0, 10);
+  const startHm = event.data.startDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' });
+  const endHm = event.data.endDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' });
+  hours = `${startHm}–${endHm}`;
+  city = event.data.city ? (en ? cityEn[event.data.city] ?? event.data.city : event.data.city) : '';
+  placeLine = dedupeVenue(event.data.venue, event.data.address);
+  formatLabel = event.data.attendanceMode === 'online' ? t('线上活动', 'Online event') : t('线下沙龙', 'In person');
+  statusLabel = event.data.registration.status === 'open' ? t('开放报名', 'Registration open') : t('已结束 · 活动档案', 'Past event · Archive');
+  capacity = event.data.capacity;
+  topics = event.data.topics;
+  cover = event.data.cover;
+  coverAlt = event.data.coverAlt;
+  sourceUrl = event.data.registration.url ?? '';
+  agendaSlots = event.data.agenda;
+  faqItems = event.data.faq;
+  const refId = (ref: string | { id: string }) => (typeof ref === 'string' ? ref : ref.id);
+  relatedNotes = allArticles.filter(
+    (a) =>
+      ((a.data as Record<string, any>).relatedEvents ?? []).some((ref: string | { id: string }) => refId(ref) === event.id) ||
+      (event.id === 'hdx-7870619038900' && a.id === 'ai-demo-to-production-recap'),
+  );
+} else if (kind === 'archive' && archiveEvent) {
+  const tr = archiveEn[archiveEvent.id];
+  displayTitle = (en ? tr?.title ?? archiveEvent.id : archiveEvent.data.title).replace(/ - T 技术沙龙$| — T Salon$/, '');
+  seoTitle = `${displayTitle} · T Salon`;
+  summary = en ? tr?.summary ?? 'T Salon community event archive.' : archiveEvent.data.summary;
+  dateISO = archiveEvent.data.startDate.toISOString().slice(0, 10);
+  city = en ? tr?.city ?? cityEn[archiveEvent.data.city] ?? archiveEvent.data.city : ({ 海淀: '北京', 闵行: '上海' } as Record<string, string>)[archiveEvent.data.city] ?? archiveEvent.data.city;
+  placeLine = en ? tr?.city ?? city : archiveEvent.data.address;
+  formatLabel = archiveEvent.data.mode === 'online' ? t('线上直播', 'Livestream') : t('线下沙龙', 'In person');
+  statusLabel = t('已结束 · 活动档案', 'Past event · Archive');
+  cover = archiveEvent.data.cover;
+  coverAlt = en ? displayTitle : archiveEvent.data.coverAlt;
+  sourceUrl = archiveEvent.data.sourceUrl;
+  legacyHtml = en ? '' : cleanLegacyEventHtml(archiveEvent.data.contentHtml);
+  relatedNotes = allArticles.filter((a) =>
+    archiveEvent.id.includes('170387') || archiveEvent.id.includes('470411')
+      ? a.id.startsWith('wwdc23-')
+      : false,
+  );
+} else if (kind === 'talk' && talk) {
+  const ep = talk.data.episode;
+  const noteSlug = `tchat-${TALK_NOTE_SLUGS[ep - 1]}-recap`;
+  const recap = allArticles.find((a) => a.id === noteSlug);
+  displayTitle = en ? talkTitleEn[talk.id] ?? talk.id : talk.data.title;
+  seoTitle = `${t(`T Chat 第 ${ep} 期：`, `T Chat #${ep}: `)}${displayTitle} · T Salon`;
+  summary = recap?.data.summary ?? (en ? `Engineering talk and interview with ${talkSpeakerEn[talk.id] ?? 'T Salon guest'}.` : talk.data.summary);
+  dateISO = (talk.data.uploadedAt ?? '2022-05-01').slice(0, 10);
+  city = t('线上', 'Online');
+  formatLabel = t('T Chat 访谈', 'T Chat interview');
+  statusLabel = t('T Chat 对谈档案', 'T Chat archive');
+  topics = en ? ['T Chat', 'Engineering'] : talk.data.topics;
+  cover = talk.data.cover;
+  coverAlt = en ? displayTitle : talk.data.coverAlt;
+  videoParts = talk.data.videoParts.map((part, idx) => ({
+    title: en
+      ? [displayTitle, ep === 12 ? 'A/B testing & experimentation' : 'One-on-one interview', 'Follow-up Q&A'][idx] ?? displayTitle
+      : part.title.replace(/^Part\s+\d+\s*[:：]\s*/i, ''),
+    url: part.url,
+    durationSeconds: part.durationSeconds,
+    uploadedAt: part.uploadedAt,
+    bvid: part.url.match(/BV[a-zA-Z0-9]+/)?.[0],
+  }));
+  embedBvid = videoParts[0]?.bvid ?? talk.data.videoUrl.match(/BV[a-zA-Z0-9]+/)?.[0] ?? '';
+  if (recap) relatedNotes = [recap];
+} else if (kind === 'recording' && recording) {
+  displayTitle = en ? RECORDING_TITLES_EN[recording.id] ?? recording.id : recording.data.title;
+  seoTitle = `${displayTitle} · T Salon`;
+  summary = en ? RECORDING_SUMMARIES_EN[recording.id] ?? 'T Salon session recording.' : recording.data.summary;
+  dateISO = (recording.data.eventDate || recording.data.uploadedAt).slice(0, 10);
+  formatLabel = t('现场录像', 'Recording');
+  statusLabel = t('录播档案', 'Recording archive');
+  topics = en ? ['Recording', 'Engineering'] : recording.data.topics;
+  cover = recording.data.cover.startsWith('/images/') ? recording.data.cover : '';
+  coverAlt = en ? displayTitle : recording.data.coverAlt;
+  videoParts = recording.data.videoParts.map((part, idx) => ({
+    title: en ? (recording.data.videoParts.length > 1 ? `${displayTitle} · Part ${idx + 1}` : displayTitle) : part.title,
+    url: part.url,
+    durationSeconds: part.durationSeconds,
+    uploadedAt: part.uploadedAt,
+    bvid: part.bvid,
+    page: part.page,
+  }));
+  embedBvid = videoParts[0]?.bvid ?? '';
+  embedPage = videoParts[0]?.page ?? 1;
+  const refId = (ref: string | { id: string }) => (typeof ref === 'string' ? ref : ref.id);
+  relatedNotes = allArticles.filter((a) =>
+    ((a.data as Record<string, any>).relatedRecordings ?? []).some((ref: string | { id: string }) => refId(ref) === recording.id),
+  );
+}
+
+const dateText = dateISO.replaceAll('-', '.');
+const totalSeconds = videoParts.reduce((sum, p) => sum + p.durationSeconds, 0);
+const dateLine = [city, formatLabel].filter((v, i, arr) => v && arr.indexOf(v) === i).join(' · ');
+
+// Related sessions (3 links)
+const relatedLinks: Array<{ href: string; meta: string; title: string }> =
+  kind === 'talk' && talk
+    ? allTalks
+        .filter((x) => x.id !== talk.id)
+        .sort((a, b) => Math.abs(a.data.episode - talk.data.episode) - Math.abs(b.data.episode - talk.data.episode))
+        .slice(0, 3)
+        .map((x) => ({
+          href: url(`/talks/${x.id}/`),
+          meta: `${t(`T Chat 第 ${x.data.episode} 期`, `T Chat #${x.data.episode}`)} · ${(x.data.uploadedAt ?? '2022-05-01').slice(0, 10)}`,
+          title: en ? talkTitleEn[x.id] ?? x.id : x.data.title,
+        }))
+    : [
+        ...allEvents
+          .filter((x) => x.id !== id && x.id !== 'tchat-series-launch')
+          .map((x) => ({
+            href: url(`/events/${x.id}/`),
+            meta: `${x.data.city ? (en ? cityEn[x.data.city] ?? x.data.city : x.data.city) : ''} · ${x.data.startDate.toISOString().slice(0, 10)}`.replace(/^ · /, ''),
+            title: x.data.title.replace(/｜.*$/, '').replace(/\s*\|.*$/, ''),
+          })),
+        ...allArchive
+          .filter((x) => x.id !== id)
+          .slice(0, 3)
+          .map((x) => ({
+            href: url(`/events/archive/${x.id}/`),
+            meta: `${en ? archiveEn[x.id]?.city ?? '' : x.data.city} · ${x.data.startDate.toISOString().slice(0, 10)}`.replace(/^ · /, ''),
+            title: (en ? archiveEn[x.id]?.title ?? x.id : x.data.title).replace(/ - T 技术沙龙$| — T Salon$/, ''),
+          })),
+      ].slice(0, 3);
+
+// Structured JSON-LD
+const pageUrl = origin + Astro.url.pathname;
+const jsonLd: Record<string, unknown>[] = [];
+if (videoParts.length > 0) {
+  const p0 = videoParts[0];
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: displayTitle,
+    description: summary,
+    thumbnailUrl: [cover ? `${origin}${cover}` : `${origin}/images/share-logo.jpg`],
+    ...(embedBvid ? { embedUrl: `https://player.bilibili.com/player.html?bvid=${embedBvid}&page=${embedPage}&danmaku=0` } : {}),
+    contentUrl: p0.url,
+    url: pageUrl,
+    uploadDate: p0.uploadedAt ?? dateISO,
+    duration: `PT${p0.durationSeconds}S`,
+    publisher: { '@type': 'Organization', name: 'T Salon', url: origin },
+    inLanguage: en ? 'en' : 'zh-CN',
+  });
+} else {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: displayTitle,
+    description: summary,
+    startDate: dateISO,
+    url: pageUrl,
+    eventAttendanceMode:
+      formatLabel.includes('线上') || formatLabel.toLowerCase().includes('online') || formatLabel.toLowerCase().includes('livestream')
+        ? 'https://schema.org/OnlineEventAttendanceMode'
+        : 'https://schema.org/OfflineEventAttendanceMode',
+    location:
+      placeLine
+        ? { '@type': 'Place', name: placeLine, address: { '@type': 'PostalAddress', streetAddress: placeLine, addressLocality: city, addressCountry: 'CN' } }
+        : { '@type': 'VirtualLocation', name: 'T Salon Online', url: pageUrl },
+    organizer: { '@type': 'Organization', name: 'T Salon', url: origin },
+    ...(cover ? { image: `${origin}${cover}` } : {}),
+  });
+}
+if (faqItems.length > 0) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    inLanguage: en ? 'en' : 'zh-CN',
+    mainEntity: faqItems.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+    })),
+  });
+}
+jsonLd.push({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: t('首页', 'Home'), item: `${origin}${url('/')}` },
+    { '@type': 'ListItem', position: 2, name: t('现场', 'Events'), item: `${origin}${url('/events/')}` },
+    { '@type': 'ListItem', position: 3, name: displayTitle, item: pageUrl },
+  ],
+});
+
+const safeTitle = displayTitle.replace(/[。.\uFF0E]+$/, '');
+---
+<BaseLayout
+  locale={locale}
+  title={seoTitle}
+  description={summary}
+  image={cover || '/images/share-logo.jpg'}
+  alternatePath={alternatePath}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <article class="wrap archive-detail session-page">
+      <nav class="session-crumb" aria-label={t('面包屑', 'Breadcrumb')}>
+        <a href={url('/events/')}>{t('现场', 'Events')}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{formatLabel}</span>
+      </nav>
+
+      <header class="session-hero">
+        <div class="session-hero-copy">
+          <div class="session-dateline">
+            <time datetime={dateISO}>{dateText}</time>
+            {dateLine && <span>{dateLine}</span>}
+          </div>
+          <h1>{safeTitle}</h1>
+          <p>{summary}</p>
+          {placeLine && <div class="session-venue">{placeLine}</div>}
+          {matchedSpeakers.length > 0 && (
+            <div class="session-lineup">
+              {matchedSpeakers.map((p) => (
+                <a class="session-speaker" href={url(`/people/${p.slug}/`)}>
+                  <span class="portrait">
+                    <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} />
+                  </span>
+                  <span>
+                    <strong>{speakerName(p, locale)}</strong>
+                    <small>{speakerRole(p, locale)}</small>
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {kind === 'talk' && matchedSpeakers.length > 0 ? (
+          <figure class="session-visual session-visual-portraits">
+            <div class="session-visual-stage">
+              <img class="archive-oil" alt="" src="/images/studio/art-tchat-ochre.jpg" style="object-position:50% 34%" />
+              {matchedSpeakers.map((p) => (
+                <a href={url(`/people/${p.slug}/`)} title={speakerName(p, locale)}>
+                  <span class="portrait">
+                    <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} />
+                  </span>
+                </a>
+              ))}
+            </div>
+            <figcaption>
+              <strong>{matchedSpeakers.map((p) => speakerName(p, locale)).join(t(' · ', ' & '))}</strong>
+              <span>{matchedSpeakers.map((p) => speakerRole(p, locale)).join(' / ')}</span>
+            </figcaption>
+          </figure>
+        ) : cover ? (
+          <figure class="session-visual">
+            <img class="session-original" src={cover} alt={coverAlt} fetchpriority="high" />
+            <figcaption>
+              <span>{t('活动海报', 'Event poster')}</span>
+              <time datetime={dateISO}>{dateText}</time>
+            </figcaption>
+          </figure>
+        ) : (
+          <figure class="session-visual session-visual-portraits">
+            <div class="session-visual-stage">
+              <img class="archive-oil" alt="" src="/images/studio/art-events-teal-coral.jpg" />
+              {matchedSpeakers.slice(0, 3).map((p) => (
+                <a href={url(`/people/${p.slug}/`)} title={speakerName(p, locale)}>
+                  <span class="portrait">
+                    <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} />
+                  </span>
+                </a>
+              ))}
+            </div>
+            <figcaption>
+              <strong>{formatLabel}</strong>
+              <time datetime={dateISO}>{dateText}</time>
+            </figcaption>
+          </figure>
+        )}
+      </header>
+
+      <div class="session-layout">
+        <div class="session-main">
+          {ContentComp && (
+            <section class="session-prose">
+              <ContentComp />
+            </section>
+          )}
+
+          {legacyHtml && (
+            <section class="session-prose session-legacy" set:html={legacyHtml} />
+          )}
+
+          {!ContentComp && !legacyHtml && (
+            <section class="session-prose">
+              <h2>{kind === 'talk' ? t('本期内容介绍', 'About this conversation') : t('活动内容介绍', 'About this event')}</h2>
+              <p>{summary}</p>
+              {relatedNotes[0]?.data.tldr?.length ? (
+                <ul class="event-key-points">
+                  {relatedNotes[0].data.tldr.map((pt) => (
+                    <li>{pt}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+          )}
+
+          {agendaSlots.length > 0 && (
+            <section class="session-schedule">
+              <h2>{t('活动日程', 'Schedule')}</h2>
+              <ol class="event-timeline">
+                {agendaSlots.map((slot) => (
+                  <li>
+                    <time>{slot.time}</time>
+                    <div>
+                      <strong>{slot.title}</strong>
+                      {slot.description && <p>{slot.description}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {videoParts.length > 0 && (
+            <section class="session-recordings" id="session-recordings">
+              <h2>{t('现场分段录像', 'Session recordings')}</h2>
+              {embedBvid && (
+                <div style="margin-bottom:18px;position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#0a0b0d;border:1px solid var(--line);">
+                  <iframe
+                    src={`https://player.bilibili.com/player.html?bvid=${embedBvid}&page=${embedPage}&high_quality=1&danmaku=0`}
+                    allowfullscreen
+                    title={safeTitle}
+                    style="position:absolute;inset:0;width:100%;height:100%;border:0;"
+                  />
+                </div>
+              )}
+              <ol>
+                {videoParts.map((part, idx) => (
+                  <li>
+                    <a href={part.url} target="_blank" rel="noopener noreferrer">
+                      <span class="session-part">
+                        <Fragment set:html={playIcon} />
+                        <span>{pad(idx + 1)}</span>
+                      </span>
+                      <strong>{part.title}</strong>
+                      <span class="session-video-meta">
+                        <span>{t('哔哩哔哩', 'Bilibili')}</span>
+                        <time datetime={`PT${part.durationSeconds}S`}>{fmtDuration(part.durationSeconds)}</time>
+                        <Fragment set:html={smallChevron} />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {faqItems.length > 0 && (
+            <section class="session-faq">
+              <h2>{t('常见问题', 'FAQ')}</h2>
+              <div class="faq-list">
+                {faqItems.map((item, idx) => (
+                  <details open={idx === 0}>
+                    <summary>{item.question}</summary>
+                    <p>{item.answer}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {relatedNotes.length > 0 && (
+            <section class="session-notes" id="session-notes">
+              <h2>{t('活动文字复盘', 'Full event recap')}</h2>
+              <div>
+                {relatedNotes.map((note) => (
+                  <a href={url(`/articles/${note.id}/`)}>
+                    <span>
+                      <strong>{note.data.title}</strong>
+                      <span>{note.data.summary}</span>
+                    </span>
+                    <Fragment set:html={smallChevron} />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <aside class="session-sidebar" aria-label={t('活动信息', 'Event details')}>
+          <div class="session-info-card">
+            <span class="session-status">{statusLabel}</span>
+            <dl class="session-side-facts">
+              <div>
+                <dt>{t('活动时间', 'Date & time')}</dt>
+                <dd>
+                  <time datetime={dateISO}>{dateText}</time>
+                  {hours && <small>{hours} (UTC+8)</small>}
+                </dd>
+              </div>
+              {(city || placeLine) && (
+                <div>
+                  <dt>{t('活动地点', 'Location')}</dt>
+                  <dd>
+                    {city || formatLabel}
+                    {placeLine && placeLine !== city && <small>{placeLine}</small>}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>{t('活动形式', 'Format')}</dt>
+                <dd>
+                  {formatLabel}
+                  {capacity ? <small>{t(`规模约 ${capacity} 人`, `Capacity ~${capacity}`)}</small> : null}
+                  {totalSeconds > 0 ? <small>{t('总时长 ', 'Duration ')}{fmtDuration(totalSeconds)}</small> : null}
+                </dd>
+              </div>
+            </dl>
+
+            {topics.length > 0 && (
+              <div class="session-tags">
+                {topics.map((tag) => (
+                  <span>{tag}</span>
+                ))}
+              </div>
+            )}
+
+            <div class="session-side-actions">
+              {videoParts.length > 0 ? (
+                <a class="pill" href="#session-recordings">
+                  <Fragment set:html={playIcon} />
+                  {t('观看分段录像', 'Watch recordings')}
+                </a>
+              ) : relatedNotes.length > 0 ? (
+                <a class="pill" href={url(`/articles/${relatedNotes[0].id}/`)}>
+                  {t('阅读活动复盘', 'Read full recap')}
+                  <Fragment set:html={smallChevron} />
+                </a>
+              ) : null}
+              {sourceUrl && (
+                <a class="pill outline" href={sourceUrl} target="_blank" rel="noopener noreferrer">
+                  {t('活动行原公告', 'Original listing')}
+                  <Fragment set:html={smallChevron} />
+                </a>
+              )}
+            </div>
+
+            {matchedSpeakers.length > 0 && (
+              <div class="session-side-speakers">
+                <h3>{t('分享嘉宾', 'Speakers')}</h3>
+                <div>
+                  {matchedSpeakers.map((p) => (
+                    <a class="session-speaker" href={url(`/people/${p.slug}/`)}>
+                      <span class="portrait">
+                        <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} loading="lazy" />
+                      </span>
+                      <span>
+                        <strong>{speakerName(p, locale)}</strong>
+                        <small>{speakerRole(p, locale)}</small>
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div class="session-side-join">
+              <p>{t('想参加下一场 T Salon 线下活动或成为分享者？', 'Want to join the next T Salon meetup or share your work?')}</p>
+              <a href={`${url('/about/')}#join`}>
+                {t('加入社区交流群', 'Join on WeChat')}
+                <Fragment set:html={smallChevron} />
+              </a>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {relatedLinks.length > 0 && (
+        <section class="session-related">
+          <h2>{t('更多现场活动', 'More events')}</h2>
+          <div>
+            {relatedLinks.map((item) => (
+              <a href={item.href}>
+                <small>{item.meta}</small>
+                <strong>{item.title}</strong>
+                <Fragment set:html={smallChevron} />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </article>
+  </main>
+</BaseLayout>

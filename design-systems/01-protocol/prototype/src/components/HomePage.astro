@@ -1,0 +1,590 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import partnersData from '../data/partners.json';
+import { partnerEn } from '../data/en';
+import {
+  BUILTIN_TOOLS,
+  DOMAINS,
+  ORGANIZERS,
+  PEER_QUESTIONS,
+  SPEAKERS,
+  domainForArticle,
+  portraitSrc,
+  portraitStyle,
+  speakerBySlug,
+  speakerName,
+  speakerRole,
+  toolIconSvg,
+  type Locale,
+} from '../lib/community';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+
+const rawArticles = await getCollection(en ? 'articlesEn' : 'articles', ({ data }) => !data.draft && !data.seo.noindex);
+const sortedArticles = rawArticles.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
+
+const findArticle = (slug: string) => sortedArticles.find((a) => a.id === slug);
+const pickWorks = [
+  'booking-agent-wrong-slot-longer-context-worth-it',
+  'long-horizon-agent-refactoring-within-5-hour-limit',
+  'agent-memory-migration-across-model-swaps',
+]
+  .map((slug) => findArticle(slug))
+  .filter((a): a is NonNullable<typeof a> => Boolean(a));
+const works = pickWorks.length >= 3 ? pickWorks.slice(0, 3) : sortedArticles.slice(0, 3);
+
+const peers = PEER_QUESTIONS.map(([slug, qZh, qEn]) => ({
+  person: speakerBySlug(slug)!,
+  question: t(qZh, qEn),
+})).filter((item) => Boolean(item.person));
+
+const guests = ['bill', 'feng-yadong', 'lian-shu', 'zhang-yanrui'].map((s) => speakerBySlug(s)!);
+const hosts = ['fan-wenjie', 'chen-renjian', 'dai-ming'].map((s) => speakerBySlug(s)!);
+const highlights = ['cui-minghui', 'zhang-zeya', 'ren-kai', 'shao-xiaochun', 'chen-hailiang', 'kuang-zhenrong'].map(
+  (s) => speakerBySlug(s)!,
+);
+
+const events = [
+  ['/events/hdx-7870619038900/', '2026', t('上海 · AI 从 Demo 到生产', 'Shanghai · AI, from demo to production')],
+  ['/events/archive/hdx-3711187585200/', '2023', t('深圳 · 货拉拉移动技术开放日', 'Shenzhen · Lalamove Mobile Open Day')],
+  ['/events/archive/hdx-1703870201300/', '2023', t('北京 · WWDC 之夜', 'Beijing · WWDC Night')],
+] as const;
+
+const featuredTools = BUILTIN_TOOLS.filter((item) => item.featured);
+const chevronSvg =
+  '<svg class="chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 2.75 9.25 7 5 11.25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function odometerDigits(value: string) {
+  let idx = 0;
+  return [...value].map((ch) => {
+    if (ch === ',') return { kind: 'comma' as const, ch };
+    const digit = Number(ch);
+    const wheel = Array.from({ length: 6 }, (_, i) => (digit + 5 + i) % 10);
+    return { kind: 'reel' as const, index: idx++, wheel };
+  });
+}
+
+const stats = [
+  {
+    value: '100',
+    accent: '+',
+    unit: '',
+    label: t('场线下技术沙龙', 'In-person engineering salons'),
+    detail: t('北京 · 上海 · 深圳 · 广州 · 杭州', 'Beijing · Shanghai · Shenzhen · Guangzhou · Hangzhou'),
+  },
+  {
+    value: '100,000',
+    accent: '+',
+    unit: '',
+    label: t('覆盖一线开发者', 'Developers reached'),
+    detail: t('十年线下现场与线上双语读者', 'A decade of live events and bilingual readership'),
+  },
+  {
+    value: '10',
+    accent: '',
+    unit: t('年', 'years'),
+    label: '2016 — 2026',
+    detail: t('从苹果开发者社区到 AI 工程现场', 'From Apple developers to AI engineering'),
+  },
+];
+
+const milestones = t(
+  ['苹果开发者社区起步', '与 SwiftGG 同行', 'T Chat 深度对谈', 'AI Agent 工程现场'],
+  ['Apple developers', 'Alongside SwiftGG', 'T Chat interviews', 'AI engineering'],
+);
+
+const domainAsks = t(
+  ['模型换了，记忆还在吗？', 'LLVM 怎样改写代码？', '一次构建经过哪些插件？', '埋点怎样经得起验证？'],
+  ['Can memory outlive a model?', 'How does LLVM rewrite code?', 'Which plugins touch a build?', 'Can you trust event data?'],
+);
+
+const domainCards = DOMAINS.map((d, i) => {
+  const group = sortedArticles.filter((a) => domainForArticle(a.data.topics, a.data.title, a.id) === d.id);
+  const pick =
+    group.find((a) => a.id.includes(['migration-across', 'daiming', 'fanwenjie', 'zhihu'][i])) ??
+    group[0] ??
+    sortedArticles[0];
+  return {
+    domain: d,
+    name: en ? d.en : d.zh,
+    ask: domainAsks[i],
+    count: group.length,
+    pick,
+  };
+});
+
+const seoTitle = t(
+  'T Salon｜始于苹果开发者社区的技术沙龙与 AI 工程实践',
+  'T Salon | Developer Community, Engineering Salons & AI Tools',
+);
+const seoDesc = t(
+  'T Salon 于 2016 年始于苹果开发者社区。十年五城百余场线下沙龙、17 期 T Chat 对谈与双语工程文章，并开源维护 WhenReset 配额重置雷达、TokenRank 消耗榜与成本计算器。',
+  'Founded by Apple developers in 2016, T Salon brings engineers together across 100+ salons, 17 T Chat interviews, bilingual engineering essays, and open developer tools including WhenReset and TokenRank.',
+);
+
+const origin = 'https://www.tsalon.tech';
+const homeUrl = origin + url('/');
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'T Salon',
+    alternateName: en ? 'T Salon Developer Community' : 'T 技术沙龙',
+    url: origin,
+    logo: `${origin}/images/logo-dark.png`,
+    foundingDate: '2016-03',
+    description: seoDesc,
+    sameAs: ['https://github.com/Code-T', 'https://space.bilibili.com/488340243'],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'T Salon',
+    url: homeUrl,
+    inLanguage: en ? 'en' : 'zh-CN',
+    description: seoDesc,
+  },
+];
+
+const logSteps = t(
+  ['检索返回的偏好', '模型收到的时段', '预约服务的回执'],
+  ['Retrieved preference', 'Slots in the prompt', 'Booking receipt'],
+);
+const checklist = t(
+  ['导出原始记忆', '复核写入顺序', '回放同一个问题'],
+  ['Export memory', 'Check write order', 'Replay the query'],
+);
+const albumSlides = [
+  ['community-dinner.jpeg', t('围桌夜聊', 'Over dinner'), 'T Salon'],
+  ['swift-2018-group.png', t('Swift 开发者相聚', 'Swift developers'), '2018'],
+  ['gallery/gallery-17.jpeg', t('第一年的相聚', 'Our first year'), '2016'],
+] as const;
+---
+<BaseLayout
+  locale={locale}
+  title={seoTitle}
+  description={seoDesc}
+  image="/images/home-community-group.webp"
+  alternatePath={en ? '/' : '/en/'}
+  autoDetectLocale={!en}
+  isHome={true}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <section id="hero">
+      <div class="intro">
+        <h1 set:html={t('把真实的工程经验<br>留在同行之间', 'Real engineering<br>shared among peers')} />
+        <p
+          set:html={t(
+            '2016 年始于苹果开发者社区。<br>百余场线下沙龙、17 期对谈与双语文章，<br class="narrow-break">记录一线工程师的实践。',
+            'T Salon began in the Apple developer community in 2016. Since then, engineers have shared their work through 100+ salons, 17 interviews and bilingual essays.',
+          )}
+        />
+        <div class="actions">
+          <a class="pill" href={url('/articles/')}>
+            {t('阅读工程文章', 'Read essays')}
+            <Fragment set:html={chevronSvg} />
+          </a>
+          <a class="pill outline" href={url('/events/')}>{t('进入活动现场', 'Explore events')}</a>
+        </div>
+      </div>
+
+      <div
+        class="peer-stage"
+        role="region"
+        aria-label={t('同行者观点', 'Peer voices')}
+        data-cohort-size="7"
+        data-pool-size={peers.length}
+      >
+        <div class="peers" id="speaker-gallery">
+          {peers.map(({ person }, i) => {
+            const cohort = Math.floor(i / 7);
+            const slot = i % 7;
+            const curve = [0.2, 0.46, 0.72, 0.86, 0.72, 0.46, 0.2][slot];
+            const name = speakerName(person, locale);
+            return (
+              <a
+                href={url(`/people/${person.slug}/`)}
+                class="peer"
+                style={`--y:${curve}`}
+                data-peer={person.slug}
+                data-cohort={cohort}
+                data-slot={slot}
+                aria-label={name}
+                data-selected={String(i === 1)}
+                hidden={cohort > 0}
+              >
+                <span class="portrait">
+                  <img alt={name} src={portraitSrc(person.crop)} style={portraitStyle(person.crop)} />
+                </span>
+              </a>
+            );
+          })}
+        </div>
+        <div class="questions" aria-live="polite">
+          {peers.map(({ person, question }, i) => (
+            <div data-question={person.slug} hidden={i !== 1}>
+              <p>{question}</p>
+              <div class="byline">
+                <b>{speakerName(person, locale)}</b>
+                <span aria-hidden="true">·</span>
+                {speakerRole(person, locale)}
+                <span aria-hidden="true">·</span>
+                <a href={url(`/people/${person.slug}/`)}>{t('查看档案', 'View profile')}</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap chapters">
+      <div class="story-head">
+        <h2>{t('十年沉淀的三种形态', 'Ten years, three ways to share')}</h2>
+        <p>
+          {t(
+            '一篇拆透生产故障的长文、一场直奔源码的对谈、一个把未解难题带到台上的周末现场。',
+            'An essay on a production failure. A conversation about source code. A weekend with an open question.',
+          )}
+        </p>
+      </div>
+      <div class="story-grid">
+        <div class="scripts">
+          <article id="scene-0" class="scene">
+            <div>
+              <h2>{t('深度文章', 'Writing')}</h2>
+              <p>
+                {t(
+                  '把一次故障的来龙去脉写清楚，让下一个遇到它的人，少走一段弯路。',
+                  'Trace a failure back to its cause, so the next engineer knows where to start.',
+                )}
+              </p>
+              <div class="field-links">
+                {DOMAINS.map((d) => (
+                  <a href={`${url('/articles/')}?domain=${d.id}`}>{en ? d.en : d.zh}</a>
+                ))}
+              </div>
+              {works.map((post, i) => (
+                <a class="story-link" href={url(`/articles/${post.id}/`)}>
+                  <small>{String(i + 1).padStart(2, '0')}</small>
+                  <span>{post.data.title}</span>
+                </a>
+              ))}
+              <a class="arrow" href={url('/articles/')}>{t('全部文章', 'All writing')}</a>
+            </div>
+            <div class="mobile-art"></div>
+          </article>
+
+          <article id="scene-1" class="scene">
+            <div>
+              <h2>{t('同行对谈', 'T Chat')}</h2>
+              <p>
+                {t(
+                  '三十分钟讲一次真实实践，再用三十分钟追问。讲到一个技术选择，就回到当时的代码和约束。',
+                  'A half hour to tell the story, a half hour for questions. We go back to the code and constraints behind each decision.',
+                )}
+              </p>
+              <div class="guest-row">
+                {guests.map((p, i) => (
+                  <a href={url(`/people/${p.slug}/`)}>
+                    <strong>{speakerName(p, locale)}</strong>
+                    <small>{['Lynx', 'APM', t('音视频', 'Media'), t('埋点', 'Analytics')][i]}</small>
+                  </a>
+                ))}
+              </div>
+              <a class="arrow" href={`${url('/events/')}?view=chat`}>{t('回看全部 17 期', 'All 17 episodes')}</a>
+            </div>
+            <div class="mobile-art"></div>
+          </article>
+
+          <article id="scene-2" class="scene">
+            <div>
+              <h2>{t('线下现场', 'Salons')}</h2>
+              <p>
+                {t(
+                  '五座城，百余场。把没解开的难题带到周末的会场，把没聊完的话题带去晚餐。',
+                  'Five cities, a hundred gatherings. Bring an open question on a Saturday and stay for the discussion over dinner.',
+                )}
+              </p>
+              {events.map(([href, year, label]) => (
+                <a class="story-link" href={url(href)}>
+                  <small>{year}</small>
+                  <span>{label}</span>
+                </a>
+              ))}
+              <a class="arrow" href={`${url('/events/')}?view=salon`}>{t('浏览线下沙龙', 'Explore salons')}</a>
+            </div>
+            <div class="mobile-art"></div>
+          </article>
+        </div>
+
+        <div class="easel">
+          <div class="paintings">
+            <div class="painting" data-art="0">
+              <img loading="lazy" src="/images/studio/art-writing-cobalt.jpg" alt="" />
+              <div class="glass paper">
+                <div class="glass-tabs">
+                  {t(['日志排查', '限流预算', '记忆迁移'], ['Logs', 'Budget', 'Memory']).map((label, i) => (
+                    <button type="button" data-switch="paper" aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>
+                  ))}
+                </div>
+                <div data-panel="paper">
+                  <b>{t('一次错订，三份日志', 'Three logs for one wrong booking')}</b>
+                  <ol>
+                    {logSteps.map((step, i) => (
+                      <li>
+                        <button type="button" data-log aria-pressed="false">
+                          <small>{String(i + 1).padStart(2, '0')}</small>
+                          {step}
+                          <i>○</i>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div data-panel="paper" hidden>
+                  <b>{t('5 小时滚动窗口', '5-hour window')}</b>
+                  <output id="hours"></output>
+                  <input type="range" min="0" max="300" step="5" value="110" aria-label={t('已用分钟', 'Elapsed minutes')} />
+                  <div class="slices"><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+                <div data-panel="paper" hidden>
+                  <b>{t('跨模型核对单', 'Migration checklist')}</b>
+                  {checklist.map((item) => (
+                    <label><input type="checkbox" />{item}</label>
+                  ))}
+                </div>
+                {works.map((post, i) => (
+                  <a data-panel="essay" hidden={i !== 0} href={url(`/articles/${post.id}/`)}>
+                    {t('阅读原文', 'Read essay')}
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <div class="painting" data-art="1">
+              <img loading="lazy" src="/images/studio/art-tchat-ochre.jpg" alt="" />
+              <div class="glass studio">
+                <div class="glass-tabs">
+                  {['Webpack', 'PAG', 'LLVM'].map((label, i) => (
+                    <button type="button" data-switch="studio" aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>
+                  ))}
+                </div>
+                {hosts.map((p, i) => (
+                  <div data-panel="studio" hidden={i !== 0}>
+                    <div class="episode">
+                      <a href={url(`/people/${p.slug}/`)} aria-label={speakerName(p, locale)} data-onair={p.slug}></a>
+                      <div>
+                        <small>T Chat {t(`第 ${p.episode} 期`, `Episode ${p.episode}`)}</small>
+                        <b>{speakerName(p, locale)}</b>
+                      </div>
+                    </div>
+                    <div class="wave">
+                      <button type="button" aria-label={t('暂停或继续波形', 'Pause or resume waveform')} aria-pressed="true" data-wave></button>
+                      <div>
+                        {[8, 20, 12, 28, 40, 20, 32, 16, 26, 36, 18, 10].map((h, k) => (
+                          <i style={`height:${h}px;animation-delay:-${(k * 0.27).toFixed(2)}s`}></i>
+                        ))}
+                      </div>
+                      <time>{['50:32', '45:35', '33:16'][i]}</time>
+                    </div>
+                    <a href={url(`/talks/tchat-${p.episode}/`)}>
+                      {t('观看原片', 'Watch recording')} · {['44:35', '56:50', '57:17'][i]} {t('对谈', 'interview')}
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div class="painting" data-art="2">
+              <img loading="lazy" src="/images/studio/art-events-teal-coral.jpg" alt="" />
+              <div class="glass album">
+                {albumSlides.map(([src, caption, year], i) => (
+                  <figure data-panel="album" hidden={i !== 0}>
+                    <img loading="lazy" src={`/images/${src}`} alt={caption} />
+                    <figcaption>{year}</figcaption>
+                    <b>{caption}</b>
+                  </figure>
+                ))}
+                <div class="glass-tabs">
+                  {['01', '02', '03'].map((label, i) => (
+                    <button type="button" data-switch="album" aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="art-nav">
+            <button type="button" aria-label={t('上一幅', 'Previous')}>〈</button>
+            <span>01 / 03</span>
+            <button type="button" aria-label={t('下一幅', 'Next')}>〉</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="theatre" data-dark>
+      <section class="wrap spotlight">
+        <h2>{t('把问题带到台上来的人', 'The engineers behind the questions')}</h2>
+        <div class="cast">
+          {highlights.map((p) => (
+            <a href={url(`/people/${p.slug}/`)}>
+              <span class="portrait">
+                <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} loading="lazy" />
+              </span>
+              <b>{speakerName(p, locale)}</b>
+              <small>{speakerRole(p, locale)}</small>
+            </a>
+          ))}
+        </div>
+        <a class="arrow" href={url('/people/')}>{t(`查看全部 ${SPEAKERS.length} 位同行者`, `Meet all ${SPEAKERS.length} speakers`)}</a>
+
+        <h2 class="domain-heading">{t('四大技术主线', 'Four engineering fields')}</h2>
+        <div class="matrix">
+          {domainCards.map(({ domain, name, ask, count, pick }) => (
+            <article>
+              <h3>{name}</h3>
+              <p>{ask}</p>
+              {pick && <a href={url(`/articles/${pick.id}/`)}>{pick.data.title}</a>}
+              <a href={`${url('/articles/')}?domain=${domain.id}`}>
+                <b>{count}</b> {t('篇归档', 'articles')}
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="wrap shelf">
+        <h2>{t('社区工具', 'Community tools')}</h2>
+        <p>
+          {t(
+            '社区与同行开发者顺手做的实用小工具，也欢迎把你的作品放上来。',
+            'Small, practical tools made by fellow developers. Share yours here, too.',
+          )}
+        </p>
+        <div class="shelf-grid">
+          {featuredTools.map((tool) => (
+            <a href={url(tool.path)}>
+              <h3>
+                <Fragment set:html={toolIconSvg(tool.symbol)} />
+                {en ? tool.nameEn : tool.nameZh}
+              </h3>
+              <p>{en ? tool.descEn : tool.descZh}</p>
+              <small>{t(['额度与成本', '模型与排障', 'Agent 接入'][tool.group], ['Quota & cost', 'Models & errors', 'Agent integration'][tool.group])}</small>
+            </a>
+          ))}
+          <a class="submission" href={url('/submit/')}>
+            <h3>
+              <span aria-hidden="true"></span>
+              {t('提交你的工具', 'Submit your tool')}
+            </h3>
+            <p>
+              {t(
+                '如果你也做了好用的开发者小工具，欢迎一起放到这里。',
+                'Made something useful for other developers? Share it with the community.',
+              )}
+            </p>
+          </a>
+        </div>
+        <a class="arrow" href={url('/tools/')}>{t('查看全部工具', 'Explore all tools')}</a>
+      </section>
+    </div>
+
+    <div class="fade-out"></div>
+
+    <section class="decade wrap" id="decade">
+      <h2>{t('十年，真实在场', 'Ten years together')}</h2>
+      <ul class="stats">
+        {stats.map((item) => (
+          <li class="stat">
+            <span class="stat-number">
+              <span class="stat-value">
+                {item.value}
+                {item.accent}
+                {item.unit ? ` ${item.unit}` : ''}
+              </span>
+              <span class="stat-display" aria-hidden="true">
+                {odometerDigits(item.value).map((part) =>
+                  part.kind === 'comma' ? (
+                    <span class="stat-comma">,</span>
+                  ) : (
+                    <span class="stat-reel" style={`--digit:${part.index}`}>
+                      <span class="stat-wheel">
+                        {part.wheel.map((n) => (
+                          <span>{n}</span>
+                        ))}
+                      </span>
+                    </span>
+                  ),
+                )}
+                {item.accent && <span class="stat-plus">+</span>}
+                {item.unit && <span class="stat-unit">{item.unit}</span>}
+              </span>
+            </span>
+            <div class="stat-copy">
+              <strong>{item.label}</strong>
+              <p>{item.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div class="timeline">
+        {['2016', '2018', '2021–22', '2026'].map((y, i) => (
+          <a href={`${url('/about/')}#year-${i === 2 ? '2022' : y}`}>
+            <b>{y}</b>
+            <small>{milestones[i]}</small>
+          </a>
+        ))}
+        <a class="arrow" href={url('/about/')}>{t('阅读完整十年故事', 'Our full story')}</a>
+      </div>
+    </section>
+
+    <section class="partners wrap" id="partners">
+      <h2>{t(`与 ${partnersData.length} 家伙伴同行`, `Alongside ${partnersData.length} partners`)}</h2>
+      <div>
+        {partnersData.map((p) => {
+          const pName = en ? partnerEn[p.id] ?? p.name : p.name;
+          return <img src={p.logo} alt={pName} title={pName} />;
+        })}
+      </div>
+    </section>
+
+    <section class="invitation wrap">
+      <h2>{t('下一次，把你的工程故事讲给同行听', 'Share your engineering story at the next salon')}</h2>
+      <a class="invitation-organizers" href={`${url('/about/')}#organizers`}>
+        <span class="organizer-faces" aria-hidden="true">
+          {ORGANIZERS.map((person) => (
+            <img class="organizer-avatar" src={person.avatar} width="30" height="30" alt="" />
+          ))}
+        </span>
+        <span>{t('由 MM、EyreFree 与 Black 持续维护', 'Organized by MM, EyreFree and Black')}</span>
+        <Fragment set:html={chevronSvg} />
+      </a>
+      <div class="actions">
+        <a class="pill" href={`${url('/about/')}#speak`}>
+          {t('申请成为分享者', 'Apply to speak')}
+          <Fragment set:html={chevronSvg} />
+        </a>
+        <a class="pill outline" href={`${url('/about/')}#join`}>{t('加入微信交流群', 'Join on WeChat')}</a>
+      </div>
+    </section>
+
+    <div class="glider-layer" aria-hidden="true" hidden>
+      <canvas id="glider-trail"></canvas>
+      <div id="t-glider">
+        <svg viewBox="0 0 512 512" fill="currentColor">
+          <path d="M346.7 103.2 165.2 179.7v32l181.5 77.2v-34.2l-142-59 142-58.2zM165.2 224.2v34.2l141.8 58.4-141.8 59V410l181.5-77.5v-31.8z" />
+        </svg>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

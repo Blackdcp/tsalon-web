@@ -47,7 +47,11 @@ try {
   const talks = JSON.parse(readFileSync(join(dataRoot, 'talks.json'), 'utf8'));
   for (const talk of talks) {
     const d = talk.uploadedAt ? new Date(talk.uploadedAt) : latestZhArticleDate;
-    if (!Number.isNaN(d.getTime())) lastmodBySlug.set(`/articles/${talk.id}/`, d);
+    if (!Number.isNaN(d.getTime())) {
+      lastmodBySlug.set(`/articles/${talk.id}/`, d);
+      lastmodBySlug.set(`/talks/${talk.id}/`, d);
+      lastmodBySlug.set(`/en/talks/${talk.id}/`, d);
+    }
   }
 } catch {}
 
@@ -58,10 +62,12 @@ try {
     const d = rec.uploadedAt ? new Date(rec.uploadedAt) : latestRecDate;
     if (!Number.isNaN(d.getTime())) {
       lastmodBySlug.set(`/recordings/${rec.id}/`, d);
+      lastmodBySlug.set(`/en/recordings/${rec.id}/`, d);
       if (d > latestRecDate) latestRecDate = d;
     }
   }
   lastmodBySlug.set('/recordings/', latestRecDate);
+  lastmodBySlug.set('/en/recordings/', latestRecDate);
 } catch {}
 
 try {
@@ -84,13 +90,14 @@ try {
 } catch {}
 
 const todayUtc = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z');
-for (const p of ['/', '/articles/', '/events/', '/events/series/t-chat/', '/history/', '/about/', '/contact/', '/privacy/', '/terms/']) {
+for (const p of ['/', '/articles/', '/events/', '/events/series/t-chat/', '/talks/', '/gallery/', '/people/', '/history/', '/about/', '/contact/', '/privacy/', '/terms/']) {
   lastmodBySlug.set(p, latestZhArticleDate);
 }
-for (const p of ['/en/', '/en/articles/', '/en/events/', '/en/events/series/t-chat/', '/en/history/', '/en/about/', '/en/contact/', '/en/privacy/', '/en/terms/']) {
+for (const p of ['/en/', '/en/articles/', '/en/events/', '/en/events/series/t-chat/', '/en/talks/', '/en/gallery/', '/en/people/', '/en/history/', '/en/about/', '/en/contact/', '/en/privacy/', '/en/terms/']) {
   lastmodBySlug.set(p, latestEnArticleDate);
 }
 for (const p of [
+  '/tools/', '/en/tools/', '/submit/', '/en/submit/', '/mcp/', '/en/mcp/',
   '/whenreset/', '/whenreset/codex/', '/whenreset/claude/', '/whenreset/grok/', '/whenreset/google/',
   '/whenreset/claude-5-hour-calculator/', '/whenreset/cursor-fast-requests/', '/whenreset/quotas/',
   '/en/whenreset/', '/en/whenreset/codex/', '/en/whenreset/claude/', '/en/whenreset/grok/', '/en/whenreset/google/',
@@ -123,7 +130,8 @@ for (const p of [
 const lastmodFor = (url) => {
   try {
     const pathname = new URL(url).pathname;
-    return lastmodBySlug.get(pathname);
+    if (lastmodBySlug.has(pathname)) return lastmodBySlug.get(pathname);
+    if (pathname.startsWith('/people/') || pathname.startsWith('/en/people/')) return latestZhArticleDate;
   } catch {
     /* Ignore unparsable URLs and fall through without a lastmod. */
   }
@@ -147,7 +155,15 @@ export default defineConfig({
   integrations: [
     auth(),
     sitemap({
-      filter: (page) => !['/gallery/', '/join/', '/reset/', '/whenrest/', '.png', '.svg'].some((suffix) => page.endsWith(suffix)),
+      customPages: [
+        'https://www.tsalon.tech/tools/',
+        'https://www.tsalon.tech/en/tools/',
+        'https://www.tsalon.tech/whenreset/',
+        'https://www.tsalon.tech/en/whenreset/',
+        'https://www.tsalon.tech/tokenrank/',
+        'https://www.tsalon.tech/en/tokenrank/',
+      ],
+      filter: (page) => !['/join/', '/reset/', '/whenrest/', '.png', '.svg'].some((suffix) => page.endsWith(suffix)),
       serialize: (item) => {
         const lastmod = lastmodFor(item.url);
         return lastmod ? { ...item, lastmod } : item;

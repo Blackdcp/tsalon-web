@@ -1,0 +1,332 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { archiveEn, cityEn, talkSpeakerEn, talkTitleEn } from '../data/en';
+import {
+  GALLERY_TITLES_EN,
+  RECORDING_SUMMARIES_EN,
+  RECORDING_TITLES_EN,
+  SPEAKERS,
+  portraitSrc,
+  portraitStyle,
+  speakerName,
+  type Locale,
+} from '../lib/community';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  initialView?: 'all' | 'salon' | 'chat' | 'gallery' | 'recording';
+  pageTitle?: string;
+  pageDescription?: string;
+  alternatePath?: string;
+}
+
+const {
+  locale,
+  initialView = 'all',
+  pageTitle,
+  pageDescription,
+  alternatePath,
+} = Astro.props;
+
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+
+const events = await getCollection(en ? 'eventsEn' : 'events', ({ data }) => !data.draft);
+const archive = await getCollection('activityArchive');
+const talks = await getCollection('talks');
+const recordings = await getCollection('recordings');
+const publishedArticles = await getCollection(en ? 'articlesEn' : 'articles', ({ data }) => !data.draft && !data.seo.noindex);
+const gallery = (await getCollection('gallery')).sort((a, b) => a.data.order - b.data.order);
+const refId = (ref: string | { id: string }) => (typeof ref === 'string' ? ref : ref.id);
+const recordingArticleCount = new Map<string, number>();
+for (const article of publishedArticles) {
+  for (const ref of (article.data as Record<string, any>).relatedRecordings ?? []) {
+    const rid = refId(ref);
+    recordingArticleCount.set(rid, (recordingArticleCount.get(rid) ?? 0) + 1);
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const fmtDuration = (seconds: number) =>
+  [seconds >= 3600 ? Math.floor(seconds / 3600) : null, pad(Math.floor(seconds / 60) % 60), pad(seconds % 60)]
+    .filter((v) => v !== null)
+    .join(':');
+
+const cityLabel = (city?: string) => {
+  if (!city) return '';
+  if (en) return cityEn[city] ?? city;
+  return ({ 海淀: '北京', 闵行: '上海' } as Record<string, string>)[city] ?? city;
+};
+const citySlug = (city?: string) => {
+  if (!city) return '';
+  const mapped = cityEn[city] ?? city;
+  return mapped.toLowerCase();
+};
+
+const artFiles = ['events-teal-coral', 'writing-cobalt', 'tchat-ochre', 'topics-amethyst'];
+
+interface HubSession {
+  id: string;
+  href: string;
+  title: string;
+  summary: string;
+  date: string;
+  city: string;
+  cityFilter: string;
+  views: string[];
+  kindLabel: string;
+  duration?: string;
+  artIdx: number;
+  speakers: typeof SPEAKERS;
+}
+
+const sessions: HubSession[] = [
+  ...events
+    .filter((e) => e.id !== 'tchat-series-launch')
+    .map((e, i) => {
+      const c = cityLabel(e.data.city);
+      return {
+        id: e.id,
+        href: url(`/events/${e.id}/`),
+        title: e.data.title.replace(/｜.*$/, '').replace(/\s*\|.*$/, ''),
+        summary: e.data.summary,
+        date: e.data.startDate.toISOString().slice(0, 10),
+        city: c,
+        cityFilter: citySlug(e.data.city),
+        views: ['salon'],
+        kindLabel: t('线下沙龙', 'In person'),
+        artIdx: [0, 3, 0][i % 3],
+        speakers: SPEAKERS.filter((p) => p.events.includes(e.id)),
+      };
+    }),
+  ...archive.map((e, i) => {
+    const tr = archiveEn[e.id];
+    const c = en ? tr?.city ?? cityLabel(e.data.city) : cityLabel(e.data.city);
+    return {
+      id: e.id,
+      href: url(`/events/archive/${e.id}/`),
+      title: (en ? tr?.title ?? e.id : e.data.title).replace(/ - T 技术沙龙$| — T Salon$/, ''),
+      summary: en ? tr?.summary ?? 'T Salon community event archive.' : e.data.summary,
+      date: e.data.startDate.toISOString().slice(0, 10),
+      city: c,
+      cityFilter: e.id === 'hdx-7732324341700' ? 'shenzhen shanghai' : citySlug(e.data.city),
+      views: e.data.mode === 'online' ? ['online', 'salon'] : ['salon'],
+      kindLabel: e.data.mode === 'online' ? t('线上直播', 'Livestream') : t('线下沙龙', 'In person'),
+      artIdx: [1, 2, 0, 3][i % 4],
+      speakers: SPEAKERS.filter((p) => p.events.includes(e.id)),
+    };
+  }),
+  ...talks.map((tk) => {
+    const secs = tk.data.videoParts.reduce((sum, p) => sum + p.durationSeconds, 0);
+    return {
+      id: tk.id,
+      href: url(`/talks/${tk.id}/`),
+      title: en ? talkTitleEn[tk.id] ?? tk.id : tk.data.title,
+      summary: en
+        ? `Engineering talk and one-on-one interview with ${talkSpeakerEn[tk.id] ?? 'T Salon guest'}.`
+        : tk.data.summary,
+      date: (tk.data.uploadedAt ?? '2022-05-01').slice(0, 10),
+      city: t('线上', 'Online'),
+      cityFilter: 'online',
+      views: ['chat'],
+      kindLabel: t(`T Chat 第 ${tk.data.episode} 期`, `T Chat · Episode ${tk.data.episode}`),
+      duration: secs ? fmtDuration(secs) : undefined,
+      artIdx: [2, 1, 3, 0][(17 - tk.data.episode) % 4],
+      speakers: SPEAKERS.filter((p) => p.events.includes(tk.id)),
+    };
+  }),
+  ...recordings.map((rec, i) => {
+    const city =
+      rec.id === 'shenzhen-frontend-challenges'
+        ? t('深圳', 'Shenzhen')
+        : rec.id === 'shanghai-mobile-practices'
+          ? t('上海', 'Shanghai')
+          : '';
+    const secs = rec.data.videoParts.reduce((sum, p) => sum + p.durationSeconds, 0);
+    return {
+      id: rec.id,
+      href: url(`/recordings/${rec.id}/`),
+      title: en ? RECORDING_TITLES_EN[rec.id] ?? rec.id : rec.data.title,
+      summary: en ? RECORDING_SUMMARIES_EN[rec.id] ?? 'T Salon session recording.' : rec.data.summary,
+      date: (rec.data.eventDate || rec.data.uploadedAt).slice(0, 10),
+      city,
+      cityFilter: citySlug(city),
+      views: city ? ['recording', 'salon'] : ['recording'],
+      kindLabel:
+        (recordingArticleCount.get(rec.id) ?? 0) > 0
+          ? t('现场录像 · 含整理文章', 'Recording · Recap')
+          : t('现场录像', 'Recording'),
+      duration: secs ? fmtDuration(secs) : undefined,
+      artIdx: [0, 2, 1, 3][i % 4],
+      speakers: SPEAKERS.filter((p) => p.events.includes(rec.id)),
+    };
+  }),
+];
+
+const featuredIds = ['hdx-7870619038900', 'tchat-17', 'hdx-6704677921900'];
+const ordered = [
+  ...featuredIds.map((id) => sessions.find((s) => s.id === id)).filter((s): s is HubSession => Boolean(s)),
+  ...sessions.filter((s) => !featuredIds.includes(s.id)).sort((a, b) => b.date.localeCompare(a.date)),
+];
+
+const recordingOnly = initialView === 'recording';
+const displayList = recordingOnly ? sessions.filter((s) => s.views.includes('recording')).sort((a, b) => b.date.localeCompare(a.date)) : ordered;
+
+const viewLabels: Record<string, string> = {
+  all: t('全部现场', 'All events'),
+  salon: t('线下沙龙', 'In person'),
+  chat: t('T Chat 17 期', 'T Chat · 17'),
+  gallery: t('现场相册', 'Gallery'),
+  recording: t('分享录像', 'Recordings'),
+};
+const tabs = (['all', 'salon', 'chat', 'gallery'] as const).map((id) => [id, viewLabels[id]]);
+const cities = [
+  ['beijing', t('北京', 'Beijing')],
+  ['shanghai', t('上海', 'Shanghai')],
+  ['shenzhen', t('深圳', 'Shenzhen')],
+  ['online', t('线上', 'Online')],
+] as const;
+
+const heading = pageTitle ?? (initialView === 'all' ? t('现场', 'Events') : viewLabels[initialView]);
+const desc =
+  pageDescription ??
+  (recordingOnly
+    ? t('按上传时间回看社区录播，每段均可直达原片。', 'Browse community recordings by upload date. Each chapter links to the original video.')
+    : t(
+        '从周末的线下沙龙到一对一的 T Chat，回看工程师们的演示、追问与讨论。',
+        'Revisit demos, questions and conversations from weekend meetups and one-on-one T Chat interviews.',
+      ));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: heading,
+  description: desc,
+  url: `https://www.tsalon.tech${Astro.url.pathname}`,
+  inLanguage: en ? 'en' : 'zh-CN',
+};
+---
+<BaseLayout
+  locale={locale}
+  title={`${heading} · T Salon`}
+  description={desc}
+  alternatePath={alternatePath}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <section class="wrap archive-page" data-archive={recordingOnly ? undefined : initialView}>
+      <div class="page-head">
+        <h1>{heading}</h1>
+        <p>{desc}</p>
+      </div>
+
+      {!recordingOnly && (
+        <div class="archive-controls">
+          <div>
+            {tabs.map(([id, label]) => (
+              <button type="button" data-archive-view={id} aria-pressed={id === initialView ? 'true' : 'false'}>{label}</button>
+            ))}
+          </div>
+          <label class="archive-select">
+            <select data-archive-select="city" aria-label={t('全部城市', 'All cities')}>
+              <option value="">{t('全部城市', 'All cities')}</option>
+              {cities.map(([id, label]) => (
+                <option value={id}>{label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+
+      <div class="archive-grid" aria-live="polite">
+        {displayList.map((item, i) => {
+          const [year, month, day] = item.date.split('-');
+          const visible = recordingOnly || initialView === 'all' || item.views.includes(initialView);
+          const metaLine = [item.city, item.kindLabel, item.duration].filter(Boolean).join(' · ');
+          return (
+            <article
+              class="archive-item session-tile"
+              data-views={`all ${item.views.join(' ')}`}
+              data-filter={item.cityFilter}
+              hidden={!visible}
+            >
+              <div class="session-image">
+                <img
+                  class="archive-oil"
+                  alt=""
+                  src={`/images/studio/art-${artFiles[item.artIdx]}.jpg`}
+                  style={`object-position:50% ${15 + ((i * 27) % 78)}%`}
+                  loading="lazy"
+                />
+                <time datetime={item.date}>
+                  <span>{year}</span>
+                  {month}.{day}
+                </time>
+                {item.speakers.length > 0 && (
+                  <span class="archive-stack">
+                    {item.speakers.slice(0, 4).map((p) => (
+                      <a href={url(`/people/${p.slug}/`)} title={speakerName(p, locale)}>
+                        <span class="portrait">
+                          <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} loading="lazy" />
+                        </span>
+                      </a>
+                    ))}
+                  </span>
+                )}
+              </div>
+              <div class="session-meta">{metaLine}</div>
+              <h2>
+                <a href={item.href}>{item.title}</a>
+              </h2>
+              <p>{item.summary}</p>
+            </article>
+          );
+        })}
+
+        {!recordingOnly &&
+          gallery.map((photo, idx) => {
+            const photoTitle = en ? GALLERY_TITLES_EN[idx] ?? `T Salon ${photo.data.year}` : photo.data.title;
+            const photoAlt = en ? photoTitle : photo.data.coverAlt;
+            const photoCity = cityLabel(photo.data.city);
+            return (
+              <button
+                type="button"
+                class="archive-item archive-photo"
+                data-views="gallery"
+                data-filter={citySlug(photo.data.city)}
+                hidden={initialView !== 'gallery'}
+              >
+                <img loading="lazy" src={photo.data.cover} alt={photoAlt} />
+                <span class="session-meta">{[photo.data.year, photoCity].filter(Boolean).join(' · ')}</span>
+                <strong>{photoTitle}</strong>
+              </button>
+            );
+          })}
+      </div>
+
+      {!recordingOnly && (
+        <>
+          <div class="archive-empty" hidden>
+            <p>{t('该筛选下还没有记录。', 'No entries match these filters.')}</p>
+            <button class="pill outline" type="button" data-clear>{t('清除筛选', 'Clear filters')}</button>
+          </div>
+          <div class="archive-end">
+            <a href={url('/recordings/')}>{t('浏览全部录像', 'Browse recordings')}</a>
+            <a href={url('/events/tchat-series-launch/')}>{t('T Chat 的由来', 'How T Chat began')}</a>
+          </div>
+          <dialog class="archive-lightbox" aria-label={t('现场相册', 'Gallery')}>
+            <figure><figcaption></figcaption></figure>
+            <div>
+              <button type="button" data-step="-1">{t('上一张', 'Previous')}</button>
+              <button type="button" data-close>{t('关闭', 'Close')}</button>
+              <button type="button" data-step="1">{t('下一张', 'Next')}</button>
+            </div>
+          </dialog>
+        </>
+      )}
+    </section>
+  </main>
+</BaseLayout>

@@ -1,0 +1,189 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import partnersData from '../data/partners.json';
+import { partnerEn } from '../data/en';
+import { ORGANIZERS, type Locale } from '../lib/community';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  mode?: 'about' | 'contact';
+}
+
+const { locale, mode = 'about' } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+
+const title = mode === 'contact' ? t('联系 T Salon', 'Contact T Salon') : t('十年，和同行在场', 'A decade among peers');
+const description = t(
+  '2016 年，T Salon 始于苹果开发者社区。十年来，我们在五座城市相遇，从 Swift 一路聊到 AI Agent。',
+  'From a circle of Apple developers in 2016 to AI engineering today, our community has met in five cities over ten years.',
+);
+
+const years = [
+  [
+    '2016',
+    t('从一个 iOS 问题开始', 'It started with an iOS question'),
+    t(
+      '2016 年 3 月，一群苹果开发者发起了 T Salon。七月，大家带着电脑挤在一间会议室里，围着投影上的代码讨论。',
+      'Apple developers started T Salon in March 2016. That July, a group of engineers gathered around a projector to work through code together.',
+    ),
+    'gallery/gallery-17.jpeg',
+    t('2016 年 7 月，第一年的线下合影', 'July 2016, a first-year gathering'),
+  ],
+  [
+    '2018',
+    t('Swift 让更多人坐到了一起', 'Swift brought us together'),
+    t(
+      '我们和 SwiftGG 等开发者社区一起办活动。小房间里的讨论走进了更大的会场，台下的追问也越来越具体。',
+      'We joined forces with communities including SwiftGG. As the rooms grew larger, the questions from the floor became more specific.',
+    ),
+    'swift-2018-group.png',
+    t('Swift 开发者合影', 'The Swift community'),
+  ],
+  [
+    '2022',
+    t('把追问留在镜头里', 'Keeping the follow-up on record'),
+    t(
+      'T Salon 和老司机周报共同推出 T Chat。半场讲实践，半场一对一问答，17 期对谈从编译器聊到团队协作。',
+      'With Laosiji Weekly we launched T Chat. In 17 sessions, a talk followed by a one-on-one conversation took us from compilers to team practices.',
+    ),
+    'gallery/gallery-1.jpeg',
+    t('深圳，大前端技术现场', 'Frontend salon in Shenzhen'),
+  ],
+  [
+    '2026',
+    t('从 Demo 到生产', 'From demo to production'),
+    t(
+      '十年后，在上海的 AI 工程现场，问题换成了模型路由、记忆迁移和上线后的成本。会场散了，同行之间的讨论还在继续。',
+      'A decade later in Shanghai, engineers compare model routing, memory migrations and operating costs. The discussion continues over dinner.',
+    ),
+    'community-dinner.jpeg',
+    t('社区成员围桌夜聊', 'An evening with the community'),
+  ],
+] as const;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'T Salon',
+  alternateName: en ? 'T Salon Developer Community' : 'T 技术沙龙',
+  url: 'https://www.tsalon.tech/',
+  logo: 'https://www.tsalon.tech/images/logo-dark.png',
+  foundingDate: '2016-03',
+  description,
+  sameAs: ['https://github.com/Code-T', 'https://space.bilibili.com/488340243'],
+};
+---
+<BaseLayout
+  locale={locale}
+  title={`${title} · T Salon`}
+  description={description}
+  image="/images/gallery/gallery-17.jpeg"
+  alternatePath={mode === 'contact' ? (en ? '/contact/' : '/en/contact/') : en ? '/about/' : '/en/about/'}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <div class="wrap">
+      <div class="page-head">
+        <h1>{title}</h1>
+        <p>{description}</p>
+        {mode === 'about' && (
+          <a class="arrow" href={url('/people/')}>{t('查看分享者名录', 'View the speaker directory')}</a>
+        )}
+      </div>
+      {mode === 'about' && (
+        <div class="history" id="history">
+          {years.map(([year, heading, text, src, alt]) => (
+            <article id={`year-${year}`}>
+              <div>
+                <strong>{year}</strong>
+                <h2>{heading}</h2>
+                <p>{text}</p>
+              </div>
+              <figure>
+                <img src={`/images/${src}`} alt={alt} loading="lazy" />
+                <figcaption>{alt}</figcaption>
+              </figure>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+
+    {mode === 'about' && (
+      <section class="partners wrap" id="partners">
+        <h2>{t(`与 ${partnersData.length} 家伙伴同行`, `Alongside ${partnersData.length} partners`)}</h2>
+        <div>
+          {partnersData.map((p) => {
+            const pName = en ? partnerEn[p.id] ?? p.name : p.name;
+            return <img src={p.logo} alt={pName} title={pName} />;
+          })}
+        </div>
+      </section>
+    )}
+
+    <section class="wrap join" id="join">
+      <h2>{t('下一次，和我们一起', 'Join the next conversation')}</h2>
+      <div class="connections">
+        <article id="speak">
+          <span id="cooperate" aria-hidden="true"></span>
+          <img src="/images/connect/wechat-cooperation-qr.png" alt="Black · WeChat" />
+          <h3>{t('申请成为分享者', 'Apply to speak')}</h3>
+          <p>
+            {t(
+              '微信扫码联系 Black。请发来你的姓名、城市、工程问题与分享提纲。',
+              'Scan to contact Black on WeChat. Include your name, city, engineering question and talk outline.',
+            )}
+          </p>
+          <button
+            type="button"
+            data-copy={t(
+              '分享申请｜姓名、城市、工程问题、解决过程、可公开的案例',
+              'Talk proposal | Name, city, problem, approach and a case you can share',
+            )}
+          >
+            {t('复制投稿提纲', 'Copy proposal outline')}
+          </button>
+        </article>
+        <article id="official">
+          <img src="/images/connect/wechat-official.jpg" alt="codetsalon · WeChat" />
+          <h3>{t('加入微信交流群', 'Join on WeChat')}</h3>
+          <p>
+            {t(
+              '扫码关注公众号 codetsalon，留言说明所在城市与技术方向。',
+              'Follow codetsalon and send your city and engineering interests to join the community.',
+            )}
+          </p>
+          <button type="button" data-copy="codetsalon">{t('复制公众号 ID', 'Copy WeChat ID')}</button>
+        </article>
+      </div>
+    </section>
+
+    {mode === 'about' && (
+      <section class="wrap organizers" id="organizers" aria-labelledby="organizers-title">
+        <h2 id="organizers-title">{t('发起人', 'Co-founders')}</h2>
+        <div class="organizer-grid">
+          {ORGANIZERS.map((person) => {
+            const name = en ? person.enName : person.name;
+            const role = t('发起人', 'Co-founder');
+            const alt = en ? `${name} · T Salon co-founder` : `${person.name}${person.handle ? ` ${person.handle}` : ''} · T Salon 发起人`;
+            return (
+              <article class="organizer-card" id={`organizer-${person.id}`}>
+                <img class="organizer-avatar" src={person.avatar} width="68" height="68" alt={alt} />
+                <div>
+                  <h3>
+                    {name}
+                    {person.handle && <span> · {person.handle}</span>}
+                  </h3>
+                  <span class="organizer-role">{role}</span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    )}
+  </main>
+</BaseLayout>

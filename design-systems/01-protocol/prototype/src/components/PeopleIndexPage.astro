@@ -1,0 +1,104 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  DOMAINS,
+  SPEAKERS,
+  domainName,
+  portraitSrc,
+  portraitStyle,
+  speakerName,
+  speakerRole,
+  type Locale,
+} from '../lib/community';
+import { localizedPath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const en = locale === 'en';
+const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
+const url = (path: string) => localizedPath(path, locale);
+
+const title = t('分享者名录', 'Speaker directory');
+const intro = t(
+  '35 位分享者。按技术方向找到同行，回看他们的现场、对谈与文章。',
+  'Meet 35 speakers through their work, from live demos and interviews to engineering essays.',
+);
+const views = [
+  ['all', t(`全部 ${SPEAKERS.length} 位`, `All ${SPEAKERS.length}`)],
+  ['chat', t('T Chat 嘉宾', 'T Chat guests')],
+  ['salon', t('线下分享者', 'In person')],
+] as const;
+
+const roleTags = (p: (typeof SPEAKERS)[number]) =>
+  [
+    'all',
+    p.episode || p.slug === 'xie-wenqing' ? 'chat' : '',
+    p.events.some((id) => id.startsWith('hdx-') || id === 'shenzhen-frontend-challenges') ? 'salon' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: title,
+  description: intro,
+  url: `https://www.tsalon.tech${url('/people/')}`,
+  inLanguage: en ? 'en' : 'zh-CN',
+};
+---
+<BaseLayout
+  locale={locale}
+  title={`${title} · T Salon`}
+  description={intro}
+  alternatePath={en ? '/people/' : '/en/people/'}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main">
+    <section class="wrap archive-page" data-archive="all">
+      <div class="page-head">
+        <h1>{title}</h1>
+        <p>{intro}</p>
+      </div>
+      <div class="archive-controls">
+        <div>
+          {views.map(([id, label]) => (
+            <button type="button" data-archive-view={id} aria-pressed={id === 'all' ? 'true' : 'false'}>{label}</button>
+          ))}
+        </div>
+        <label class="archive-select">
+          <select data-archive-select="domain" aria-label={t('全部领域', 'All fields')}>
+            <option value="">{t('全部领域', 'All fields')}</option>
+            {DOMAINS.map((d) => (
+              <option value={d.id}>{en ? d.en : d.zh}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div class="archive-directory" aria-live="polite">
+        {SPEAKERS.map((p) => (
+          <a
+            class="archive-item person-tile"
+            href={url(`/people/${p.slug}/`)}
+            data-views={roleTags(p)}
+            data-filter={p.domain}
+          >
+            <span class="portrait">
+              <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} loading="lazy" />
+            </span>
+            <h2>{speakerName(p, locale)}</h2>
+            <p>{speakerRole(p, locale)}</p>
+            <span class="person-field">{domainName(p.domain, locale)}</span>
+          </a>
+        ))}
+      </div>
+      <div class="archive-empty" hidden>
+        <p>{t('该筛选下还没有记录。', 'No entries match these filters.')}</p>
+        <button class="pill outline" type="button" data-clear>{t('清除筛选', 'Clear filters')}</button>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

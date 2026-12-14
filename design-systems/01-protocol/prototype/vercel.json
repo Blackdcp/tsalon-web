@@ -70,26 +70,6 @@
       "permanent": true
     },
     {
-      "source": "/gallery",
-      "destination": "/history/",
-      "permanent": true
-    },
-    {
-      "source": "/gallery/(.*)",
-      "destination": "/history/$1",
-      "permanent": true
-    },
-    {
-      "source": "/en/gallery",
-      "destination": "/en/history/",
-      "permanent": true
-    },
-    {
-      "source": "/en/gallery/(.*)",
-      "destination": "/en/history/$1",
-      "permanent": true
-    },
-    {
       "source": "/stories",
       "destination": "/events/",
       "permanent": true
