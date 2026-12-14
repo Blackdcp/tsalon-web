@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { type Locale } from '../lib/community';
 import { localizedPath } from '../lib/i18n';
+import { badgeEmbeds } from '../pages/tools/badge.svg.ts';
 
 interface Props {
   locale: Locale;
@@ -32,7 +33,8 @@ const submitCategories = [
   ['other', t('其他实用工具', 'Other developer tools')],
 ] as const;
 
-const defaultBadgeCode = `<a href="https://www.tsalon.tech${url('/tools/')}" target="_blank" rel="noopener"><img src="https://www.tsalon.tech/tools/badge.svg" alt="Featured on T Salon" width="168" height="36" /></a>`;
+const toolsUrl = `https://www.tsalon.tech${url('/tools/')}`;
+const badges = badgeEmbeds(toolsUrl);
 
 const jsonLd = [
   {
@@ -107,18 +109,31 @@ const jsonLd = [
             </div>
 
             <div class="submit-badge-box">
-              <h3>{t('展示 T Salon 社区徽章，享 48 小时优先审核', 'Add the T Salon badge for priority 48-hour review')}</h3>
+              <h3>{t('T Salon 社区徽章', 'T Salon community badge')}</h3>
               <p>
                 {t(
-                  '在你的产品官网页脚或 GitHub README 挂上这枚极简徽章（完全可选），提交后我们将优先复核并在工具目录推荐展示。',
-                  'Optional: place this minimalist badge on your homepage or GitHub README to receive priority review and featured placement.',
+                  '在官网或 GitHub README 展示徽章，即可享受 48 小时优先审核。是否添加由你决定。',
+                  'Add the badge to your website or GitHub README for priority review within 48 hours. It’s optional.',
                 )}
               </p>
-              <div class="submit-badge-preview">
-                <img src="/tools/badge.svg" alt="Featured on T Salon" width="168" height="36" />
-                <button type="button" class="pill outline" style="min-height:36px;padding-inline:14px;font-size:13px;" data-copy={defaultBadgeCode}>
-                  {t('复制徽章代码', 'Copy badge HTML')}
-                </button>
+              <div class="submit-badge-picker" data-tools-url={toolsUrl}>
+                <div class="submit-badge-toolbar">
+                  <div class="submit-badge-tabs" role="group" aria-label={t('徽章主题', 'Badge theme')}>
+                    {badges.map(({ theme }) => (
+                      <button type="button" data-theme={theme} aria-pressed={theme === 'dark'}>
+                        {theme === 'dark' ? t('暗色徽章', 'Dark') : t('浅色徽章', 'Light')}
+                      </button>
+                    ))}
+                  </div>
+                  <span>216 × 52 px</span>
+                </div>
+                <div class="submit-badge-preview" data-theme="dark">
+                  <img src={badges[0].src} alt="Featured on T Salon" width="216" height="52" />
+                </div>
+                <div class="submit-badge-actions">
+                  <button type="button" data-copy={badges[0].html}>{t('复制 HTML', 'Copy HTML')}</button>
+                  <button type="button" data-copy={badges[0].markdown}>{t('复制 Markdown', 'Copy Markdown')}</button>
+                </div>
               </div>
             </div>
 
@@ -234,15 +249,12 @@ const jsonLd = [
               <div class="submit-feedback" role="status" aria-live="polite" hidden></div>
 
               <div class="submit-badge-box" data-submit-badge hidden>
-                <h3>{t('已入队！可选挂上你的专属收录徽章', 'You’re in the queue! Optional: add your T Salon badge')}</h3>
-                <div class="submit-badge-code">
-                  <pre><code>{defaultBadgeCode}</code></pre>
-                  <div>
-                    <button type="button" class="pill outline" style="min-height:36px;padding-inline:14px;font-size:13px;" data-copy={defaultBadgeCode}>
-                      {t('复制徽章 HTML', 'Copy badge HTML')}
-                    </button>
-                  </div>
-                </div>
+                <h3>{t('你的工具收录徽章', 'Your listing badge')}</h3>
+                <p>{t('审核通过后，徽章将直接链接到你的工具页。', 'Once approved, the badge will link directly to your tool’s listing.')}</p>
+                <details class="submit-badge-code">
+                  <summary>{t('查看 HTML 代码', 'View HTML code')}</summary>
+                  <pre><code>{badges[0].html}</code></pre>
+                </details>
               </div>
 
               <p class="submit-privacy">
@@ -261,4 +273,47 @@ const jsonLd = [
       </section>
     </div>
   </main>
+  <script>
+    import { badgeEmbeds } from '../pages/tools/badge.svg.ts';
+
+    const picker = document.querySelector<HTMLElement>('.submit-badge-picker')!;
+    const result = document.querySelector<HTMLElement>('[data-submit-badge]')!;
+    const code = result.querySelector('code')!;
+    const toolsUrl = picker.dataset.toolsUrl!;
+    const pickers = [picker, picker.cloneNode(true) as HTMLElement];
+    result.querySelector('details')!.before(pickers[1]);
+
+    let badges = badgeEmbeds(toolsUrl);
+    let selected = badges[0];
+
+    function showBadge(theme: string) {
+      selected = badges.find(badge => badge.theme === theme) ?? badges[0];
+      for (const box of pickers) {
+        for (const button of box.querySelectorAll<HTMLButtonElement>('button[data-theme]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.theme === selected.theme));
+        }
+        const preview = box.querySelector<HTMLElement>('.submit-badge-preview')!;
+        preview.dataset.theme = selected.theme;
+        preview.querySelector('img')!.src = selected.src;
+        const [html, markdown] = box.querySelectorAll<HTMLButtonElement>('[data-copy]');
+        html.dataset.copy = selected.html;
+        markdown.dataset.copy = selected.markdown;
+      }
+      code.textContent = selected.html;
+    }
+
+    for (const box of pickers) {
+      for (const button of box.querySelectorAll<HTMLButtonElement>('button[data-theme]')) {
+        button.addEventListener('click', () => showBadge(button.dataset.theme!));
+      }
+    }
+
+    // v2.js writes the listing URL into a legacy snippet just before the successful reset.
+    result.closest('form')!.addEventListener('reset', () => {
+      if (result.hidden) return;
+      const target = code.textContent?.match(/href="([^"]+)"/)?.[1];
+      badges = badgeEmbeds(target?.startsWith(toolsUrl) ? target : toolsUrl);
+      showBadge(selected.theme);
+    });
+  </script>
 </BaseLayout>

@@ -10,8 +10,8 @@
   --color-surface-raised: #fafafb;
   --color-line: #e8e8ed;
   --color-line-strong: #d4d6dd;
-  --color-signal: #1d1f23;
-  --color-signal-dark: #0a0b0d;
+  --color-signal: #007367;
+  --color-signal-dark: #005c52;
   --color-success: #16654e;
   --color-warning: #9a5b00;
 
@@ -76,7 +76,7 @@
   --radius-card: 20px;
   --radius-pill: 999px;
   --shadow-raised: 0 24px 80px rgba(29, 31, 35, 0.08);
-  --focus-ring: 0 0 0 3px rgba(29, 31, 35, 0.18);
+  --focus-ring: 0 0 0 3px rgba(0, 115, 103, 0.22);
 
   /* Motion */
   --duration-fast: 140ms;
