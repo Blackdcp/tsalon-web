@@ -352,6 +352,7 @@ export function cleanLegacyEventHtml(rawHtml: string) {
     .replace(/(&nbsp;|\u00a0)+/g, ' ')
     .replace(/[↗↘]/g, '')
     .replace(/ *→ */g, '，')
+    .replace(/(<h[1-4]\b[^>]*>[^<]*?)[：:。\.，,！!；;]+(<\/h[1-4]>)/gi, '$1$2')
     .replace(/<p>\s*<\/p>/g, '')
     .trim();
 }
