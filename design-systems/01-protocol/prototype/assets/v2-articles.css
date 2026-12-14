@@ -62,7 +62,7 @@
 .wr-nav>a{display:block;margin-top:12px}
 .wr-nav .wr-session-link{margin-top:26px;border-top:1px solid var(--line);padding-top:20px}
 .wr-toc [data-depth='3']{padding-left:13px}
-.wr-publication .wr-toc a[aria-current]{color:#bd371c}
+.wr-publication .wr-toc a[aria-current]{color:var(--ink);font-weight:660}
 .wr-publication .wr-credits{margin:0 0 32px;background:var(--mist);border:0;padding:20px}
 .wr-publication .wr-text{max-width:700px;margin:auto;font-size:clamp(17px,1.35vw,18px);line-height:1.9}
 .wr-publication .wr-text:lang(en){line-height:1.78}

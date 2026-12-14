@@ -54,7 +54,7 @@ export const GET: APIRoute = async () => {
     })),
     { url: '/tools/', title: '工具目录', description: '社区与同行开发者做的实用小工具', keywords: '工具 tools' },
     { url: '/submit/', title: '提交你的工具', description: '向 T Salon 社区免费提交开发者工具', keywords: '提交工具 submit' },
-    { url: '/about/', title: '关于 T Salon', description: '2016 年始于苹果开发者社区，十年五城', keywords: '关于 发起人 十年' },
+    { url: '/about/', title: '关于 T Salon', description: '始于 2016 年的开发者社区，十年五城', keywords: '关于 发起人 十年' },
   ];
 
   return new Response(JSON.stringify(items), {

@@ -14,7 +14,7 @@ export const GET: APIRoute = async ({ site }) => {
   const lines = [
     '# T Salon',
     '',
-    '> T Salon is an in-person and online developer community founded by Apple developers in March 2016.',
+    '> T Salon is an independent in-person and online developer community founded in March 2016.',
     '> It covers the Apple developer ecosystem, AI engineering and products, embodied AI, and practical software engineering.',
     '> This collection includes community records and analysis of published technical material. Preserve the attribution and original sources listed in each article; see the site terms for reuse.',
     '',

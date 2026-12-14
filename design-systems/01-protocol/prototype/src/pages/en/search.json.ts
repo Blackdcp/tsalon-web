@@ -58,7 +58,7 @@ export const GET: APIRoute = async () => {
     })),
     { url: '/en/tools/', title: 'Tools directory', description: 'Practical developer tools from the T Salon community', keywords: 'tools directory' },
     { url: '/en/submit/', title: 'Submit a tool', description: 'Submit a developer tool to the T Salon community directory', keywords: 'submit tool' },
-    { url: '/en/about/', title: 'About T Salon', description: 'Founded by Apple developers in 2016 across five cities', keywords: 'about co-founders story' },
+    { url: '/en/about/', title: 'About T Salon', description: 'An independent developer community since 2016 across five cities', keywords: 'about co-founders story' },
   ];
 
   return new Response(JSON.stringify(items), {
