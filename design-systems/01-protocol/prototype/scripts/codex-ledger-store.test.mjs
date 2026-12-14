@@ -720,8 +720,8 @@ test('an ambiguous successful pointer response never deletes the active generati
   );
 
   const view = await readCodexLedgerView(redis, 'u1');
-  assert.equal(view.summary.lifetime.total, 110);
-  assert.equal(Object.keys(view.turns).length, 1);
+  assert.equal(view.summary.lifetime.total, 117);
+  assert.equal(Object.keys(view.turns).length, 2);
 });
 
 test('server canonical storage drops every unrecognized privacy field before Redis persistence', async () => {
@@ -778,21 +778,23 @@ test('first v5 sync removes only that device legacy Codex events and preserves C
   });
 });
 
-test('an empty corrected manifest removes stale canonical days but keeps unrelated events', async () => {
+test('an empty upload preserves historical canonical turns by default and clears only under maintenance prune', async () => {
   const redis = new FakeRedis();
   const key = 'user:u1:timeseries:2026-08-18';
   await syncCodexLedger(redis, 'u1', 'mac', ledgerPayload([turnRecord('old', 42)]));
   await redis.rpush(key, JSON.stringify({ tool: 'claude', tokens: 7, source: 'manual' }));
 
-  const summary = await syncCodexLedger(redis, 'u1', 'mac', ledgerPayload([]));
+  const preserved = await syncCodexLedger(redis, 'u1', 'mac', ledgerPayload([]));
+  assert.equal(preserved.lifetime.total, 42);
 
+  const summary = await syncCodexLedger(redis, 'u1', 'mac', ledgerPayload([]), { pruneMissing: true });
   assert.equal(summary.lifetime.total, 0);
   assert.deepEqual((await readCodexLedgerTimeseries(redis, 'u1', '2026-08-18')).map(JSON.parse), [
     { tool: 'claude', tokens: 7, source: 'manual' },
   ]);
 });
 
-test('a later authoritative empty upload clears a previously non-empty live ledger', async () => {
+test('a later empty upload preserves a previously non-empty live ledger against local pruning', async () => {
   const redis = new FakeRedis();
   const first = await kvModule.updateTokenUsageWithRedis(redis, 'u1', 'User', '', {}, 'mac', {
     codexLedger: ledgerPayload([turnRecord('authoritative-before-empty', 10)]),
@@ -800,14 +802,14 @@ test('a later authoritative empty upload clears a previously non-empty live ledg
   assert.equal(first.codex.total, 10);
   assert.equal(first.codex.turns, 1);
 
-  const cleared = await kvModule.updateTokenUsageWithRedis(redis, 'u1', 'User', '', {}, 'mac', {
+  const afterEmpty = await kvModule.updateTokenUsageWithRedis(redis, 'u1', 'User', '', {}, 'mac', {
     codexLedger: ledgerPayload([]),
   });
   const view = await readCodexLedgerView(redis, 'u1');
-  assert.equal(cleared.codex.total, 0);
-  assert.equal(cleared.codex.turns, 0);
-  assert.deepEqual(view.turns, Object.create(null));
-  assert.deepEqual(view.state.devices.mac.manifest.turn_keys, []);
+  assert.equal(afterEmpty.codex.total, 10);
+  assert.equal(afterEmpty.codex.turns, 1);
+  assert.equal(Object.keys(view.turns).length, 1);
+  assert.equal(view.state.devices.mac.manifest.turn_keys.length, 1);
 });
 
 test('sync rejects payloads outside the full v5 protocol before changing Redis', async () => {
@@ -963,16 +965,26 @@ test('ledger update writes one canonical Codex event and continues non-Codex his
   assert.equal(await redis.get('user:u1:update-lock'), null);
 });
 
-test('empty positional history still honors the seventh complete-tools argument', async () => {
+test('positional history honors the seventh complete-tools argument while preserving unmentioned historical dates', async () => {
   const redis = new FakeRedis();
-  const key = 'user:u1:timeseries:2026-08-18';
-  await redis.rpush(key, JSON.stringify({
+  const olderKey = 'user:u1:timeseries:2026-08-17';
+  const updatedKey = 'user:u1:timeseries:2026-08-18';
+  await redis.rpush(olderKey, JSON.stringify({
+    tool: 'claude', deviceId: 'mac', tokens: 5, source: 'agent-history-v2',
+  }));
+  await redis.rpush(updatedKey, JSON.stringify({
     tool: 'claude', deviceId: 'mac', tokens: 7, source: 'agent-history-v2',
   }));
 
-  await kvModule.updateTokenUsageWithRedis(redis, 'u1', 'User', '', {}, 'mac', {}, ['claude']);
+  await kvModule.updateTokenUsageWithRedis(redis, 'u1', 'User', '', {}, 'mac', {
+    '2026-08-18': { claude: { total: 15, raw_total: 15 } },
+  }, ['claude']);
 
-  assert.deepEqual(await redis.lrange(key, 0, -1), []);
+  assert.equal((await redis.lrange(olderKey, 0, -1)).length, 1);
+  const updated = (await redis.lrange(updatedKey, 0, -1)).map(JSON.parse);
+  assert.equal(updated.length, 1);
+  assert.equal(updated[0].tokens, 15);
+  assert.equal(updated[0].source, 'agent-history-v2');
   assert.equal(await redis.get('user:u1:update-lock'), null);
 });
 

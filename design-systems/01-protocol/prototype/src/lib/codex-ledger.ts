@@ -30,6 +30,7 @@ export interface RedisCommitOperations {
 
 export interface SyncCodexLedgerOptions {
   commit?: (operations: RedisCommitOperations) => Promise<void>;
+  pruneMissing?: boolean;
 }
 
 const COUNTERS = ['input_total', 'net_new_input', 'output', 'cache_read', 'cache_write', 'total', 'norm'];
@@ -481,8 +482,10 @@ export async function readCodexLedgerTimeseries(
     const event = parseEvent(raw);
     if (!event) return true;
     if (event.source === 'codex-ledger-v5') return false;
+    // Codex v5 ledger supersedes native `codex` events only; `codex_proxy`
+    // (OpenCodex / CodexManager proxy traffic) is never in the v5 ledger.
     return !(migratedDevices.has(String(event.deviceId || ''))
-      && (event.tool === 'codex' || event.tool === 'codex_proxy'));
+      && event.tool === 'codex');
   });
   let pendingTimeseries = generationTimeseriesByView.get(resolved);
   if (!pendingTimeseries) {
@@ -826,12 +829,18 @@ export async function syncCodexLedger(
 
   await compactActiveLegacyGeneration(redis, userId, previousView);
 
-  const canonical = reconcileDeviceTurns(existing, deviceId, validIncoming);
+  const canonical = reconcileDeviceTurns(existing, deviceId, validIncoming, {
+    pruneMissing: Boolean(options.pruneMissing),
+  });
   previousView.turns = Object.create(null);
   existing = Object.create(null);
+  const retainedTurnKeys = Object.entries(canonical as Record<string, any>)
+    .filter(([, envelope]) => Object.hasOwn((envelope as any)?.device_versions || {}, deviceId))
+    .map(([turnKey]) => turnKey)
+    .sort();
   const manifest = {
     manifest_hash: payload.manifest_hash,
-    turn_keys: validIncoming.map((record) => record.turn_key).sort(),
+    turn_keys: retainedTurnKeys,
   };
 
   const summary = aggregateCanonicalTurns(canonical);

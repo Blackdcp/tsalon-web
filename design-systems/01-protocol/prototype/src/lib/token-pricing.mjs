@@ -8,8 +8,20 @@ export const MODEL_PRICING = Object.freeze(Object.assign(Object.create(null), {
   'gpt-5.6-luna': { input: 0.2, cacheRead: 0.02, cacheWrite: 0.25, output: 1.2 },
   'claude-fable-5': { input: 10, cacheRead: 1, cacheWrite: 12.5, output: 50 },
   'claude-3-5-sonnet': { input: 3, cacheRead: 0.3, cacheWrite: 3.75, output: 15 },
-  // OpenAI / Codex families
+  // OpenAI / Codex GPT-6 & GPT-5 families
+  'gpt-6.3-astra': { input: 5, cacheRead: 0.5, cacheWrite: 6.25, output: 25 },
+  'gpt-6.2-astra': { input: 5, cacheRead: 0.5, cacheWrite: 6.25, output: 25 },
+  'gpt-6.2-sol': { input: 4, cacheRead: 0.4, cacheWrite: 5, output: 20 },
+  'gpt-6.1-sol': { input: 4, cacheRead: 0.4, cacheWrite: 5, output: 20 },
+  'gpt-6.1-terra': { input: 2, cacheRead: 0.2, cacheWrite: 2.5, output: 12 },
+  'gpt-6-astra': { input: 5, cacheRead: 0.5, cacheWrite: 6.25, output: 25 },
+  'gpt-6-sol': { input: 4, cacheRead: 0.4, cacheWrite: 5, output: 20 },
+  'gpt-6-terra': { input: 2, cacheRead: 0.2, cacheWrite: 2.5, output: 12 },
+  'gpt-6-luna': { input: 0.2, cacheRead: 0.02, cacheWrite: 0.25, output: 1.2 },
+  'gpt-5.5': { input: 3, cacheRead: 0.3, cacheWrite: 3.75, output: 15 },
   'gpt-5.4': { input: 2.5, cacheRead: 0.25, cacheWrite: 2.5, output: 15 },
+  'gpt-5.4-mini': { input: 0.4, cacheRead: 0.04, cacheWrite: 0.4, output: 2 },
+  'codex-auto-review': { input: 1.5, cacheRead: 0.15, cacheWrite: 1.5, output: 6 },
   'gpt-5.3-codex': { input: 1.75, cacheRead: 0.175, cacheWrite: 1.75, output: 14 },
   'gpt-5.2-codex': { input: 1.75, cacheRead: 0.175, cacheWrite: 1.75, output: 14 },
   'gpt-5.2': { input: 1.75, cacheRead: 0.175, cacheWrite: 1.75, output: 14 },
@@ -26,6 +38,10 @@ export const MODEL_PRICING = Object.freeze(Object.assign(Object.create(null), {
   'o3': { input: 2, cacheRead: 0.5, cacheWrite: 2, output: 8 },
   'o4-mini': { input: 1.1, cacheRead: 0.275, cacheWrite: 1.1, output: 4.4 },
   // Anthropic Claude families
+  'claude-opus-4-8': { input: 5, cacheRead: 0.5, cacheWrite: 6.25, output: 25 },
+  'claude-sonnet-4-8': { input: 3, cacheRead: 0.3, cacheWrite: 3.75, output: 15 },
+  'claude-opus-4-7': { input: 5, cacheRead: 0.5, cacheWrite: 6.25, output: 25 },
+  'claude-sonnet-4-7': { input: 3, cacheRead: 0.3, cacheWrite: 3.75, output: 15 },
   'claude-opus-4-6': { input: 5, cacheRead: 0.5, cacheWrite: 6.25, output: 25 },
   'claude-sonnet-4-6': { input: 3, cacheRead: 0.3, cacheWrite: 3.75, output: 15 },
   'claude-opus-4-5': { input: 5, cacheRead: 0.5, cacheWrite: 6.25, output: 25 },
@@ -36,10 +52,14 @@ export const MODEL_PRICING = Object.freeze(Object.assign(Object.create(null), {
   'claude-3-7-sonnet': { input: 3, cacheRead: 0.3, cacheWrite: 3.75, output: 15 },
   'claude-3-5-haiku': { input: 0.8, cacheRead: 0.08, cacheWrite: 1, output: 4 },
   // Google Gemini, DeepSeek & xAI families
+  'gemini-3.5-pro': { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 12 },
+  'gemini-3.5-flash': { input: 0.5, cacheRead: 0.05, cacheWrite: 0.5, output: 3 },
   'gemini-3-pro': { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 12 },
   'gemini-3-flash': { input: 0.5, cacheRead: 0.05, cacheWrite: 0.5, output: 3 },
   'gemini-2.5-pro': { input: 1.25, cacheRead: 0.3, cacheWrite: 1.25, output: 5 },
   'gemini-2.5-flash': { input: 0.3, cacheRead: 0.075, cacheWrite: 0.3, output: 2.5 },
+  'deepseek-v4-pro': { input: 0.55, cacheRead: 0.14, cacheWrite: 0.55, output: 2.19 },
+  'deepseek-v4': { input: 0.27, cacheRead: 0.07, cacheWrite: 0.27, output: 1.1 },
   'deepseek-chat': { input: 0.27, cacheRead: 0.07, cacheWrite: 0.27, output: 1.1 },
   'deepseek-reasoner': { input: 0.55, cacheRead: 0.14, cacheWrite: 0.55, output: 2.19 },
   'grok-4': { input: 3, cacheRead: 0.75, cacheWrite: 3, output: 15 },
@@ -50,13 +70,17 @@ export const MODEL_PRICING = Object.freeze(Object.assign(Object.create(null), {
 const EXACT_VERIFIED_MODELS = new Set([
   'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna',
   'claude-fable-5', 'claude-3-5-sonnet',
-  'gpt-5.4', 'gpt-5.3-codex', 'gpt-5.2-codex', 'gpt-5.2', 'gpt-5.1-codex', 'gpt-5.1',
+  'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra',
+  'gpt-6-astra', 'gpt-6-sol', 'gpt-6-terra', 'gpt-6-luna',
+  'gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini', 'codex-auto-review',
+  'gpt-5.3-codex', 'gpt-5.2-codex', 'gpt-5.2', 'gpt-5.1-codex', 'gpt-5.1',
   'gpt-5-codex', 'gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'codex-mini',
   'gpt-4.1', 'gpt-4.1-mini', 'gpt-4o', 'o3', 'o4-mini',
+  'claude-opus-4-8', 'claude-sonnet-4-8', 'claude-opus-4-7', 'claude-sonnet-4-7',
   'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-opus-4-5', 'claude-sonnet-4-5', 'claude-haiku-4-5',
   'claude-opus-4', 'claude-sonnet-4', 'claude-3-7-sonnet', 'claude-3-5-haiku',
-  'gemini-3-pro', 'gemini-3-flash', 'gemini-2.5-flash',
-  'deepseek-chat', 'deepseek-reasoner', 'grok-4', 'grok-3',
+  'gemini-3.5-pro', 'gemini-3.5-flash', 'gemini-3-pro', 'gemini-3-flash', 'gemini-2.5-flash',
+  'deepseek-v4-pro', 'deepseek-v4', 'deepseek-chat', 'deepseek-reasoner', 'grok-4', 'grok-3',
 ]);
 
 // Ordered longest/most-specific prefix first so versioned snapshots (e.g.
@@ -64,10 +88,26 @@ const EXACT_VERIFIED_MODELS = new Set([
 // without ever leaking arbitrary private strings.
 /** @type {ReadonlyArray<readonly [string, string, boolean]>} */
 const MODEL_PREFIX_RULES = Object.freeze([
+  ['gpt-6.3-astra', 'gpt-6.3-astra', false],
+  ['gpt-6.2-astra', 'gpt-6.2-astra', false],
+  ['gpt-6.2-sol', 'gpt-6.2-sol', false],
+  ['gpt-6.1-sol', 'gpt-6.1-sol', false],
+  ['gpt-6.1-terra', 'gpt-6.1-terra', false],
+  ['gpt-6-astra', 'gpt-6-astra', false],
+  ['gpt-6-sol', 'gpt-6-sol', false],
+  ['gpt-6-terra', 'gpt-6-terra', false],
+  ['gpt-6-luna', 'gpt-6-luna', false],
+  ['gpt-6.3', 'gpt-6.3-astra', true],
+  ['gpt-6.2', 'gpt-6.2-sol', true],
+  ['gpt-6.1', 'gpt-6.1-sol', true],
+  ['gpt-6', 'gpt-6-sol', true],
   ['gpt-5.6-sol', 'gpt-5.6-sol', true],
   ['gpt-5.6-terra', 'gpt-5.6-terra', true],
   ['gpt-5.6-luna', 'gpt-5.6-luna', true],
+  ['gpt-5.5', 'gpt-5.5', false],
+  ['gpt-5.4-mini', 'gpt-5.4-mini', false],
   ['gpt-5.4', 'gpt-5.4', false],
+  ['codex-auto-review', 'codex-auto-review', false],
   ['gpt-5.3-codex', 'gpt-5.3-codex', false],
   ['gpt-5.2-codex', 'gpt-5.2-codex', false],
   ['gpt-5.2', 'gpt-5.2', false],
@@ -83,6 +123,14 @@ const MODEL_PREFIX_RULES = Object.freeze([
   ['gpt-4o', 'gpt-4o', false],
   ['o4-mini', 'o4-mini', false],
   ['o3', 'o3', false],
+  ['claude-opus-4-8', 'claude-opus-4-8', false],
+  ['claude-opus-4.8', 'claude-opus-4-8', false],
+  ['claude-sonnet-4-8', 'claude-sonnet-4-8', false],
+  ['claude-sonnet-4.8', 'claude-sonnet-4-8', false],
+  ['claude-opus-4-7', 'claude-opus-4-7', false],
+  ['claude-opus-4.7', 'claude-opus-4-7', false],
+  ['claude-sonnet-4-7', 'claude-sonnet-4-7', false],
+  ['claude-sonnet-4.7', 'claude-sonnet-4-7', false],
   ['claude-opus-4-6', 'claude-opus-4-6', false],
   ['claude-opus-4.6', 'claude-opus-4-6', false],
   ['claude-sonnet-4-6', 'claude-sonnet-4-6', false],
@@ -102,10 +150,14 @@ const MODEL_PREFIX_RULES = Object.freeze([
   ['claude-3-5-haiku', 'claude-3-5-haiku', false],
   ['claude-3.5-haiku', 'claude-3-5-haiku', false],
   ['claude-fable-5', 'claude-fable-5', false],
+  ['gemini-3.5-pro', 'gemini-3.5-pro', false],
+  ['gemini-3.5-flash', 'gemini-3.5-flash', false],
   ['gemini-3-pro', 'gemini-3-pro', false],
   ['gemini-3-flash', 'gemini-3-flash', false],
   ['gemini-2.5-pro', 'gemini-2.5-pro', true],
   ['gemini-2.5-flash', 'gemini-2.5-flash', false],
+  ['deepseek-v4-pro', 'deepseek-v4-pro', false],
+  ['deepseek-v4', 'deepseek-v4', false],
   ['deepseek-reasoner', 'deepseek-reasoner', false],
   ['deepseek-r1', 'deepseek-reasoner', false],
   ['deepseek-chat', 'deepseek-chat', false],
@@ -158,7 +210,7 @@ export function priceUsage(model, pricingTiers = {}) {
   const prices = Object.hasOwn(MODEL_PRICING, normalized.id)
     ? MODEL_PRICING[normalized.id]
     : MODEL_PRICING.default;
-  const longMultiplier = normalized.id.startsWith('gpt-5.6-') ? 2 : 1;
+  const longMultiplier = (normalized.id.startsWith('gpt-5.6-') || normalized.id.startsWith('gpt-6')) ? 2 : 1;
   const usd = tierCost(pricingTiers.base, prices) + tierCost(pricingTiers.long, prices, longMultiplier);
   return { usd, estimated: normalized.estimated };
 }

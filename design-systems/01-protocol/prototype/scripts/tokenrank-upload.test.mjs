@@ -44,7 +44,7 @@ test('legacy Codex raw_total becomes main total instead of cache-subtracted tota
   assert.equal(normalized.norm, 6_089_897);
 });
 
-test('v5 device data removes legacy Codex snapshot but preserves Claude', () => {
+test('v5 device data removes legacy Codex snapshot while preserving codex_proxy and Claude', () => {
   const input = {
     codex: { total: 100, raw_total: 100 },
     codex_proxy: { total: 50, raw_total: 50 },
@@ -54,7 +54,7 @@ test('v5 device data removes legacy Codex snapshot but preserves Claude', () => 
   const normalized = normalizeDeviceUpload(input, { hasCodexLedger: true });
 
   assert.equal(normalized.codex, undefined);
-  assert.equal(normalized.codex_proxy, undefined);
+  assert.equal(normalized.codex_proxy.total, 50);
   assert.ok(normalized.claude);
 });
 
@@ -120,12 +120,13 @@ test('v5 migration removes only the uploading device legacy Codex and injects ca
   const firstProfile = JSON.parse(await redis.get('user:u1:data'));
 
   assert.equal(firstDevice.tokens.codex, undefined);
-  assert.equal(firstDevice.tokens.codex_proxy, undefined);
+  assert.equal(firstDevice.tokens.codex_proxy.total, 80);
   assert.equal(firstDevice.tokens.claude.total, 20);
   assert.equal(firstProfile.tokens.codex.total, 150);
   assert.equal(firstProfile.tokens.codex.norm, 150);
   assert.equal(firstProfile.tokens.codex.turns, 1);
-  assert.equal(firstProfile.tokens.total, 170);
+  assert.equal(firstProfile.tokens.codex_proxy.total, 80);
+  assert.equal(firstProfile.tokens.total, 250);
   assert.deepEqual(first, {
     codex: { total: 110, norm: 110, cost: 0.00044, turns: 1 },
     pricing_snapshot_date: '2026-08-26',
@@ -137,8 +138,9 @@ test('v5 migration removes only the uploading device legacy Codex and injects ca
   const secondProfile = JSON.parse(await redis.get('user:u1:data'));
   assert.equal(secondProfile.tokens.codex.total, 150);
   assert.equal(secondProfile.tokens.codex.turns, 1);
+  assert.equal(secondProfile.tokens.codex_proxy.total, 80);
   assert.deepEqual(second, first);
-  assert.equal(redis.sortedSets.get('leaderboard:total').get('u1'), 170);
+  assert.equal(redis.sortedSets.get('leaderboard:total').get('u1'), 250);
 
   await kvModule.updateTokenUsageWithRedis(redis, 'u1', 'User', '', {
     codex: { total: 50, raw_total: 50 },
@@ -146,7 +148,7 @@ test('v5 migration removes only the uploading device legacy Codex and injects ca
   const legacyProfile = JSON.parse(await redis.get('user:u1:data'));
   assert.equal(legacyProfile.tokens.codex.total, 160);
   assert.equal(legacyProfile.tokens.codex.turns, 1);
-  assert.equal(redis.sortedSets.get('leaderboard:total').get('u1'), 180);
+  assert.equal(redis.sortedSets.get('leaderboard:total').get('u1'), 260);
 });
 
 test('malformed v5 fails before device and profile mutation and releases the update lock', async () => {
@@ -199,19 +201,22 @@ test('persisted v5 marker prevents the same device from reintroducing legacy Cod
     .flat().map(JSON.parse);
 
   assert.equal(device.tokens.codex, undefined);
-  assert.equal(device.tokens.codex_proxy, undefined);
+  assert.equal(device.tokens.codex_proxy.total, 80);
   assert.equal(device.tokens.claude.total, 20);
   assert.equal(profile.tokens.codex.total, 110);
+  assert.equal(profile.tokens.codex_proxy.total, 80);
   assert.equal(profile.tokens.claude.total, 20);
-  assert.equal(profile.tokens.total, 130);
-  assert.equal(redis.sortedSets.get('leaderboard:total').get('u1'), 130);
-  assert.equal(events.filter((event) => ['codex', 'codex_proxy'].includes(event.tool)
+  assert.equal(profile.tokens.total, 210);
+  assert.equal(redis.sortedSets.get('leaderboard:total').get('u1'), 210);
+  assert.equal(events.filter((event) => event.tool === 'codex'
     && event.source !== 'codex-ledger-v5').length, 0);
+  assert.equal(events.filter((event) => event.tool === 'codex_proxy'
+    && event.source === 'agent-history-v2').length, 1);
   assert.equal((await readCodexLedgerView(redis, 'u1')).state.devices.mac.version, 5);
   assert.equal(await redis.get('user:u1:update-lock'), null);
 });
 
-test('aggregation ignores stale legacy Codex snapshots from every marked v5 device', async () => {
+test('aggregation ignores stale legacy Codex snapshots from every marked v5 device while preserving codex_proxy', async () => {
   const redis = new FakeRedis();
   const payload = ledgerPayload([turnRecord('canonical-before-stale-snapshot', 110)]);
   await kvModule.updateTokenUsageWithRedis(redis, 'u1', 'User', '', {
@@ -230,10 +235,10 @@ test('aggregation ignores stale legacy Codex snapshots from every marked v5 devi
 
   const profile = JSON.parse(await redis.get('user:u1:data'));
   assert.equal(profile.tokens.codex.total, 150);
-  assert.equal(profile.tokens.codex_proxy, undefined);
+  assert.equal(profile.tokens.codex_proxy.total, 80);
   assert.equal(profile.tokens.claude.total, 10);
-  assert.equal(profile.tokens.total, 160);
-  assert.equal(redis.sortedSets.get('leaderboard:total').get('u1'), 160);
+  assert.equal(profile.tokens.total, 240);
+  assert.equal(redis.sortedSets.get('leaderboard:total').get('u1'), 240);
 });
 
 test('persisted marker read errors release the update lock before mutation', async () => {

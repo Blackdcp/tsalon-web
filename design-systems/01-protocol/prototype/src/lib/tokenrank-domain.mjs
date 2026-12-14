@@ -38,6 +38,34 @@ function numericFallback(raw) {
   };
 }
 
+function sanitizeDedupMetadata(raw) {
+  if (!isObject(raw)) return null;
+  const signature = typeof raw.signature === 'string' && /^[a-f0-9]{16,64}$/i.test(raw.signature)
+    ? raw.signature.toLowerCase()
+    : '';
+  const minhash = Array.isArray(raw.minhash)
+    ? [...new Set(raw.minhash.filter((item) => typeof item === 'string' && /^[a-f0-9]{8,24}$/i.test(item))
+      .map((item) => item.toLowerCase()))].sort().slice(0, 128)
+    : [];
+  if (!signature && !minhash.length) return null;
+  return { ...(signature ? { signature } : {}), ...(minhash.length ? { minhash } : {}) };
+}
+
+export function dedupSignaturesOverlap(left, right) {
+  const a = sanitizeDedupMetadata(left);
+  const b = sanitizeDedupMetadata(right);
+  if (!a || !b) return false;
+  if (a.signature && b.signature && a.signature === b.signature) return true;
+  if (a.minhash?.length >= 8 && b.minhash?.length >= 8) {
+    const setB = new Set(b.minhash);
+    let intersection = 0;
+    for (const item of a.minhash) if (setB.has(item)) intersection += 1;
+    const union = a.minhash.length + b.minhash.length - intersection;
+    if (union > 0 && intersection / union >= 0.85) return true;
+  }
+  return false;
+}
+
 export function normalizeToolTokens(tool, raw) {
   const value = typeof raw === 'number' ? numericFallback(raw) : { ...(raw || {}) };
   const suppliedCentralCost = value.pricing_snapshot_date === PRICING_SNAPSHOT_DATE
@@ -69,6 +97,18 @@ export function normalizeToolTokens(tool, raw) {
   value.model = model.id;
   value.pricing_estimated = suppliedCentralCost === null ? price.estimated : Boolean(value.pricing_estimated);
   value.pricing_snapshot_date = PRICING_SNAPSHOT_DATE;
+  if (Object.hasOwn(value, 'dedup')) {
+    const sanitized = sanitizeDedupMetadata(value.dedup);
+    if (sanitized) value.dedup = sanitized;
+    else delete value.dedup;
+  }
+  if (Object.hasOwn(value, 'day_signature')) {
+    if (typeof value.day_signature === 'string' && /^[a-f0-9]{16,64}$/i.test(value.day_signature)) {
+      value.day_signature = value.day_signature.toLowerCase();
+    } else {
+      delete value.day_signature;
+    }
+  }
   return value;
 }
 
@@ -76,7 +116,9 @@ export function normalizeDeviceUpload(tokens = {}, { hasCodexLedger = false } = 
   const normalized = {};
   for (const [tool, raw] of Object.entries(tokens || {})) {
     if (tool === 'total' || tool === 'history') continue;
-    if (hasCodexLedger && (tool === 'codex' || tool === 'codex_proxy')) continue;
+    // Codex v5 ledger covers native ~/.codex sessions (`codex`) only; never
+    // drop `codex_proxy` (OpenCodex / CodexManager proxy traffic).
+    if (hasCodexLedger && tool === 'codex') continue;
     if (typeof raw !== 'number' && (!raw || typeof raw !== 'object' || Array.isArray(raw))) continue;
     normalized[tool] = normalizeToolTokens(tool, raw);
   }
@@ -180,6 +222,7 @@ export function validateTurnRecord(raw) {
     ...counters,
     pricing_tiers,
     daily,
+    ...(raw.source_kind === 'sqlite_fallback' ? { source_kind: 'sqlite_fallback' } : {}),
   };
 }
 
@@ -188,10 +231,16 @@ function completeness(record) {
 }
 
 function compareRecords(left, right, leftDevice = '', rightDevice = '') {
-  const complete = completeness(right) - completeness(left);
-  if (complete) return complete;
+  // Real JSONL per-turn records always beat sqlite_fallback summaries.
+  const fallback = (left.source_kind === 'sqlite_fallback' ? 1 : 0)
+    - (right.source_kind === 'sqlite_fallback' ? 1 : 0);
+  if (fallback) return fallback;
+  // Rank higher measured usage ahead of metadata completeness so a tiny
+  // partial record with a known model cannot overwrite a complete turn.
   const total = right.total - left.total;
   if (total) return total;
+  const complete = completeness(right) - completeness(left);
+  if (complete) return complete;
   return compareStrings(leftDevice, rightDevice);
 }
 
@@ -234,25 +283,51 @@ function sortedCanonical(turns) {
   return Object.assign(emptyMap(), Object.fromEntries(Object.keys(turns).sort(compareStrings).map((key) => [key, turns[key]])));
 }
 
-export function reconcileDeviceTurns(existing = {}, deviceId, incoming = []) {
+export function reconcileDeviceTurns(existing = {}, deviceId, incoming = [], options = {}) {
   if (!isObject(existing) || typeof deviceId !== 'string' || !deviceId || !Array.isArray(incoming) || incoming.length > MAX_RECORDS) {
     return sortedCanonical(Object.fromEntries(Object.entries(existing || {}).filter(([, envelope]) => isObject(envelope))));
   }
   const records = incoming.map(validateTurnRecord);
   if (records.some((record) => record === null)) return sortedCanonical(structuredClone(existing));
 
+  const pruneMissing = Boolean(options?.pruneMissing);
   const next = emptyMap();
   for (const [key, envelope] of Object.entries(existing)) {
-    // Full sync replaces this device completely. Avoid copying its old large
-    // manifest only to overwrite every version with incoming records below.
-    const remaining = Object.fromEntries(Object.entries(envelope?.device_versions || {}).filter(([id]) => id !== deviceId));
-    const versions = canonicalVersions({ device_versions: remaining });
+    // History-preserving merge is the default: pruning/archiving local JSONL
+    // files on a device must never erase historical turns from the ledger.
+    // Explicit maintenance callers may pass `{ pruneMissing: true }`.
+    const rawVersions = envelope?.device_versions || {};
+    const keptVersions = pruneMissing
+      ? Object.fromEntries(Object.entries(rawVersions).filter(([id]) => id !== deviceId))
+      : rawVersions;
+    const versions = canonicalVersions({ device_versions: keptVersions });
     if (Object.keys(versions).length) next[key] = materializeEnvelope(versions);
   }
   for (const record of records) {
     const versions = next[record.turn_key]?.device_versions || emptyMap();
+    const priorForDevice = versions[deviceId];
+    // Never downgrade a real JSONL turn on the same device to sqlite_fallback.
+    if (priorForDevice && priorForDevice.source_kind !== 'sqlite_fallback' && record.source_kind === 'sqlite_fallback') {
+      continue;
+    }
     versions[deviceId] = record;
     next[record.turn_key] = materializeEnvelope(versions);
+  }
+  // Session-level deduplication: whenever real per-turn JSONL records exist
+  // for a session (from any device or earlier upload), suppress sqlite_fallback
+  // summaries for that same session so it is never counted twice.
+  const realSessionKeys = new Set();
+  for (const envelope of Object.values(next)) {
+    if (envelope?.record?.source_kind !== 'sqlite_fallback') {
+      realSessionKeys.add(envelope.record.session_key);
+    }
+  }
+  if (realSessionKeys.size > 0) {
+    for (const [key, envelope] of Object.entries(next)) {
+      if (envelope?.record?.source_kind === 'sqlite_fallback' && realSessionKeys.has(envelope.record.session_key)) {
+        delete next[key];
+      }
+    }
   }
   return sortedCanonical(next);
 }
@@ -296,8 +371,22 @@ export function metricValue(aggregate, metric) {
 export function aggregateRankEvents(events = []) {
   const metrics = { total: 0, norm: 0, cost: 0 };
   const tokens = {};
+  // Deduplicate synced-folder / duplicate-device daily events that carry the
+  // exact same content signature for the same (tool, calendar day).
+  const seenSignatures = new Set();
   for (const event of events || []) {
     const tool = String(event?.tool || 'unknown');
+    const daySig = typeof event?.daySignature === 'string' && /^[a-f0-9]{16,64}$/i.test(event.daySignature)
+      ? event.daySignature.toLowerCase()
+      : '';
+    if (daySig) {
+      const dayBucket = Number.isFinite(Number(event?.timestamp))
+        ? new Date(Number(event.timestamp) + 8 * 3600 * 1000).toISOString().slice(0, 10)
+        : '';
+      const dedupKey = `${tool}|${dayBucket}|${daySig}`;
+      if (seenSignatures.has(dedupKey)) continue;
+      seenSignatures.add(dedupKey);
+    }
     const total = rankEventMetric(event, 'total');
     const norm = rankEventMetric(event, 'norm');
     const cost = rankEventMetric(event, 'cost');

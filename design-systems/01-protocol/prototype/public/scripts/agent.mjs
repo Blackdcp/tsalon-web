@@ -7,12 +7,12 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import readline from 'readline';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
 import { spawn } from 'child_process';
-import { sendUploadPayload, normalizeCodexUsage, normalizeCachedModelId, readOfficialCodexAudit, scanCodexLedger } from './codex-ledger.mjs';
+import { sendUploadPayload, normalizeCodexUsage, normalizeCachedModelId, readOfficialCodexAudit, readTsalonConfig, resolveCodexRoots, scanCodexLedger } from './codex-ledger.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -109,19 +109,26 @@ async function queryRows(dbPath, query) {
   // Primary: Node built-in sqlite (WAL-safe, no wasm).
   const ns = await getNodeSqlite();
   if (ns && ns.DatabaseSync) {
+    let db;
     try {
-      const db = new ns.DatabaseSync(dbPath, { readOnly: true });
+      db = new ns.DatabaseSync(dbPath, { readOnly: true });
+    } catch {
+      // Failed to open DB via node:sqlite; fall through to sql.js
+      db = null;
+    }
+    if (db) {
       try {
         const stmt = db.prepare(query);
         const out = stmt.all().map(toRowArray);
         db.close();
         return out;
-      } catch (e) {
+      } catch {
+        // DB opened validly, so a SQL error (e.g. missing table on an unrelated
+        // multi-GB sqlite file like thread_history_1.sqlite) must NOT trigger
+        // copying the entire file to os.tmpdir() for sql.js!
         try { db.close(); } catch {}
-        throw e;
+        return [];
       }
-    } catch (e) {
-      // fall through to sql.js
     }
   }
 
@@ -182,14 +189,55 @@ function getOrCreateDeviceId(home) {
       if (did) return did;
     } catch {}
   }
-  // Prefer a deterministic fallback so deleting ~/.tsalon does not register the
-  // same physical computer as a brand-new device and double its lifetime total.
-  // Existing installations keep their current id for a seamless migration.
-  const stableSeed = [os.hostname(), os.platform(), os.arch()].join('|');
-  const digest = createHash('sha256').update(stableSeed).digest('hex').slice(0, 16);
-  const newId = `dev_${digest}`;
+  // Generate a collision-free persistent random ID per installation so two
+  // distinct machines sharing default hostnames (e.g. MacBook-Pro.local or
+  // cloud VMs) never overwrite each other's device data or share upload quota.
+  const newId = `dev_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
   try { fs.writeFileSync(deviceIdPath, newId); } catch {}
   return newId;
+}
+
+function sha256Hex(value) {
+  return createHash('sha256').update(String(value)).digest('hex');
+}
+
+function buildDedupMetadata(idHashes) {
+  const sorted = [...new Set(idHashes)].sort();
+  if (!sorted.length) return null;
+  return {
+    signature: sha256Hex(sorted.join('\n')),
+    minhash: sorted.slice(0, 64).map((h) => h.slice(0, 12)),
+  };
+}
+
+function buildDaySignature(idHashes) {
+  const sorted = [...new Set(idHashes)].sort();
+  if (!sorted.length) return undefined;
+  return sha256Hex(sorted.join('\n'));
+}
+
+function splitEnvPathList(raw) {
+  if (!raw || typeof raw !== 'string') return [];
+  return raw.split(path.delimiter).map((part) => part.trim()).filter(Boolean);
+}
+
+function safeRealpath(target) {
+  try { return fs.realpathSync(target); } catch { return path.resolve(target); }
+}
+
+function uniqueResolvedDirs(candidates) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of candidates) {
+    if (typeof raw !== 'string' || !raw.trim()) continue;
+    const resolved = path.resolve(raw.trim());
+    const real = safeRealpath(resolved);
+    const key = process.platform === 'win32' ? real.toLowerCase() : real;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(resolved);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -400,7 +448,16 @@ async function getCodexTokens(home) {
     throw new Error('Codex cache migration is incomplete; original records were preserved and no upload was attempted.');
   }
   tokens.codex = ledger.summary;
-  tokens.ledger = { version: 5, full_sync: true, authoritative: ledger.authoritative, records: ledger.records };
+  tokens.ledger = {
+    version: 5,
+    full_sync: true,
+    authoritative: ledger.authoritative,
+    records: ledger.records,
+    sqliteRecovered: ledger.sqliteRecovered,
+  };
+  if (ledger.sqliteRecovered?.threads > 0) {
+    console.log(`  ↺ Recovered ${ledger.sqliteRecovered.threads.toLocaleString()} pruned Codex threads (${ledger.sqliteRecovered.total.toLocaleString()} tokens) from state_*.sqlite.`);
+  }
   for (const record of ledger.records) {
     for (const [date, usage] of Object.entries(record.daily)) {
       addHistory(date, 'codex', {
@@ -457,12 +514,15 @@ async function getCodexTokens(home) {
     path.join(process.env.APPDATA || '', 'CodexManager', 'codexmanager.db'),
     path.join(process.env.LOCALAPPDATA || '', 'CodexManager', 'codexmanager.db'),
   ];
-  for (const d of ['.codex', '.opencodex']) {
-    const dp = path.join(home, d);
-    if (dirExists(dp)) {
-      for (const f of fs.readdirSync(dp)) {
-        if (f.endsWith('.sqlite')) dbPaths.push(path.join(dp, f));
-      }
+  for (const d of [...resolveCodexRoots(home), path.join(home, '.opencodex')]) {
+    if (dirExists(d)) {
+      try {
+        for (const f of fs.readdirSync(d)) {
+          // Skip native Codex internal SQLite stores (e.g. multi-GB thread_history_*.sqlite)
+          if (!f.endsWith('.sqlite') || /^(?:thread_history|turn_metadata|logs|state_\d+)/i.test(f)) continue;
+          dbPaths.push(path.join(d, f));
+        }
+      } catch {}
     }
   }
   for (const p of dbPaths) {
@@ -528,13 +588,21 @@ async function getCodexTokens(home) {
 // across all distinct turns and bucket each turn onto its own Beijing date.
 // ---------------------------------------------------------------------------
 function getClaudeTokens(home) {
+  const config = readTsalonConfig(home);
+  const claudeRoots = uniqueResolvedDirs([
+    path.join(home, '.claude'),
+    ...(process.env.CLAUDE_CONFIG_DIR ? [process.env.CLAUDE_CONFIG_DIR] : []),
+    ...splitEnvPathList(process.env.TSALON_CLAUDE_DIRS),
+    ...(Array.isArray(config.claudeDirs) ? config.claudeDirs : []),
+  ]);
+
   // --- snapshot fallback (per-project lastTotal*Tokens / legacy usage) ---
-  const claudePaths = [
+  const claudePaths = uniqueResolvedDirs([
     path.join(home, '.claude.json'),
-    path.join(home, '.claude', 'usage.json'),
-    path.join(process.env.APPDATA || '', 'Claude', 'usage.json'),
-    path.join(process.env.LOCALAPPDATA || '', 'Claude', 'usage.json'),
-  ];
+    ...claudeRoots.map((r) => path.join(r, 'usage.json')),
+    ...(process.env.APPDATA ? [path.join(process.env.APPDATA, 'Claude', 'usage.json')] : []),
+    ...(process.env.LOCALAPPDATA ? [path.join(process.env.LOCALAPPDATA, 'Claude', 'usage.json')] : []),
+  ]);
   let snapNetIn = 0, snapOut = 0, snapCr = 0, snapCw = 0;
   for (const cp of claudePaths) {
     if (!cp || !fileExists(cp)) continue;
@@ -563,15 +631,27 @@ function getClaudeTokens(home) {
   const snapTotal = snapInclusiveIn + snapOut;
 
   // --- true lifetime + per-day history from session jsonl ---
-  const dayMap = {}; // dateStr -> {total,raw_total,in,out,cache_read,cache_write,modelCounts}
-  const globalModelTotals = {}; // model -> total
-  let jsonlTotal = 0;
-  const projectsDir = path.join(home, '.claude', 'projects');
-  if (dirExists(projectsDir)) {
+  // Deduplicate message/request IDs globally across all discovered Claude
+  // project roots so mirrored/synced directories never double-count turns.
+  const globalTurnsByKey = new Map();
+  const seenFiles = new Set();
+  for (const root of claudeRoots) {
+    const projectsDir = path.basename(root).toLowerCase() === 'projects'
+      ? root
+      : path.join(root, 'projects');
+    if (!dirExists(projectsDir)) continue;
     const files = [];
-    walk(projectsDir, (f) => { if (f.endsWith('.jsonl')) files.push(f); });
+    walk(projectsDir, (f) => {
+      if (!f.endsWith('.jsonl')) return;
+      const real = safeRealpath(f);
+      const fk = process.platform === 'win32' ? real.toLowerCase() : real;
+      if (seenFiles.has(fk)) return;
+      seenFiles.add(fk);
+      files.push(f);
+    });
     for (const sf of files) {
-      const turnsByKey = new Map();
+      const fileTurns = new Map();
+      const fileHash = sha256Hex(safeRealpath(sf)).slice(0, 12);
       let lastKnownDate = null;
       let fileMtimeDate = null;
       try {
@@ -590,7 +670,7 @@ function getClaudeTokens(home) {
           if (lineDate) lastKnownDate = lineDate;
           // Skip top-level CLI `result` rollups when message-level turns are
           // present, to avoid double-counting a session's assistant turns.
-          if (d.type === 'result' && turnsByKey.size > 0) continue;
+          if (d.type === 'result' && fileTurns.size > 0) continue;
           const msgObj = d.message && typeof d.message === 'object' ? d.message : null;
           const u = (msgObj?.usage && typeof msgObj.usage === 'object')
             ? msgObj.usage
@@ -608,10 +688,11 @@ function getClaudeTokens(home) {
           const resolvedModel = model === 'unknown' ? 'claude-3-5-sonnet' : model;
           const dedupKey = msgObj?.id
             ? `msg:${msgObj.id}`
-            : (d.requestId ? `req:${d.requestId}` : `line:${lineIdx}`);
-          const prev = turnsByKey.get(dedupKey);
+            : (d.requestId ? `req:${d.requestId}` : `line:${fileHash}:${lineIdx}`);
+          const prev = fileTurns.get(dedupKey);
           if (!prev || turnTotal >= prev.total) {
-            turnsByKey.set(dedupKey, {
+            fileTurns.set(dedupKey, {
+              idHash: sha256Hex(dedupKey),
               date: lineDate || lastKnownDate || fileMtimeDate,
               model: resolvedModel,
               total: turnTotal,
@@ -624,33 +705,57 @@ function getClaudeTokens(home) {
         }
       } catch {}
 
-      for (const turn of turnsByKey.values()) {
-        if (!turn.date) continue;
-        if (!dayMap[turn.date]) {
-          dayMap[turn.date] = {
-            total: 0, raw_total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0,
-            modelCounts: {},
-          };
+      for (const [k, turn] of fileTurns.entries()) {
+        const existing = globalTurnsByKey.get(k);
+        if (!existing || turn.total >= existing.total) {
+          globalTurnsByKey.set(k, turn);
         }
-        const m = dayMap[turn.date];
-        m.total += turn.total;
-        m.raw_total += turn.total;
-        m.in += turn.in;
-        m.out += turn.out;
-        m.cache_read += turn.cache_read;
-        m.cache_write += turn.cache_write;
-        m.modelCounts[turn.model] = (m.modelCounts[turn.model] || 0) + turn.total;
-        globalModelTotals[turn.model] = (globalModelTotals[turn.model] || 0) + turn.total;
-        jsonlTotal += turn.total;
       }
     }
+  }
+
+  const dayMap = {}; // dateStr -> {total,raw_total,in,out,cache_read,cache_write,modelCounts,idHashes}
+  const globalModelTotals = {}; // model -> { total, norm, in, out, cache_read, cache_write }
+  const globalIdHashes = [];
+  let jsonlTotal = 0;
+
+  for (const turn of globalTurnsByKey.values()) {
+    if (!turn.date) continue;
+    if (!dayMap[turn.date]) {
+      dayMap[turn.date] = {
+        total: 0, raw_total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0,
+        modelCounts: {}, idHashes: [],
+      };
+    }
+    const m = dayMap[turn.date];
+    m.total += turn.total;
+    m.raw_total += turn.total;
+    m.in += turn.in;
+    m.out += turn.out;
+    m.cache_read += turn.cache_read;
+    m.cache_write += turn.cache_write;
+    m.modelCounts[turn.model] = (m.modelCounts[turn.model] || 0) + turn.total;
+    m.idHashes.push(turn.idHash);
+    globalIdHashes.push(turn.idHash);
+    if (!globalModelTotals[turn.model]) {
+      globalModelTotals[turn.model] = { total: 0, norm: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 };
+    }
+    const gm = globalModelTotals[turn.model];
+    gm.total += turn.total;
+    gm.norm += Math.max(0, turn.total - turn.cache_read - turn.cache_write);
+    gm.in += turn.in;
+    gm.out += turn.out;
+    gm.cache_read += turn.cache_read;
+    gm.cache_write += turn.cache_write;
+    jsonlTotal += turn.total;
   }
 
   const pickDominantModel = (counts) => {
     let best = 'claude-3-5-sonnet';
     let bestVal = 0;
     for (const [k, v] of Object.entries(counts || {})) {
-      if (v > bestVal) { bestVal = v; best = k; }
+      const amt = typeof v === 'number' ? v : (Number(v?.total) || 0);
+      if (amt > bestVal) { bestVal = amt; best = k; }
     }
     return best;
   };
@@ -667,6 +772,7 @@ function getClaudeTokens(home) {
 
   const history = {};
   for (const [dateStr, m] of Object.entries(dayMap)) {
+    const daySig = buildDaySignature(m.idHashes);
     history[dateStr] = {
       claude: {
         total: m.total,
@@ -676,15 +782,346 @@ function getClaudeTokens(home) {
         cache_read: m.cache_read,
         cache_write: m.cache_write,
         model: pickDominantModel(m.modelCounts),
+        ...(daySig ? { day_signature: daySig } : {}),
       },
     };
   }
+  const dedup = useJsonl ? buildDedupMetadata(globalIdHashes) : null;
   const claudePayload = {
     ...formatTokens(total, inT, outT, crT, cwT),
     raw_total: Math.floor(total),
+    norm: Math.max(0, Math.floor(total - crT - cwT)),
     model: useJsonl ? pickDominantModel(globalModelTotals) : 'claude-3-5-sonnet',
+    ...(useJsonl && Object.keys(globalModelTotals).length > 0 ? { models: globalModelTotals } : {}),
+    ...(dedup ? { dedup } : {}),
   };
   return { claude: claudePayload, history, historyComplete: useJsonl };
+}
+
+// ---------------------------------------------------------------------------
+// Antigravity — exact token usage from conversations/*.db (gen_metadata protobuf)
+// Each LLM call stores exact ChatModelUsage counters inside `gen_metadata.data`:
+//   f1 (msg) -> f4 (msg): f2=net_new_input, f3=output, f5=cache_read, f7=request_id
+//   f2 (packed varints): step_indices linking to `steps(idx).metadata` timestamps.
+// Falls back to legacy directory byte estimation only if no .db usage exists.
+// ---------------------------------------------------------------------------
+function readProtoFields(buf) {
+  const out = [];
+  if (!buf || !buf.length) return out;
+  let i = 0;
+  const len = buf.length;
+  while (i < len) {
+    let tag = 0, shift = 0;
+    while (i < len) {
+      const b = buf[i++];
+      tag += (b & 0x7f) * (2 ** shift);
+      if (!(b & 0x80)) break;
+      shift += 7;
+      if (shift > 35) return out;
+    }
+    const f = Math.floor(tag / 8);
+    const wire = tag & 7;
+    if (f <= 0) break;
+    if (wire === 0) {
+      let val = 0, s = 0;
+      while (i < len) {
+        const b = buf[i++];
+        val += (b & 0x7f) * (2 ** s);
+        if (!(b & 0x80)) break;
+        s += 7;
+        if (s > 63) return out;
+      }
+      out.push({ f, wire, val });
+    } else if (wire === 2) {
+      let l = 0, s = 0;
+      while (i < len) {
+        const b = buf[i++];
+        l += (b & 0x7f) * (2 ** s);
+        if (!(b & 0x80)) break;
+        s += 7;
+        if (s > 35) return out;
+      }
+      if (l < 0 || i + l > len) break;
+      out.push({ f, wire, buf: buf.subarray(i, i + l) });
+      i += l;
+    } else if (wire === 1) {
+      if (i + 8 > len) break;
+      i += 8;
+    } else if (wire === 5) {
+      if (i + 4 > len) break;
+      i += 4;
+    } else {
+      break;
+    }
+  }
+  return out;
+}
+
+function readPackedVarints(buf) {
+  const vals = [];
+  if (!buf || !buf.length) return vals;
+  let i = 0;
+  const len = buf.length;
+  while (i < len) {
+    let val = 0, s = 0;
+    while (i < len) {
+      const b = buf[i++];
+      val += (b & 0x7f) * (2 ** s);
+      if (!(b & 0x80)) break;
+      s += 7;
+      if (s > 49) return vals;
+    }
+    vals.push(val);
+  }
+  return vals;
+}
+
+function extractAntigravityTimestampDay(metaBuf) {
+  if (!metaBuf || !metaBuf.length) return null;
+  for (const fld of readProtoFields(metaBuf)) {
+    if ((fld.f === 1 || fld.f === 6 || fld.f === 7 || fld.f === 8) && fld.wire === 2) {
+      for (const sub of readProtoFields(fld.buf)) {
+        if (sub.f === 1 && sub.wire === 0 && sub.val > 1_700_000_000 && sub.val < 2_500_000_000) {
+          return beijingDateStr(new Date(sub.val * 1000).toISOString());
+        }
+      }
+    }
+  }
+  return null;
+}
+
+async function parseAntigravityConversationDb(dbPath, fileStat) {
+  const entries = [];
+  const ns = await getNodeSqlite();
+  const fallbackMtimeDay = beijingDateStr(new Date(fileStat.mtimeMs).toISOString());
+  const dbNameHash = sha256Hex(path.basename(dbPath)).slice(0, 12);
+
+  if (ns && ns.DatabaseSync) {
+    let db;
+    try {
+      db = new ns.DatabaseSync(dbPath, { readOnly: true });
+      let convDay = null;
+      try {
+        const tmb = db.prepare('SELECT data FROM trajectory_metadata_blob LIMIT 1').get();
+        if (tmb?.data) {
+          for (const fld of readProtoFields(tmb.data)) {
+            if (fld.f === 2 && fld.wire === 2) {
+              const sub = readProtoFields(fld.buf).find((x) => x.f === 1 && x.wire === 0);
+              if (sub && sub.val > 1_700_000_000 && sub.val < 2_500_000_000) {
+                convDay = beijingDateStr(new Date(sub.val * 1000).toISOString());
+                break;
+              }
+            }
+          }
+        }
+      } catch {}
+      if (!convDay) convDay = fallbackMtimeDay;
+
+      let genRows = [];
+      try {
+        genRows = db.prepare('SELECT idx, data FROM gen_metadata').all();
+      } catch {
+        db.close();
+        return entries;
+      }
+
+      const parsedGens = [];
+      const neededSteps = new Set();
+      for (const row of genRows) {
+        if (!row?.data) continue;
+        let f1Buf = null;
+        let f2Buf = null;
+        for (const fld of readProtoFields(row.data)) {
+          if (fld.f === 1 && fld.wire === 2) f1Buf = fld.buf;
+          else if (fld.f === 2 && fld.wire === 2) f2Buf = fld.buf;
+        }
+        if (!f1Buf) continue;
+        const f4 = readProtoFields(f1Buf).find((x) => x.f === 4 && x.wire === 2);
+        if (!f4) continue;
+        const usageFields = readProtoFields(f4.buf);
+        const netIn = Math.floor(usageFields.find((x) => x.f === 2 && x.wire === 0)?.val || 0);
+        const out = Math.floor(usageFields.find((x) => x.f === 3 && x.wire === 0)?.val || 0);
+        const cacheRead = Math.floor(usageFields.find((x) => x.f === 5 && x.wire === 0)?.val || 0);
+        const tot = netIn + out + cacheRead;
+        if (tot <= 0 || tot > 1e10) continue;
+        const reqBuf = usageFields.find((x) => x.f === 7 && x.wire === 2)?.buf;
+        const rawReqId = reqBuf ? Buffer.from(reqBuf).toString('utf8').trim() : '';
+        const reqHash = rawReqId ? sha256Hex(`ag:${rawReqId}`).slice(0, 16) : sha256Hex(`ag:${dbNameHash}:${row.idx}`).slice(0, 16);
+        const stepIndices = f2Buf ? readPackedVarints(f2Buf) : [];
+        const firstStep = stepIndices.length ? stepIndices[0] : null;
+        if (firstStep !== null) neededSteps.add(firstStep);
+        parsedGens.push({ reqHash, netIn, out, cacheRead, firstStep });
+      }
+
+      const stepDayMap = new Map();
+      if (neededSteps.size > 0) {
+        try {
+          const stmt = db.prepare('SELECT metadata FROM steps WHERE idx = ?');
+          for (const stepIdx of neededSteps) {
+            const stepRow = stmt.get(stepIdx);
+            const day = extractAntigravityTimestampDay(stepRow?.metadata);
+            if (day) stepDayMap.set(stepIdx, day);
+          }
+        } catch {}
+      }
+
+      for (const g of parsedGens) {
+        const day = (g.firstStep !== null && stepDayMap.get(g.firstStep)) || convDay;
+        if (!day) continue;
+        entries.push([g.reqHash, day, g.netIn, g.out, g.cacheRead]);
+      }
+      db.close();
+      return entries;
+    } catch {
+      try { db?.close(); } catch {}
+    }
+  }
+  return entries;
+}
+
+async function getAntigravityTokens(home) {
+  const config = readTsalonConfig(home);
+  const roots = uniqueResolvedDirs([
+    path.join(home, '.gemini', 'antigravity'),
+    ...(process.env.ANTIGRAVITY_HOME ? [process.env.ANTIGRAVITY_HOME] : []),
+    ...splitEnvPathList(process.env.TSALON_ANTIGRAVITY_DIRS),
+    ...(Array.isArray(config.antigravityDirs) ? config.antigravityDirs : []),
+  ]);
+
+  const dbFiles = [];
+  const seenDbFiles = new Set();
+  for (const root of roots) {
+    const convDir = path.basename(root).toLowerCase() === 'conversations'
+      ? root
+      : path.join(root, 'conversations');
+    if (!dirExists(convDir)) continue;
+    let list = [];
+    try { list = fs.readdirSync(convDir, { withFileTypes: true }); } catch { continue; }
+    for (const entry of list) {
+      if (!entry.isFile() || !entry.name.endsWith('.db')) continue;
+      const full = path.join(convDir, entry.name);
+      const real = safeRealpath(full);
+      const fk = process.platform === 'win32' ? real.toLowerCase() : real;
+      if (seenDbFiles.has(fk)) continue;
+      seenDbFiles.add(fk);
+      dbFiles.push(full);
+    }
+  }
+
+  const cacheDir = path.join(home, '.tsalon');
+  const cachePath = path.join(cacheDir, 'antigravity-cache-v1.json');
+  let cachedFiles = {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+    if (parsed?.version === 1 && parsed.files && typeof parsed.files === 'object') {
+      cachedFiles = parsed.files;
+    }
+  } catch {}
+
+  const nextCachedFiles = {};
+  const dedupedCalls = new Map(); // reqHash -> { day, netIn, out, cacheRead }
+  let parsedDbCount = 0;
+
+  for (const dbPath of dbFiles) {
+    let stat;
+    try { stat = fs.statSync(dbPath); } catch { continue; }
+    const cacheKey = sha256Hex(`ag-db-v1|${safeRealpath(dbPath)}`);
+    const cached = cachedFiles[cacheKey];
+    let entries;
+    if (cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs && Array.isArray(cached.entries)) {
+      entries = cached.entries;
+      nextCachedFiles[cacheKey] = cached;
+    } else {
+      entries = await parseAntigravityConversationDb(dbPath, stat);
+      parsedDbCount++;
+      nextCachedFiles[cacheKey] = { size: stat.size, mtimeMs: stat.mtimeMs, entries };
+    }
+    for (const entry of entries) {
+      if (!Array.isArray(entry) || entry.length < 5) continue;
+      const [reqHash, day, netIn, out, cacheRead] = entry;
+      if (typeof reqHash !== 'string' || typeof day !== 'string') continue;
+      if (!dedupedCalls.has(reqHash)) {
+        dedupedCalls.set(reqHash, {
+          day,
+          netIn: Number(netIn) || 0,
+          out: Number(out) || 0,
+          cacheRead: Number(cacheRead) || 0,
+        });
+      }
+    }
+  }
+
+  if (dbFiles.length > 0 && (parsedDbCount > 0 || Object.keys(nextCachedFiles).length !== Object.keys(cachedFiles).length)) {
+    try {
+      fs.mkdirSync(cacheDir, { recursive: true });
+      const tmp = `${cachePath}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ version: 1, files: nextCachedFiles }));
+      fs.renameSync(tmp, cachePath);
+    } catch {}
+  }
+
+  if (dedupedCalls.size > 0) {
+    const dayMap = {};
+    const allHashes = [];
+    let total = 0, norm = 0, inp = 0, out = 0, cacheRead = 0;
+    for (const [reqHash, call] of dedupedCalls.entries()) {
+      const callIn = call.netIn + call.cacheRead;
+      const callTotal = callIn + call.out;
+      const callNorm = call.netIn + call.out;
+      total += callTotal;
+      norm += callNorm;
+      inp += callIn;
+      out += call.out;
+      cacheRead += call.cacheRead;
+      allHashes.push(reqHash);
+      if (!dayMap[call.day]) {
+        dayMap[call.day] = { total: 0, raw_total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0, hashes: [] };
+      }
+      const dm = dayMap[call.day];
+      dm.total += callTotal;
+      dm.raw_total += callTotal;
+      dm.in += callIn;
+      dm.out += call.out;
+      dm.cache_read += call.cacheRead;
+      dm.hashes.push(reqHash);
+    }
+
+    const history = {};
+    for (const [day, dm] of Object.entries(dayMap)) {
+      const daySig = buildDaySignature(dm.hashes);
+      history[day] = {
+        antigravity: {
+          total: dm.total,
+          raw_total: dm.raw_total,
+          in: dm.in,
+          out: dm.out,
+          cache_read: dm.cache_read,
+          cache_write: 0,
+          model: 'gemini-2.5-pro',
+          ...(daySig ? { day_signature: daySig } : {}),
+        },
+      };
+    }
+    const dedup = buildDedupMetadata(allHashes);
+    return {
+      antigravity: {
+        ...formatTokens(total, inp, out, cacheRead, 0),
+        raw_total: Math.floor(total),
+        norm: Math.floor(norm),
+        model: 'gemini-2.5-pro',
+        ...(dedup ? { dedup } : {}),
+      },
+      history,
+      historyComplete: true,
+    };
+  }
+
+  // Fallback for older/non-SQLite Antigravity installations
+  return {
+    antigravity: scanAgentLogs(home, '.gemini/antigravity'),
+    history: {},
+    historyComplete: false,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -717,6 +1154,10 @@ function scanGenericExtension(home, keywords) {
   for (const base of [
     path.join(home, 'Library', 'Application Support', 'Code', 'User', 'globalStorage'),
     path.join(home, '.config', 'Code', 'User', 'globalStorage'),
+    ...(process.env.APPDATA ? [
+      path.join(process.env.APPDATA, 'Code', 'User', 'globalStorage'),
+      path.join(process.env.APPDATA, 'Code - Insiders', 'User', 'globalStorage'),
+    ] : []),
   ]) {
     if (!dirExists(base)) continue;
     for (const d of fs.readdirSync(base)) {
@@ -799,7 +1240,9 @@ async function main() {
 
   results.cherry = await scanStep('Cherry Studio', () => scanGenericApp(home, ['cherry-studio', 'CherryStudio']));
   results.kimi = await scanStep('Kimi', () => scanGenericExtension(home, ['kimi', 'moonshot']));
-  results.antigravity = await scanStep('Antigravity', () => scanAgentLogs(home, '.gemini/antigravity'));
+  const antigravityData = await scanStep('Antigravity', () => getAntigravityTokens(home));
+  results.antigravity = antigravityData.antigravity;
+  if (antigravityData.history) mergeHistory(history, antigravityData.history);
   results.openclaw = await scanStep('OpenClaw', () => scanAgentLogs(home, '.openclaw'));
   results.hermes = await scanStep('Hermes', () => scanAgentLogs(home, '.hermes'));
   results.qorder = await scanStep('Qoder', () => scanGenericExtension(home, ['qorder', 'lingma', 'tongyi']));
@@ -826,6 +1269,7 @@ async function main() {
   const accountAudit = await readOfficialCodexAudit({ token });
   const historyCompleteTools = ['codex', 'codex_proxy'];
   if (claudeData.historyComplete) historyCompleteTools.push('claude');
+  if (antigravityData.historyComplete) historyCompleteTools.push('antigravity');
   const payload = {
     token,
     device_id: deviceId,
@@ -902,4 +1346,4 @@ if (path.resolve(process.argv[1] || '') === __filename) {
   });
 }
 
-export { getCodexTokens, getClaudeTokens, mergeHistory, needsScheduleUpgrade, queueScheduleUpgrade, usageDelta, usageStats };
+export { getAntigravityTokens, getClaudeTokens, getCodexTokens, getOrCreateDeviceId, mergeHistory, needsScheduleUpgrade, queueScheduleUpgrade, usageDelta, usageStats };

@@ -3,12 +3,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import zlib from 'node:zlib';
 
-import { getClaudeTokens, getCodexTokens } from '../public/scripts/agent.mjs';
+import { getAntigravityTokens, getClaudeTokens, getCodexTokens, getOrCreateDeviceId } from '../public/scripts/agent.mjs';
 import { scanCodexLedger } from '../public/scripts/codex-ledger.mjs';
 import { MODEL_PRICING, normalizeModelId, priceUsage } from '../src/lib/token-pricing.mjs';
-import { validateTurnRecord } from '../src/lib/tokenrank-domain.mjs';
+import { aggregateCanonicalTurns, aggregateRankEvents, reconcileDeviceTurns, validateTurnRecord } from '../src/lib/tokenrank-domain.mjs';
+import { readCodexLedgerTimeseries } from '../src/lib/codex-ledger.ts';
 import * as kvModule from '../src/lib/kv.ts';
+import { ledgerPayload, turnRecord } from './helpers/codex-fixtures.mjs';
 import { FakeRedis } from './helpers/fake-redis.mjs';
 
 function makeTempHome(t) {
@@ -176,4 +180,288 @@ test('kv multi-device aggregation preserves real model breakdown for non-Codex t
   const profile = await kvModule.getUserRankDataWithRedis(redis, 'u-claude');
   assert.equal(profile.tokens.claude.model, 'claude-sonnet-4-5');
   assert.equal(profile.tokens.claude.models['claude-sonnet-4-5'].total, 1_000_000);
+});
+
+// --- Protobuf test encoding helpers for Antigravity synthetic SQLite DBs ---
+function encodeVarint(value) {
+  const bytes = [];
+  let v = BigInt(value);
+  while (v >= 0x80n) {
+    bytes.push(Number((v & 0x7fn) | 0x80n));
+    v >>= 7n;
+  }
+  bytes.push(Number(v));
+  return Buffer.from(bytes);
+}
+
+function encodeVarintField(fieldNum, value) {
+  return Buffer.concat([encodeVarint((fieldNum << 3) | 0), encodeVarint(value)]);
+}
+
+function encodeBytesField(fieldNum, buf) {
+  return Buffer.concat([encodeVarint((fieldNum << 3) | 2), encodeVarint(buf.length), buf]);
+}
+
+test('GPT-6, GPT-5.5, codex-auto-review, Claude 4.8, and DeepSeek V4 normalize and price cleanly', () => {
+  for (const [raw, expectedId] of [
+    ['gpt-6.3-astra', 'gpt-6.3-astra'],
+    ['openai/gpt-6.2-sol-high', 'gpt-6.2-sol'],
+    ['gpt-6-astra', 'gpt-6-astra'],
+    ['gpt-5.5', 'gpt-5.5'],
+    ['gpt-5.4-mini', 'gpt-5.4-mini'],
+    ['codex-auto-review', 'codex-auto-review'],
+    ['claude-opus-4-8-20261201', 'claude-opus-4-8'],
+    ['deepseek-v4-pro', 'deepseek-v4-pro'],
+  ]) {
+    const normalized = normalizeModelId(raw);
+    assert.equal(normalized.id, expectedId, raw);
+    assert.equal(normalized.estimated, false, raw);
+    const priced = priceUsage(raw, {
+      base: { net_new_input: 1_000_000, cache_read: 0, cache_write: 0, output: 1_000_000 },
+      long: { net_new_input: 0, cache_read: 0, cache_write: 0, output: 0 },
+    });
+    assert.ok(priced.usd > 0, raw);
+  }
+});
+
+test('reconcileDeviceTurns ranks higher total over metadata completeness and supersedes sqlite_fallback with real JSONL', () => {
+  const bigUnknown = turnRecord('conflict-turn', 10_000_000, { model: 'unknown' });
+  const tinyKnown = turnRecord('conflict-turn', 10_000, { model: 'gpt-6.2-sol' });
+
+  let turns = reconcileDeviceTurns({}, 'dev-a', [tinyKnown]);
+  turns = reconcileDeviceTurns(turns, 'dev-b', [bigUnknown]);
+  assert.equal(turns[bigUnknown.turn_key].record.total, 10_000_000);
+
+  // Session-level dedup: sqlite_fallback is accepted when no real JSONL exists,
+  // then automatically superseded once real JSONL turns for the same session arrive.
+  const fallback = {
+    ...turnRecord('fb-turn', 500_000, { session_key: bigUnknown.session_key }),
+    source_kind: 'sqlite_fallback',
+  };
+  let fbTurns = reconcileDeviceTurns({}, 'dev-a', [fallback]);
+  assert.equal(aggregateCanonicalTurns(fbTurns).lifetime.total, 500_000);
+
+  const realTurn = turnRecord('real-turn', 480_000, { session_key: bigUnknown.session_key });
+  fbTurns = reconcileDeviceTurns(fbTurns, 'dev-b', [realTurn]);
+  assert.equal(Object.keys(fbTurns).length, 1);
+  assert.equal(aggregateCanonicalTurns(fbTurns).lifetime.total, 480_000);
+});
+
+test('Codex scanner supports config.json extra drives, .jsonl.zst, dangling symlinks, and fork-safe state_5.sqlite recovery', async (t) => {
+  const home = makeTempHome(t);
+  const extraDrive = makeTempHome(t);
+  fs.mkdirSync(path.join(home, '.tsalon'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.tsalon', 'config.json'), JSON.stringify({
+    codexDirs: [extraDrive],
+  }));
+
+  // 1. Live JSONL on extra drive (not C:\Users\...)
+  const extraDayDir = path.join(extraDrive, 'sessions', '2026', '12', '10');
+  fs.mkdirSync(extraDayDir, { recursive: true });
+  const liveRows = [
+    { type: 'session_meta', timestamp: '2026-12-10T01:00:00.000Z', payload: { id: 'live-sess-1' } },
+    { type: 'turn_context', timestamp: '2026-12-10T01:00:01.000Z', payload: { turn_id: 'turn-1', model: 'gpt-6.2-sol' } },
+    { type: 'event_msg', timestamp: '2026-12-10T01:05:00.000Z', payload: { type: 'token_count', info: { total_token_usage: { input_tokens: 950_000, output_tokens: 50_000, cached_input_tokens: 900_000 } } } },
+  ];
+  const liveFile = path.join(extraDayDir, 'rollout-live.jsonl');
+  fs.writeFileSync(liveFile, liveRows.map(JSON.stringify).join('\n'));
+
+  // 2. Compressed .jsonl.zst rollout (if Node runtime supports zstd)
+  let expectedZst = 0;
+  if (typeof zlib.zstdCompressSync === 'function') {
+    const zstRows = [
+      { type: 'session_meta', timestamp: '2026-07-07T02:00:00.000Z', payload: { id: 'zst-sess-1' } },
+      { type: 'turn_context', timestamp: '2026-07-07T02:00:01.000Z', payload: { turn_id: 'zst-turn-1', model: 'gpt-5.6-sol' } },
+      { type: 'event_msg', timestamp: '2026-07-07T02:05:00.000Z', payload: { type: 'token_count', info: { total_token_usage: { input_tokens: 180_000, output_tokens: 20_000, cached_input_tokens: 150_000 } } } },
+    ];
+    const zstDir = path.join(home, '.codex', 'sessions', '2026', '07', '07');
+    fs.mkdirSync(zstDir, { recursive: true });
+    fs.writeFileSync(path.join(zstDir, 'rollout-old.jsonl.zst'), zlib.zstdCompressSync(Buffer.from(zstRows.map(JSON.stringify).join('\n'))));
+    expectedZst = 200_000;
+  }
+
+  // 3. Dangling symlink inside ~/.codex/sessions must NOT poison authoritative flag
+  const primarySessions = path.join(home, '.codex', 'sessions', '2026');
+  fs.mkdirSync(primarySessions, { recursive: true });
+  try {
+    fs.symlinkSync(path.join(extraDrive, 'nonexistent-target'), path.join(primarySessions, '08'), 'junction');
+  } catch { /* ignore if OS disallows symlink */ }
+
+  // 4. state_5.sqlite with:
+  //   - live-sess-1 (already on disk -> must NOT double-count)
+  //   - pruned-root (deleted JSONL, spanning 2 days -> MUST recover)
+  //   - legacy-fork-child (history_mode='legacy' child with 4B parent copy -> MUST SKIP!)
+  //   - paginated-child (history_mode='paginated' independent subagent -> MUST recover)
+  const dbPath = path.join(home, '.codex', 'state_5.sqlite');
+  const db = new DatabaseSync(dbPath);
+  db.exec(`
+    CREATE TABLE threads (
+      id TEXT PRIMARY KEY,
+      rollout_path TEXT,
+      created_at INTEGER,
+      updated_at INTEGER,
+      tokens_used INTEGER,
+      model TEXT,
+      cli_version TEXT,
+      history_mode TEXT
+    );
+    CREATE TABLE thread_spawn_edges (
+      parent_thread_id TEXT,
+      child_thread_id TEXT
+    );
+  `);
+  const insThread = db.prepare('INSERT INTO threads VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+  const insEdge = db.prepare('INSERT INTO thread_spawn_edges VALUES (?, ?)');
+  const tsNov1 = Math.floor(Date.parse('2026-11-01T04:00:00Z') / 1000);
+  const tsNov2 = Math.floor(Date.parse('2026-11-02T04:00:00Z') / 1000);
+  insThread.run('live-sess-1', liveFile, tsNov1, tsNov1, 1_000_000, 'gpt-6.2-sol', '0.174.0', 'paginated');
+  insThread.run('pruned-root', path.join(home, '.codex', 'sessions', 'deleted-root.jsonl'), tsNov1, tsNov2, 2_000_000, 'gpt-6-astra', '0.165.0', 'paginated');
+  insThread.run('legacy-fork-child', path.join(home, '.codex', 'sessions', 'deleted-fork.jsonl'), tsNov1, tsNov1, 4_000_000_000, 'gpt-5.6-sol', '0.150.1', 'legacy');
+  insThread.run('paginated-child', path.join(home, '.codex', 'sessions', 'deleted-sub.jsonl'), tsNov2, tsNov2, 500_000, 'gpt-6.1-sol', '0.170.0', 'paginated');
+  insEdge.run('pruned-root', 'legacy-fork-child');
+  insEdge.run('pruned-root', 'paginated-child');
+  db.close();
+
+  const scan = await scanCodexLedger(home);
+  assert.equal(scan.authoritative, true);
+  assert.equal(scan.sqliteRecovered.threads, 2);
+  assert.equal(scan.sqliteRecovered.total, 2_500_000);
+  assert.equal(scan.summary.total, 1_000_000 + expectedZst + 2_500_000);
+  for (const record of scan.records) {
+    assert.notEqual(validateTurnRecord(record), null, 'every live + recovered record must pass strict validation');
+  }
+  const liveRec = scan.records.find((r) => r.total === 1_000_000);
+  assert.equal(liveRec.model, 'gpt-6.2-sol');
+  const recoveredRoot = scan.records.find((r) => r.total === 2_000_000);
+  assert.equal(recoveredRoot.source_kind, 'sqlite_fallback');
+  assert.equal(recoveredRoot.model, 'gpt-6-astra');
+  assert.deepEqual(Object.keys(recoveredRoot.daily).sort(), ['2026-11-01', '2026-11-02']);
+});
+
+test('Antigravity parser extracts exact protobuf counters, dedupes request_id across DBs, buckets Beijing dates, and caches warm runs', async (t) => {
+  const home = makeTempHome(t);
+  const convDir = path.join(home, '.gemini', 'antigravity', 'conversations');
+  fs.mkdirSync(convDir, { recursive: true });
+
+  const makeGenBlob = (reqId, netIn, out, cacheRead, stepIdx) => {
+    const usageMsg = Buffer.concat([
+      encodeVarintField(1, 1427),
+      encodeVarintField(2, netIn),
+      encodeVarintField(3, out),
+      encodeVarintField(5, cacheRead),
+      encodeBytesField(7, Buffer.from(reqId, 'utf8')),
+    ]);
+    const f1Msg = encodeBytesField(4, usageMsg);
+    const f2Packed = encodeVarint(stepIdx);
+    return Buffer.concat([encodeBytesField(1, f1Msg), encodeBytesField(2, f2Packed)]);
+  };
+  const makeStepMeta = (unixSec) => encodeBytesField(1, encodeVarintField(1, unixSec));
+
+  const createConvDb = (filename, calls) => {
+    const db = new DatabaseSync(path.join(convDir, filename));
+    db.exec(`
+      CREATE TABLE steps (idx INTEGER PRIMARY KEY, metadata BLOB);
+      CREATE TABLE gen_metadata (idx INTEGER PRIMARY KEY, data BLOB);
+      CREATE TABLE trajectory_metadata_blob (id TEXT PRIMARY KEY, data BLOB);
+    `);
+    const insStep = db.prepare('INSERT INTO steps VALUES (?, ?)');
+    const insGen = db.prepare('INSERT INTO gen_metadata VALUES (?, ?)');
+    calls.forEach((c, idx) => {
+      insStep.run(c.stepIdx, makeStepMeta(c.ts));
+      insGen.run(idx, makeGenBlob(c.reqId, c.netIn, c.out, c.cacheRead, c.stepIdx));
+    });
+    db.close();
+  };
+
+  // Call 1 on 2026-12-10 Beijing; Call 2 at 17:00 UTC = 2026-12-11 01:00 Beijing
+  const tsDay1 = Math.floor(Date.parse('2026-12-10T04:00:00Z') / 1000);
+  const tsDay2 = Math.floor(Date.parse('2026-12-10T17:00:00Z') / 1000);
+  createConvDb('conv-a.db', [
+    { reqId: 'req-unique-1', netIn: 10_000, out: 1_000, cacheRead: 90_000, stepIdx: 1, ts: tsDay1 },
+    { reqId: 'req-shared-2', netIn: 20_000, out: 2_000, cacheRead: 180_000, stepIdx: 2, ts: tsDay2 },
+  ]);
+  // Duplicate request_id in conv-b must be counted ONCE
+  createConvDb('conv-b.db', [
+    { reqId: 'req-shared-2', netIn: 20_000, out: 2_000, cacheRead: 180_000, stepIdx: 1, ts: tsDay2 },
+  ]);
+
+  const first = await getAntigravityTokens(home);
+  assert.equal(first.historyComplete, true);
+  assert.equal(first.antigravity.total, 303_000);
+  assert.equal(first.antigravity.norm, 33_000);
+  assert.equal(first.antigravity.in, 300_000);
+  assert.equal(first.antigravity.out, 3_000);
+  assert.equal(first.antigravity.cache_read, 270_000);
+  assert.ok(first.antigravity.dedup?.signature);
+  assert.equal(first.history['2026-12-10'].antigravity.total, 101_000);
+  assert.equal(first.history['2026-12-11'].antigravity.total, 202_000);
+  assert.ok(fs.existsSync(path.join(home, '.tsalon', 'antigravity-cache-v1.json')));
+
+  // Warm cache run must return identical result
+  const second = await getAntigravityTokens(home);
+  assert.deepEqual(second, first);
+});
+
+test('multi-device integrity: unique random device_id, partial-scan preservation, synced-store dedup, and watermark reset recovery', async (t) => {
+  const homeA = makeTempHome(t);
+  const homeB = makeTempHome(t);
+  const idA = getOrCreateDeviceId(homeA);
+  const idB = getOrCreateDeviceId(homeB);
+  assert.notEqual(idA, idB, 'two fresh installs on the same host must never collide');
+  assert.equal(getOrCreateDeviceId(homeA), idA, 'device_id must persist across runs');
+
+  const redis = new FakeRedis();
+  const sharedSig = 'a'.repeat(64);
+  const sharedMinhash = Array.from({ length: 12 }, (_, i) => String(i).padStart(12, '0'));
+
+  // Device A uploads Antigravity + Claude + codex_proxy + Codex v5 ledger
+  await kvModule.updateTokenUsageWithRedis(redis, 'u-multi', 'Multi Dev', '', {
+    antigravity: { total: 1_000_000, raw_total: 1_000_000, in: 950_000, out: 50_000, cache_read: 900_000, cache_write: 0, model: 'gemini-2.5-pro', dedup: { signature: sharedSig, minhash: sharedMinhash } },
+    codex_proxy: { total: 200_000, raw_total: 200_000, in: 180_000, out: 20_000, cache_read: 150_000, cache_write: 0 },
+    cursor: { total: 500_000, raw_total: 500_000, in: 450_000, out: 50_000, cache_read: 0, cache_write: 0 },
+  }, 'dev-a', {
+    historyData: {
+      '2026-12-10': {
+        antigravity: { total: 1_000_000, raw_total: 1_000_000, in: 950_000, out: 50_000, cache_read: 900_000, cache_write: 0, model: 'gemini-2.5-pro', day_signature: sharedSig },
+      },
+    },
+    historyCompleteTools: ['antigravity'],
+    codexLedger: ledgerPayload([turnRecord('multi-codex', 300_000)]),
+  });
+
+  // 1. Device A partial scan omits Antigravity -> previously uploaded Antigravity must NOT be wiped!
+  await kvModule.updateTokenUsageWithRedis(redis, 'u-multi', 'Multi Dev', '', {
+    cursor: { total: 500_000, raw_total: 500_000, in: 450_000, out: 50_000, cache_read: 0, cache_write: 0 },
+  }, 'dev-a');
+  let profile = await kvModule.getUserRankDataWithRedis(redis, 'u-multi');
+  assert.equal(profile.tokens.antigravity.total, 1_000_000);
+  assert.equal(profile.tokens.codex_proxy.total, 200_000);
+  assert.equal(profile.tokens.codex.total, 300_000);
+
+  // 2. Device B uploads the SAME synced Antigravity store (same dedup signature & day_signature)
+  // -> must be deduplicated (counted ONCE, not 2x) in both lifetime and period!
+  await kvModule.updateTokenUsageWithRedis(redis, 'u-multi', 'Multi Dev', '', {
+    antigravity: { total: 1_000_000, raw_total: 1_000_000, in: 950_000, out: 50_000, cache_read: 900_000, cache_write: 0, model: 'gemini-2.5-pro', dedup: { signature: sharedSig, minhash: sharedMinhash } },
+  }, 'dev-b', {
+    historyData: {
+      '2026-12-10': {
+        antigravity: { total: 1_000_000, raw_total: 1_000_000, in: 950_000, out: 50_000, cache_read: 900_000, cache_write: 0, model: 'gemini-2.5-pro', day_signature: sharedSig },
+      },
+    },
+    historyCompleteTools: ['antigravity'],
+  });
+  profile = await kvModule.getUserRankDataWithRedis(redis, 'u-multi');
+  assert.equal(profile.tokens.antigravity.total, 1_000_000, 'synced Antigravity store must not double-count across devices');
+  const dayEvents = (await readCodexLedgerTimeseries(redis, 'u-multi', '2026-12-10')).map(JSON.parse);
+  assert.equal(aggregateRankEvents(dayEvents).tokens.antigravity.total, 1_000_000, 'synced daily event must not double-count');
+
+  // 3. History-less tool (`cursor`) resets locally (500K -> 20K -> 50K) -> counts +30K real new usage & advances lifetime to 530K!
+  await kvModule.updateTokenUsageWithRedis(redis, 'u-multi', 'Multi Dev', '', {
+    cursor: { total: 20_000, raw_total: 20_000, in: 18_000, out: 2_000, cache_read: 0, cache_write: 0 },
+  }, 'dev-a');
+  await kvModule.updateTokenUsageWithRedis(redis, 'u-multi', 'Multi Dev', '', {
+    cursor: { total: 50_000, raw_total: 50_000, in: 45_000, out: 5_000, cache_read: 0, cache_write: 0 },
+  }, 'dev-a');
+  profile = await kvModule.getUserRankDataWithRedis(redis, 'u-multi');
+  assert.equal(profile.tokens.cursor.total, 530_000, 'post-reset growth must advance lifetime instead of freezing');
 });

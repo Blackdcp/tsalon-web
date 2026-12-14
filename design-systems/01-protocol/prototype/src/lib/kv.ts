@@ -14,6 +14,7 @@ import { beijingDateString, beijingDateNDaysAgo } from './date.ts';
 import { PRICING_SNAPSHOT_DATE } from './token-pricing.mjs';
 import {
   aggregateRankEvents,
+  dedupSignaturesOverlap,
   normalizeDeviceUpload,
   normalizeToolTokens,
   rankMetricsFromTokens,
@@ -53,6 +54,7 @@ export interface TimeseriesEvent {
   costUsd?: number;
   pricingEstimated?: boolean;
   pricingSnapshotDate?: string;
+  daySignature?: string;
 }
 
 export type CodexAccountAudit = Record<string, unknown>;
@@ -235,7 +237,9 @@ export async function updateTokenUsageWithRedis(
     : { historyData: optionsOrHistory as Record<string, Record<string, any>> | null, historyCompleteTools: legacyHistoryCompleteTools };
   const historyData = options.historyData ?? null;
   const historyCompleteTools = options.historyCompleteTools ?? [];
-  const isLegacyCodexTool = (tool: string) => tool === 'codex' || tool === 'codex_proxy';
+  // Codex v5 ledger covers native ~/.codex sessions (`codex`) only;
+  // `codex_proxy` (OpenCodex / CodexManager proxy traffic) stays independent.
+  const isLegacyCodexTool = (tool: string) => tool === 'codex';
   const scanKeys = (pattern: string) => scanRedisKeys(kv, pattern);
 
   // Mac and Windows commonly upload on the same half-hour boundary. Serialize
@@ -271,27 +275,43 @@ export async function updateTokenUsageWithRedis(
   );
   
   // Normalize incoming tokens to always be {total, in, out, cache_read, cache_write}
-  const normalizedTokens: Record<string, any> = normalizeDeviceUpload(tokens, {
+  const incomingTokens: Record<string, any> = normalizeDeviceUpload(tokens, {
     hasCodexLedger: excludesLegacyCodex,
   });
 
-  // 0. Fetch previous device data to calculate deltas
+  // 0. Fetch previous device data to preserve history across partial scans & compute deltas
   const oldDeviceDataStr = await kv.get(`user:${userId}:device:${deviceId}:data`);
   const oldDeviceTokens: Record<string, any> = {};
   if (oldDeviceDataStr) {
     try {
       const parsed = JSON.parse(oldDeviceDataStr);
       if (parsed.tokens) {
-        Object.assign(oldDeviceTokens, normalizeDeviceUpload(parsed.tokens));
+        Object.assign(oldDeviceTokens, normalizeDeviceUpload(parsed.tokens, {
+          hasCodexLedger: excludesLegacyCodex,
+        }));
       }
     } catch(e) {}
   }
-  
+
+  // Merge non-Codex tools non-destructively: a transient partial scan (e.g.
+  // missing path, unmounted drive, pruned logs) must not wipe previously
+  // uploaded tool totals for this device.
+  const normalizedTokens: Record<string, any> = { ...incomingTokens };
+  for (const [tool, oldVal] of Object.entries(oldDeviceTokens)) {
+    if (tool === 'total' || tool === 'history') continue;
+    if (excludesLegacyCodex && isLegacyCodexTool(tool)) continue;
+    const incomingVal = normalizedTokens[tool];
+    if (!incomingVal || (Number(incomingVal.total) || 0) < (Number(oldVal.total) || 0)) {
+      normalizedTokens[tool] = oldVal;
+    }
+  }
+
   // 1. Save data for THIS device
-  const deviceTotal = Object.values(normalizedTokens)
-    .reduce((acc, val) => acc + (Number((val as any).total) || 0), 0);
+  const deviceTotal = Object.entries(normalizedTokens)
+    .filter(([tool]) => tool !== 'total' && tool !== 'history')
+    .reduce((acc, [, val]) => acc + (Number((val as any).total) || 0), 0);
   normalizedTokens['total'] = deviceTotal;
-  
+
   const deviceData = {
     userId,
     name,
@@ -299,18 +319,18 @@ export async function updateTokenUsageWithRedis(
     tokens: normalizedTokens,
     updatedAt: new Date().toISOString()
   };
-  
+
   await updateLease.commit({
     sets: [[`user:${userId}:device:${deviceId}:data`, JSON.stringify(deviceData)]],
   });
 
   const todayStr = beijingDateString();
 
-  // A v2 agent declares which per-day histories are complete. Remove every old
-  // event for those tool/device pairs before writing the current source of truth.
-  // This repairs stale, session-start-bucketed, capped, and duplicated history
-  // automatically on the next upload without touching another device.
-  if (completeHistoryTools.size > 0 || excludesLegacyCodex) {
+  // Only clean legacy `codex` timeseries when a device has migrated to the
+  // canonical v5 Codex ledger. For non-Codex complete-history tools (claude,
+  // antigravity, codex_proxy), replace per-date in the history upsert loop
+  // below so older dates from pruned local files are never wiped.
+  if (excludesLegacyCodex) {
     const tsKeys = await scanKeys(`user:${userId}:timeseries:*`);
     for (const key of tsKeys) {
       const raw = await kv.lrange(key, 0, -1);
@@ -319,9 +339,7 @@ export async function updateTokenUsageWithRedis(
         .filter(Boolean);
       const kept = events.filter((e: any) => {
         const tool = String(e.tool || '');
-        return !(e.deviceId === deviceId && (
-          completeHistoryTools.has(tool) || (excludesLegacyCodex && isLegacyCodexTool(tool))
-        ));
+        return !(e.deviceId === deviceId && isLegacyCodexTool(tool));
       });
       if (kept.length === events.length) continue;
       await replaceRedisList(kv, key, kept.map((event: any) => JSON.stringify(event)), updateLease.commit);
@@ -460,7 +478,7 @@ export async function updateTokenUsageWithRedis(
       const outEvents: Array<{
         tool: string; tokens: number; rawTokens: number; normTokens: number;
         inTokens: number; outTokens: number; cacheReadTokens: number; cacheWriteTokens: number;
-        costUsd: number; model: string; pricingEstimated: boolean;
+        costUsd: number; model: string; pricingEstimated: boolean; daySignature?: string;
       }> = [];
       for (const [tool, rawVal] of Object.entries(toolsObj as Record<string, any>)) {
         if (tool === 'total' || tool === 'history') continue;
@@ -492,6 +510,7 @@ export async function updateTokenUsageWithRedis(
           costUsd: Number(normalized.cost) || 0,
           model: normalized.model || modelFor(tool),
           pricingEstimated: Boolean(normalized.pricing_estimated),
+          ...(normalized.day_signature ? { daySignature: normalized.day_signature } : {}),
         });
       }
       // Write every event for the day. No DAY_CAP truncation: a real busy day can
@@ -515,6 +534,7 @@ export async function updateTokenUsageWithRedis(
           cacheHit: e.cacheReadTokens > 0,
           deviceId,
           source: completeHistoryTools.size > 0 ? 'agent-history-v2' : 'agent-history-legacy',
+          ...(e.daySignature ? { daySignature: e.daySignature } : {}),
         };
         replacementValues.push(JSON.stringify(ev));
       }
@@ -592,8 +612,14 @@ export async function updateTokenUsageWithRedis(
   }
 
   // --- TODAY from cumulative high-water deltas for history-less tools ---
-  // A separate high-water mark prevents a local database cleanup/reset followed
-  // by a rebound from counting the same lifetime tokens a second time.
+  // Tracks both `high_water` (all-time max) and `last_seen` (latest observed
+  // raw reading):
+  //  • Normal growth above high_water counts exact delta.
+  //  • Transient miss & remount back to old DB (>= 80% of high_water) produces
+  //    delta = 0 (no phantom double-count).
+  //  • Genuine local DB cleanup followed by new usage (last_seen < 80% high_water
+  //    and rising) still records real new usage and advances device lifetime
+  //    instead of creating a permanent blind spot.
   const watermarkKey = `user:${userId}:device:${deviceId}:watermarks`;
   let watermarks: Record<string, any> = {};
   try {
@@ -601,30 +627,64 @@ export async function updateTokenUsageWithRedis(
     if (raw) watermarks = JSON.parse(raw);
   } catch { watermarks = {}; }
 
-  for (const [tool, valObj] of Object.entries(normalizedTokens)) {
+  let deviceDataUpdatedByResetGrowth = false;
+  for (const [tool, valObj] of Object.entries(incomingTokens)) {
     if (tool === 'total' || tool === 'history') continue;
     if (excludesLegacyCodex && isLegacyCodexTool(tool)) continue;
     if (completeHistoryTools.has(tool)) continue;
     const vobj = valObj as any;
     const oldToolData = watermarks[tool] || oldDeviceTokens[tool];
     const hasBaseline = !!oldToolData;
-    const oldTotal = oldToolData ? (Number(oldToolData.total) || 0) : 0;
+    const oldHigh = oldToolData ? (Number(oldToolData.total) || 0) : 0;
+    const lastSeen = oldToolData
+      ? (Number.isFinite(Number(oldToolData.last_seen)) ? Number(oldToolData.last_seen) : oldHigh)
+      : 0;
+    const lastSeenCounters = oldToolData?.last_seen_counters || oldToolData;
     const valTotal = Number(vobj.total) || 0;
-    const delta = valTotal - oldTotal;
+    const deltaAboveHigh = valTotal - oldHigh;
+    const isPostResetGrowth = hasBaseline && oldHigh > 0 && lastSeen > 0
+      && valTotal > lastSeen && valTotal < oldHigh * 0.8;
 
     // No baseline for this device: never record the full cumulative as "today"
     // (that created the 1.3B phantom). Fall back to a *sane* history[today]
     // value, else skip.
     let eventTokens = 0, rawTokens = 0, normTokens = 0;
     let inTokens = 0, outTokens = 0, cacheReadTokens = 0, cacheWriteTokens = 0;
-    if (hasBaseline && delta > 0) {
-      eventTokens = delta;
-      rawTokens = Math.max(0, (Number(vobj.raw_total) || valTotal) - (oldToolData ? Number(oldToolData.raw_total) || oldTotal : 0));
-      normTokens = Math.max(0, (Number(vobj.norm) || valTotal) - (oldToolData ? Number(oldToolData.norm) || oldTotal : 0));
-      inTokens = Math.max(0, (Number(vobj.in) || 0) - (oldToolData ? Number(oldToolData.in) || 0 : 0));
-      outTokens = Math.max(0, (Number(vobj.out) || 0) - (oldToolData ? Number(oldToolData.out) || 0 : 0));
-      cacheReadTokens = Math.max(0, (Number(vobj.cache_read) || 0) - (oldToolData ? Number(oldToolData.cache_read) || 0 : 0));
-      cacheWriteTokens = Math.max(0, (Number(vobj.cache_write) || 0) - (oldToolData ? Number(oldToolData.cache_write) || 0 : 0));
+    if (hasBaseline && deltaAboveHigh > 0) {
+      eventTokens = deltaAboveHigh;
+      rawTokens = Math.max(0, (Number(vobj.raw_total) || valTotal) - (Number(oldToolData.raw_total) || oldHigh));
+      normTokens = Math.max(0, (Number(vobj.norm) || valTotal) - (Number(oldToolData.norm) || oldHigh));
+      inTokens = Math.max(0, (Number(vobj.in) || 0) - (Number(oldToolData.in) || 0));
+      outTokens = Math.max(0, (Number(vobj.out) || 0) - (Number(oldToolData.out) || 0));
+      cacheReadTokens = Math.max(0, (Number(vobj.cache_read) || 0) - (Number(oldToolData.cache_read) || 0));
+      cacheWriteTokens = Math.max(0, (Number(vobj.cache_write) || 0) - (Number(oldToolData.cache_write) || 0));
+    } else if (isPostResetGrowth) {
+      const postResetDelta = valTotal - lastSeen;
+      if (postResetDelta > 0 && postResetDelta <= DAY_CAP) {
+        eventTokens = postResetDelta;
+        rawTokens = Math.max(0, (Number(vobj.raw_total) || valTotal) - (Number(lastSeenCounters?.raw_total) || lastSeen));
+        normTokens = Math.max(0, (Number(vobj.norm) || valTotal) - (Number(lastSeenCounters?.norm) || lastSeen));
+        inTokens = Math.max(0, (Number(vobj.in) || 0) - (Number(lastSeenCounters?.in) || 0));
+        outTokens = Math.max(0, (Number(vobj.out) || 0) - (Number(lastSeenCounters?.out) || 0));
+        cacheReadTokens = Math.max(0, (Number(vobj.cache_read) || 0) - (Number(lastSeenCounters?.cache_read) || 0));
+        cacheWriteTokens = Math.max(0, (Number(vobj.cache_write) || 0) - (Number(lastSeenCounters?.cache_write) || 0));
+        // Advance persisted lifetime totals for this device by the genuine post-reset delta.
+        const baseStored = normalizedTokens[tool] || oldDeviceTokens[tool];
+        if (baseStored) {
+          normalizedTokens[tool] = normalizeToolTokens(tool, {
+            ...baseStored,
+            total: (Number(baseStored.total) || 0) + eventTokens,
+            raw_total: (Number(baseStored.raw_total ?? baseStored.total) || 0) + (rawTokens || eventTokens),
+            in: (Number(baseStored.in) || 0) + inTokens,
+            out: (Number(baseStored.out) || 0) + outTokens,
+            cache_read: (Number(baseStored.cache_read) || 0) + cacheReadTokens,
+            cache_write: (Number(baseStored.cache_write) || 0) + cacheWriteTokens,
+            cost: undefined,
+            pricing_snapshot_date: undefined,
+          });
+          deviceDataUpdatedByResetGrowth = true;
+        }
+      }
     } else if (!hasBaseline && valTotal > 0) {
       const ht = historyData && (historyData[todayStr] as Record<string, any> | undefined)?.[tool];
       const hv = ht ? (typeof ht === 'object' ? (Number(ht.total) || 0) : (Number(ht) || 0)) : 0;
@@ -639,13 +699,25 @@ export async function updateTokenUsageWithRedis(
         cacheWriteTokens = Number(normalizedHistory.cache_write) || 0;
       }
     }
-    const nextWatermark: Record<string, number> = {};
+    const nextWatermark: Record<string, any> = {};
+    const effectiveStored = normalizedTokens[tool] || vobj;
     for (const counter of ['total', 'raw_total', 'norm', 'in', 'out', 'cache_read', 'cache_write']) {
       nextWatermark[counter] = Math.max(
         Number(oldToolData?.[counter]) || 0,
+        Number(effectiveStored?.[counter]) || 0,
         Number(vobj[counter]) || 0,
       );
     }
+    nextWatermark.last_seen = valTotal;
+    nextWatermark.last_seen_counters = {
+      total: valTotal,
+      raw_total: Number(vobj.raw_total) || valTotal,
+      norm: Number(vobj.norm) || valTotal,
+      in: Number(vobj.in) || 0,
+      out: Number(vobj.out) || 0,
+      cache_read: Number(vobj.cache_read) || 0,
+      cache_write: Number(vobj.cache_write) || 0,
+    };
     watermarks[tool] = nextWatermark;
 
     if (eventTokens <= 0 || eventTokens > DAY_CAP) continue;
@@ -657,6 +729,7 @@ export async function updateTokenUsageWithRedis(
       out: outTokens,
       cache_read: cacheReadTokens,
       cache_write: cacheWriteTokens,
+      model: vobj.model,
     });
     const event: TimeseriesEvent = {
       timestamp: now,
@@ -678,8 +751,21 @@ export async function updateTokenUsageWithRedis(
     };
     pendingRpushes.push([`user:${userId}:timeseries:${todayStr}`, [JSON.stringify(event)]]);
   }
+  const watermarkSets: Array<[string, string]> = [[watermarkKey, JSON.stringify(watermarks)]];
+  if (deviceDataUpdatedByResetGrowth) {
+    normalizedTokens['total'] = Object.entries(normalizedTokens)
+      .filter(([tool]) => tool !== 'total' && tool !== 'history')
+      .reduce((acc, [, val]) => acc + (Number((val as any).total) || 0), 0);
+    watermarkSets.push([`user:${userId}:device:${deviceId}:data`, JSON.stringify({
+      userId,
+      name,
+      image,
+      tokens: normalizedTokens,
+      updatedAt: new Date().toISOString(),
+    })]);
+  }
   await updateLease.commit({
-    sets: [[watermarkKey, JSON.stringify(watermarks)]],
+    sets: watermarkSets,
     rpushes: pendingRpushes,
   });
   
@@ -714,8 +800,26 @@ export async function updateTokenUsageWithRedis(
     if (value.model && value.model !== 'unknown') {
       if (!target.model || target.model === 'unknown') target.model = value.model;
     }
-    const modelKey = value.model || 'unknown';
-    if (total > 0) {
+    const incomingModels = value.models && typeof value.models === 'object' && !Array.isArray(value.models)
+      ? Object.entries(value.models).filter(([, m]: [string, any]) => Number(m?.total) > 0)
+      : [];
+    if (incomingModels.length > 0) {
+      const incomingModelTotal = incomingModels.reduce((sum, [, m]: [string, any]) => sum + (Number(m?.total) || 0), 0);
+      for (const [mKey, mVal] of incomingModels as Array<[string, any]>) {
+        if (!target.models[mKey]) target.models[mKey] = { total: 0, norm: 0, cost: 0 };
+        const mTotal = Number(mVal.total) || 0;
+        const mNorm = Number(mVal.norm ?? mVal.total) || 0;
+        const mCost = Number.isFinite(Number(mVal.cost))
+          ? Number(mVal.cost)
+          : (Number.isFinite(Number(mVal.out)) || Number.isFinite(Number(mVal.cache_read))
+            ? Number(normalizeToolTokens(mKey, { ...mVal, model: mKey }).cost) || 0
+            : (incomingModelTotal > 0 ? cost * (mTotal / incomingModelTotal) : 0));
+        target.models[mKey].total += mTotal;
+        target.models[mKey].norm += mNorm;
+        target.models[mKey].cost += mCost;
+      }
+    } else if (total > 0) {
+      const modelKey = value.model || 'unknown';
       if (!target.models[modelKey]) target.models[modelKey] = { total: 0, norm: 0, cost: 0 };
       target.models[modelKey].total += total;
       target.models[modelKey].norm += norm;
@@ -727,6 +831,10 @@ export async function updateTokenUsageWithRedis(
     const devicePrefix = `user:${userId}:device:`;
     const deviceIds = deviceKeys.map((key) => key.slice(devicePrefix.length, -':data'.length));
     const allDeviceData = await kv.mget(deviceKeys);
+    // Collect normalized entries per tool so overlapping synced stores or
+    // duplicate device registrations (matching dedup signature / MinHash) are
+    // deduplicated instead of double-counted across devices.
+    const perToolEntries: Record<string, Array<{ deviceId: string; value: any }>> = Object.create(null);
     for (let index = 0; index < allDeviceData.length; index++) {
       const dataStr = allDeviceData[index];
       if (dataStr) {
@@ -736,10 +844,28 @@ export async function updateTokenUsageWithRedis(
             const normalizedDevice = normalizeDeviceUpload(parsed.tokens, {
               hasCodexLedger: codexView.state.devices[deviceIds[index]]?.version === 5,
             });
-            for (const [tool, value] of Object.entries(normalizedDevice)) addToolTokens(tool, value);
+            for (const [tool, value] of Object.entries(normalizedDevice)) {
+              (perToolEntries[tool] ||= []).push({ deviceId: deviceIds[index], value });
+            }
           }
         } catch (e) {}
       }
+    }
+    for (const [tool, entries] of Object.entries(perToolEntries)) {
+      const deduped: Array<{ deviceId: string; value: any }> = [];
+      for (const entry of entries) {
+        const matchIndex = deduped.findIndex((existing) =>
+          dedupSignaturesOverlap(existing.value?.dedup, entry.value?.dedup),
+        );
+        if (matchIndex >= 0) {
+          if ((Number(entry.value?.total) || 0) > (Number(deduped[matchIndex].value?.total) || 0)) {
+            deduped[matchIndex] = entry;
+          }
+        } else {
+          deduped.push(entry);
+        }
+      }
+      for (const entry of deduped) addToolTokens(tool, entry.value);
     }
   }
 
@@ -822,8 +948,8 @@ export async function getUserRankDataWithRedis(redis: any, userId: string): Prom
   const view = await readCodexRankView(redis, userId);
   if (view.summary?.lifetime && typeof view.summary.lifetime.input_total === 'number') {
     const tokens = { ...row.tokens };
+    // Only project native `codex` from the v5 ledger; preserve `codex_proxy`.
     delete tokens.codex;
-    delete tokens.codex_proxy;
     const codex = { total:0, raw_total:0, norm:0, in:0, out:0, cache_read:0, cache_write:0, cost:0 };
     const add = (value: Record<string, any>) => {
       for (const key of Object.keys(codex) as Array<keyof typeof codex>) codex[key] += Number(value[key]) || 0;
@@ -841,9 +967,7 @@ export async function getUserRankDataWithRedis(redis: any, userId: string): Prom
       for (const rawDevice of await redis.mget(legacyKeys)) {
         if (!rawDevice) continue;
         const device = JSON.parse(rawDevice);
-        for (const tool of ['codex', 'codex_proxy']) {
-          if (device.tokens?.[tool]) add(normalizeToolTokens(tool, device.tokens[tool]));
-        }
+        if (device.tokens?.codex) add(normalizeToolTokens('codex', device.tokens.codex));
       }
     }
     const life = view.summary.lifetime;

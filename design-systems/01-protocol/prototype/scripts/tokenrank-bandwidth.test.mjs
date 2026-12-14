@@ -222,7 +222,7 @@ test('all seven windows preserve totals, normalized tokens and costs on cold and
   const redis = new MeteredRedis();
   await seed(redis);
   const dates = ['2026-10-21', '2026-10-20', '2026-10-19', '2026-10-15', '2026-09-22', '2026-07-24', '2026-07-23'];
-  await syncCodexLedger(redis, 'u1', 'desktop', ledgerPayload(dates.map((date, index) => recordOn(String(index), 100, date))));
+  await syncCodexLedger(redis, 'u1', 'desktop', ledgerPayload(dates.map((date, index) => recordOn(String(index), 100, date))), { pruneMissing: true });
   const totals = { today: 100, yesterday: 100, '3d': 300, '7d': 400, '30d': 500, '90d': 600, all: 720 };
   for (const [time, total] of Object.entries(totals)) {
     for (const metric of ['total', 'norm', 'cost']) {

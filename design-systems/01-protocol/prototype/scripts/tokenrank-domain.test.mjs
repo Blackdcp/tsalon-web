@@ -79,22 +79,30 @@ test('same turn on two devices counts once', () => {
   assert.deepEqual(turns[shared.turn_key].source_devices.sort(), ['mac', 'windows']);
 });
 
-test('removing the best device version downgrades to the remaining valid version', () => {
+test('removing the best device version in maintenance prune mode downgrades to the remaining valid version', () => {
   const key = turnRecord('shared', 100).turn_key;
   let turns = reconcileDeviceTurns({}, 'mac', [turnRecord('shared', 100)]);
   turns = reconcileDeviceTurns(turns, 'windows', [turnRecord('shared', 300)]);
-  turns = reconcileDeviceTurns(turns, 'windows', []);
-  assert.equal(turns[key].record.total, 100);
-  assert.deepEqual(turns[key].source_devices, ['mac']);
+  // Default merge sync preserves historical turns when a device prunes local logs
+  const preserved = reconcileDeviceTurns(turns, 'windows', []);
+  assert.equal(preserved[key].record.total, 300);
+  assert.deepEqual(preserved[key].source_devices, ['mac', 'windows']);
+  // Explicit maintenance prune removes the device version and downgrades cleanly
+  const pruned = reconcileDeviceTurns(turns, 'windows', [], { pruneMissing: true });
+  assert.equal(pruned[key].record.total, 100);
+  assert.deepEqual(pruned[key].source_devices, ['mac']);
 });
 
-test('removing a local turn keeps another device source intact', () => {
+test('removing a local turn keeps another device source intact in prune mode and preserves history by default', () => {
   const shared = turnRecord('shared', 110);
   let turns = reconcileDeviceTurns({}, 'mac', [shared]);
   turns = reconcileDeviceTurns(turns, 'windows', [shared]);
-  turns = reconcileDeviceTurns(turns, 'mac', []);
-  assert.equal(aggregateCanonicalTurns(turns).lifetime.total, 110);
-  assert.deepEqual(turns[shared.turn_key].source_devices, ['windows']);
+  const preserved = reconcileDeviceTurns(turns, 'mac', []);
+  assert.equal(aggregateCanonicalTurns(preserved).lifetime.total, 110);
+  assert.deepEqual(preserved[shared.turn_key].source_devices, ['mac', 'windows']);
+  const pruned = reconcileDeviceTurns(turns, 'mac', [], { pruneMissing: true });
+  assert.equal(aggregateCanonicalTurns(pruned).lifetime.total, 110);
+  assert.deepEqual(pruned[shared.turn_key].source_devices, ['windows']);
 });
 
 test('a repeated full sync is idempotent', () => {

@@ -3,7 +3,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { brotliCompressSync, gzipSync, constants as zlibConstants } from 'node:zlib';
+import { Readable } from 'node:stream';
+import zlib, { brotliCompressSync, gzipSync, constants as zlibConstants } from 'node:zlib';
 
 const COUNTERS = ['input_total', 'net_new_input', 'output', 'cache_read', 'cache_write', 'total', 'norm'];
 const TIER_COUNTERS = ['net_new_input', 'cache_read', 'cache_write', 'output'];
@@ -70,21 +71,36 @@ function derivedCounters(counters) {
 const CANONICAL_MODELS = new Set([
   'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna',
   'claude-fable-5', 'claude-3-5-sonnet', 'gemini-2.5-pro',
-  'gpt-5.4', 'gpt-5.3-codex', 'gpt-5.2-codex', 'gpt-5.2', 'gpt-5.1-codex', 'gpt-5.1',
+  'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra',
+  'gpt-6-astra', 'gpt-6-sol', 'gpt-6-terra', 'gpt-6-luna',
+  'gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini', 'codex-auto-review',
+  'gpt-5.3-codex', 'gpt-5.2-codex', 'gpt-5.2', 'gpt-5.1-codex', 'gpt-5.1',
   'gpt-5-codex', 'gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'codex-mini',
   'gpt-4.1', 'gpt-4.1-mini', 'gpt-4o', 'o3', 'o4-mini',
+  'claude-opus-4-8', 'claude-sonnet-4-8', 'claude-opus-4-7', 'claude-sonnet-4-7',
   'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-opus-4-5', 'claude-sonnet-4-5', 'claude-haiku-4-5',
   'claude-opus-4', 'claude-sonnet-4', 'claude-3-7-sonnet', 'claude-3-5-haiku',
-  'gemini-3-pro', 'gemini-3-flash', 'gemini-2.5-flash',
-  'deepseek-chat', 'deepseek-reasoner', 'grok-4', 'grok-3',
+  'gemini-3.5-pro', 'gemini-3.5-flash', 'gemini-3-pro', 'gemini-3-flash', 'gemini-2.5-flash',
+  'deepseek-v4-pro', 'deepseek-v4', 'deepseek-chat', 'deepseek-reasoner', 'grok-4', 'grok-3',
 ]);
 const MODEL_PREFIX_MAP = Object.freeze([
+  ['gpt-6.3-astra', 'gpt-6.3-astra'], ['gpt-6.2-astra', 'gpt-6.2-astra'],
+  ['gpt-6.2-sol', 'gpt-6.2-sol'], ['gpt-6.1-sol', 'gpt-6.1-sol'], ['gpt-6.1-terra', 'gpt-6.1-terra'],
+  ['gpt-6-astra', 'gpt-6-astra'], ['gpt-6-sol', 'gpt-6-sol'],
+  ['gpt-6-terra', 'gpt-6-terra'], ['gpt-6-luna', 'gpt-6-luna'],
+  ['gpt-6.3', 'gpt-6.3-astra'], ['gpt-6.2', 'gpt-6.2-sol'], ['gpt-6.1', 'gpt-6.1-sol'], ['gpt-6', 'gpt-6-sol'],
   ['gpt-5.6-sol', 'gpt-5.6-sol'], ['gpt-5.6-terra', 'gpt-5.6-terra'], ['gpt-5.6-luna', 'gpt-5.6-luna'],
-  ['gpt-5.4', 'gpt-5.4'], ['gpt-5.3-codex', 'gpt-5.3-codex'], ['gpt-5.2-codex', 'gpt-5.2-codex'],
+  ['gpt-5.5', 'gpt-5.5'], ['gpt-5.4-mini', 'gpt-5.4-mini'], ['gpt-5.4', 'gpt-5.4'],
+  ['codex-auto-review', 'codex-auto-review'],
+  ['gpt-5.3-codex', 'gpt-5.3-codex'], ['gpt-5.2-codex', 'gpt-5.2-codex'],
   ['gpt-5.2', 'gpt-5.2'], ['gpt-5.1-codex', 'gpt-5.1-codex'], ['gpt-5.1', 'gpt-5.1'],
   ['gpt-5-codex', 'gpt-5-codex'], ['gpt-5-mini', 'gpt-5-mini'], ['gpt-5-nano', 'gpt-5-nano'], ['gpt-5', 'gpt-5'],
   ['codex-mini', 'codex-mini'], ['gpt-4.1-mini', 'gpt-4.1-mini'], ['gpt-4.1', 'gpt-4.1'], ['gpt-4o', 'gpt-4o'],
   ['o4-mini', 'o4-mini'], ['o3', 'o3'],
+  ['claude-opus-4-8', 'claude-opus-4-8'], ['claude-opus-4.8', 'claude-opus-4-8'],
+  ['claude-sonnet-4-8', 'claude-sonnet-4-8'], ['claude-sonnet-4.8', 'claude-sonnet-4-8'],
+  ['claude-opus-4-7', 'claude-opus-4-7'], ['claude-opus-4.7', 'claude-opus-4-7'],
+  ['claude-sonnet-4-7', 'claude-sonnet-4-7'], ['claude-sonnet-4.7', 'claude-sonnet-4-7'],
   ['claude-opus-4-6', 'claude-opus-4-6'], ['claude-opus-4.6', 'claude-opus-4-6'],
   ['claude-sonnet-4-6', 'claude-sonnet-4-6'], ['claude-sonnet-4.6', 'claude-sonnet-4-6'],
   ['claude-opus-4-5', 'claude-opus-4-5'], ['claude-opus-4.5', 'claude-opus-4-5'],
@@ -95,8 +111,10 @@ const MODEL_PREFIX_MAP = Object.freeze([
   ['claude-3-5-sonnet', 'claude-3-5-sonnet'], ['claude-3.5-sonnet', 'claude-3-5-sonnet'],
   ['claude-3-5-haiku', 'claude-3-5-haiku'], ['claude-3.5-haiku', 'claude-3-5-haiku'],
   ['claude-fable-5', 'claude-fable-5'],
+  ['gemini-3.5-pro', 'gemini-3.5-pro'], ['gemini-3.5-flash', 'gemini-3.5-flash'],
   ['gemini-3-pro', 'gemini-3-pro'], ['gemini-3-flash', 'gemini-3-flash'],
   ['gemini-2.5-pro', 'gemini-2.5-pro'], ['gemini-2.5-flash', 'gemini-2.5-flash'],
+  ['deepseek-v4-pro', 'deepseek-v4-pro'], ['deepseek-v4', 'deepseek-v4'],
   ['deepseek-reasoner', 'deepseek-reasoner'], ['deepseek-r1', 'deepseek-reasoner'],
   ['deepseek-chat', 'deepseek-chat'], ['deepseek-v3', 'deepseek-chat'],
   ['grok-4', 'grok-4'], ['grok-3', 'grok-3'],
@@ -404,23 +422,117 @@ function stableJson(value) {
   return JSON.stringify(value);
 }
 
-function findSessionFiles(dir) {
+export function readTsalonConfig(home) {
+  try {
+    const configPath = path.join(home, '.tsalon', 'config.json');
+    const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function splitEnvDirs(raw) {
+  if (!raw || typeof raw !== 'string') return [];
+  return raw.split(path.delimiter).map((part) => part.trim()).filter(Boolean);
+}
+
+function safeRealpath(target) {
+  try { return fs.realpathSync(target); } catch { return path.resolve(target); }
+}
+
+export function resolveCodexRoots(home, options = {}) {
+  const config = readTsalonConfig(home);
+  const candidates = [
+    path.join(home, '.codex'),
+    ...(process.env.CODEX_HOME ? [process.env.CODEX_HOME] : []),
+    ...splitEnvDirs(process.env.TSALON_CODEX_DIRS),
+    ...(Array.isArray(config.codexDirs) ? config.codexDirs : []),
+    ...(Array.isArray(options.extraCodexDirs) ? options.extraCodexDirs : []),
+  ];
+  const seen = new Set();
+  const roots = [];
+  for (const raw of candidates) {
+    if (typeof raw !== 'string' || !raw.trim()) continue;
+    const resolved = path.resolve(raw.trim());
+    const real = safeRealpath(resolved);
+    const key = process.platform === 'win32' ? real.toLowerCase() : real;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    roots.push(resolved);
+  }
+  return roots;
+}
+
+const HAS_ZSTD = typeof zlib.zstdDecompressSync === 'function';
+
+function findSessionFilesInRoots(codexRoots) {
   const files = [];
-  let available = true;
-  const visit = (current) => {
+  const seenFiles = new Set();
+  const seenDirs = new Set();
+  let available = false;
+
+  const visit = (current, isRoot) => {
+    let realDir;
+    try {
+      realDir = fs.realpathSync(current);
+    } catch {
+      return false;
+    }
+    const dirKey = process.platform === 'win32' ? realDir.toLowerCase() : realDir;
+    if (seenDirs.has(dirKey)) return true;
+    seenDirs.add(dirKey);
+
     let entries = [];
-    try { entries = fs.readdirSync(current, { withFileTypes: true }); } catch {
-      available = false;
-      return;
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      // Only a missing/unreadable root leaves `available = false`; nested
+      // dangling symlinks or Windows junctions (e.g. pruned archive months)
+      // must be skipped gracefully without poisoning the entire scan.
+      return !isRoot;
     }
     for (const entry of entries) {
       const full = path.join(current, entry.name);
-      if (entry.isDirectory()) visit(full);
-      else if (entry.isFile() && entry.name.endsWith('.jsonl')) files.push(full);
+      let isDir = entry.isDirectory();
+      let isFile = entry.isFile();
+      if (entry.isSymbolicLink()) {
+        try {
+          const st = fs.statSync(full);
+          isDir = st.isDirectory();
+          isFile = st.isFile();
+        } catch {
+          continue;
+        }
+      }
+      if (isDir) {
+        visit(full, false);
+      } else if (isFile && (entry.name.endsWith('.jsonl') || (HAS_ZSTD && entry.name.endsWith('.jsonl.zst')))) {
+        const realFile = safeRealpath(full);
+        const fileKey = process.platform === 'win32' ? realFile.toLowerCase() : realFile;
+        if (!seenFiles.has(fileKey)) {
+          seenFiles.add(fileKey);
+          files.push(full);
+        }
+      }
     }
+    return true;
   };
-  visit(dir);
-  return { files: files.sort(), available };
+
+  for (const root of codexRoots) {
+    const baseName = path.basename(root).toLowerCase();
+    const scanDirs = (baseName === 'sessions' || baseName === 'archived_sessions')
+      ? [root]
+      : [path.join(root, 'sessions'), path.join(root, 'archived_sessions')];
+    for (const dir of scanDirs) {
+      let exists = false;
+      try { exists = fs.statSync(dir).isDirectory(); } catch {}
+      if (!exists) continue;
+      if (visit(dir, true)) available = true;
+    }
+  }
+
+  return { files: files.sort(), available, seenFiles };
 }
 
 function makeRecord(sessionId, turnId, model) {
@@ -452,11 +564,26 @@ async function parseSessionFile(filePath, relativePath, prefixBytes) {
   let model = null;
   let previous = null;
   let tokenEventSequence = 0;
+  let sameTimestampCounts = new Map();
   const pathDateMatch = /(?:^|[\\/])(\d{4})[\\/](\d{2})[\\/](\d{2})(?:[\\/]|$)/.exec(relativePath || '');
   const pathFallbackDay = pathDateMatch ? `${pathDateMatch[1]}-${pathDateMatch[2]}-${pathDateMatch[3]}` : null;
   let lastValidDay = pathFallbackDay;
   const seenLastUsage = new Set();
-  const input = fs.createReadStream(filePath, { encoding: 'utf8', ...(prefixBytes ? { end: prefixBytes - 1 } : {}) });
+  const isZst = filePath.endsWith('.jsonl.zst');
+  let input;
+  if (isZst) {
+    if (!HAS_ZSTD) return { status: 'invalid', records: [] };
+    try {
+      const rawBuf = fs.readFileSync(filePath);
+      const decompressed = zlib.zstdDecompressSync(rawBuf);
+      const slice = prefixBytes ? decompressed.subarray(0, prefixBytes) : decompressed;
+      input = Readable.from([slice.toString('utf8')]);
+    } catch (error) {
+      return { status: error?.code === 'ENOENT' ? 'deleted' : 'invalid', records: [] };
+    }
+  } else {
+    input = fs.createReadStream(filePath, { encoding: 'utf8', ...(prefixBytes ? { end: prefixBytes - 1 } : {}) });
+  }
   const lines = createInterface({ input, crlfDelay: Infinity });
   let fragmented = '';
   let fragmentLines = 0;
@@ -501,6 +628,7 @@ async function parseSessionFile(filePath, relativePath, prefixBytes) {
           model = null;
           previous = null;
           tokenEventSequence = 0;
+          sameTimestampCounts = new Map();
         }
         continue;
       }
@@ -516,7 +644,15 @@ async function parseSessionFile(filePath, relativePath, prefixBytes) {
       const rawUsage = cumulativeUsage || lastUsage;
       if (!sessionId || !rawUsage) continue;
       tokenEventSequence += 1;
-      const fallbackTurnId = `fallback:${tokenEventSequence}:${typeof event.timestamp === 'string' ? event.timestamp : ''}`;
+      const tsStr = typeof event.timestamp === 'string' ? event.timestamp : '';
+      let fallbackTurnId;
+      if (tsStr) {
+        const seenAtTs = (sameTimestampCounts.get(tsStr) || 0) + 1;
+        sameTimestampCounts.set(tsStr, seenAtTs);
+        fallbackTurnId = seenAtTs === 1 ? `fallback:${tsStr}` : `fallback:${tsStr}:${seenAtTs}`;
+      } else {
+        fallbackTurnId = `fallback:${tokenEventSequence}:`;
+      }
       const recordTurnId = turnId || fallbackTurnId;
       const current = normalizeCodexUsage(rawUsage);
       const isLastUsage = !cumulativeUsage && Boolean(lastUsage);
@@ -550,6 +686,227 @@ async function parseSessionFile(filePath, relativePath, prefixBytes) {
   }
 }
 
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function enumerateDays(startDay, endDay, maxDays = 365) {
+  if (!startDay && !endDay) return [];
+  if (!startDay) return [endDay];
+  if (!endDay || startDay >= endDay) return [startDay];
+  const start = Date.parse(`${startDay}T00:00:00.000Z`);
+  const end = Date.parse(`${endDay}T00:00:00.000Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return [startDay];
+  const span = Math.floor((end - start) / 86_400_000) + 1;
+  if (span <= 1) return [startDay];
+  const count = Math.min(span, maxDays);
+  const startMs = span > maxDays ? end - (count - 1) * 86_400_000 : start;
+  const days = [];
+  for (let i = 0; i < count; i++) {
+    days.push(new Date(startMs + i * 86_400_000).toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+function distributeInt(total, buckets) {
+  const base = Math.floor(total / buckets);
+  const rem = total - base * buckets;
+  const out = new Array(buckets);
+  for (let i = 0; i < buckets; i++) out[i] = base + (i < rem ? 1 : 0);
+  return out;
+}
+
+function isLegacyForkCliVersion(cliVersion) {
+  const v = String(cliVersion || '').trim();
+  return /^0\.(14\d|150)\./.test(v) || v === '0.159.0' || v === '0.160.0';
+}
+
+function findCodexStateDatabases(codexRoots) {
+  const dbs = [];
+  const seen = new Set();
+  for (const root of codexRoots) {
+    const dir = (path.basename(root).toLowerCase() === 'sessions' || path.basename(root).toLowerCase() === 'archived_sessions')
+      ? path.dirname(root)
+      : root;
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    const candidates = entries
+      .filter((e) => e.isFile() && /^state(?:_\d+)?\.sqlite$/i.test(e.name))
+      .sort((a, b) => {
+        const num = (name) => Number.parseInt(name.replace(/\D+/g, ''), 10) || 0;
+        return num(b.name) - num(a.name);
+      });
+    for (const candidate of candidates) {
+      const full = path.join(dir, candidate.name);
+      const real = safeRealpath(full);
+      const key = process.platform === 'win32' ? real.toLowerCase() : real;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      dbs.push(full);
+    }
+  }
+  return dbs;
+}
+
+async function recoverPrunedCodexFromSqlite(codexRoots, liveRecordsByKey, seenFiles, liveSummary) {
+  const stateDbs = findCodexStateDatabases(codexRoots);
+  if (!stateDbs.length) return { records: [], threads: 0, total: 0 };
+
+  let nodeSqlite = null;
+  try { nodeSqlite = await import('node:sqlite'); } catch { return { records: [], threads: 0, total: 0 }; }
+  if (!nodeSqlite?.DatabaseSync) return { records: [], threads: 0, total: 0 };
+
+  const seenSessionKeys = new Set();
+  for (const record of liveRecordsByKey.values()) {
+    if (record?.session_key) seenSessionKeys.add(record.session_key);
+  }
+
+  let cacheReadRatio = 0.95;
+  let outputRatio = 0.01;
+  if (liveSummary && liveSummary.total >= 100_000) {
+    cacheReadRatio = clamp(liveSummary.cache_read / liveSummary.total, 0.5, 0.985);
+    outputRatio = clamp(liveSummary.output / liveSummary.total, 0.002, 0.15);
+    if (cacheReadRatio + outputRatio > 0.995) cacheReadRatio = 0.995 - outputRatio;
+  }
+
+  const recoveredBySession = new Map();
+  for (const dbPath of stateDbs) {
+    let db;
+    try {
+      db = new nodeSqlite.DatabaseSync(dbPath, { readOnly: true });
+      const columns = new Set(db.prepare('PRAGMA table_info(threads)').all().map((c) => String(c.name)));
+      if (!columns.has('id') || !columns.has('tokens_used') || !columns.has('created_at')) {
+        db.close();
+        continue;
+      }
+      const hasEdges = Boolean(
+        db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='thread_spawn_edges'").get(),
+      );
+      const selectCols = [
+        't.id AS id',
+        't.tokens_used AS tokens_used',
+        't.created_at AS created_at',
+        columns.has('updated_at') ? 't.updated_at AS updated_at' : 't.created_at AS updated_at',
+        columns.has('model') ? 't.model AS model' : 'NULL AS model',
+        columns.has('rollout_path') ? 't.rollout_path AS rollout_path' : 'NULL AS rollout_path',
+        columns.has('cli_version') ? 't.cli_version AS cli_version' : 'NULL AS cli_version',
+        columns.has('history_mode') ? 't.history_mode AS history_mode' : 'NULL AS history_mode',
+        hasEdges ? 'CASE WHEN e.child_thread_id IS NOT NULL THEN 1 ELSE 0 END AS is_child' : '0 AS is_child',
+        hasEdges ? 'COALESCE(p.tokens_used, 0) AS parent_tokens' : '0 AS parent_tokens',
+      ];
+      const sql = hasEdges
+        ? `SELECT ${selectCols.join(', ')}
+           FROM threads t
+           LEFT JOIN thread_spawn_edges e ON e.child_thread_id = t.id
+           LEFT JOIN threads p ON p.id = e.parent_thread_id
+           WHERE t.tokens_used > 0`
+        : `SELECT ${selectCols.join(', ')} FROM threads t WHERE t.tokens_used > 0`;
+
+      const rows = db.prepare(sql).all();
+      for (const row of rows) {
+        const threadId = typeof row.id === 'string' ? row.id.trim() : '';
+        const tokensUsed = Math.floor(Number(row.tokens_used) || 0);
+        if (!threadId || tokensUsed <= 0 || tokensUsed > 1e12) continue;
+
+        const sessionKey = hash(threadId);
+        // Never double-count a session that was already parsed from JSONL/.jsonl.zst
+        if (seenSessionKeys.has(sessionKey)) continue;
+        // Skip if its rollout file still exists and was already scanned on disk
+        if (typeof row.rollout_path === 'string' && row.rollout_path) {
+          const rpKey = process.platform === 'win32'
+            ? safeRealpath(row.rollout_path).toLowerCase()
+            : safeRealpath(row.rollout_path);
+          if (seenFiles.has(rpKey)) continue;
+        }
+        // Protect against legacy Codex fork-copied children whose tokens_used
+        // inherited the entire parent cumulative counter (causing 10x+ inflation).
+        const isChild = Number(row.is_child) === 1;
+        if (isChild) {
+          if (row.history_mode === 'legacy') continue;
+          if (!row.history_mode) {
+            const parentTokens = Number(row.parent_tokens) || 0;
+            if (isLegacyForkCliVersion(row.cli_version)
+              || (parentTokens > 100_000_000 && tokensUsed > 50_000_000 && tokensUsed <= parentTokens * 1.15)) {
+              continue;
+            }
+          }
+        }
+
+        const createdSec = Number(row.created_at) || 0;
+        const updatedSec = Number(row.updated_at) || createdSec;
+        const createdDay = createdSec > 0 ? beijingDate(createdSec * 1000) : null;
+        const updatedDay = updatedSec > 0 ? beijingDate(updatedSec * 1000) : createdDay;
+        const days = enumerateDays(createdDay, updatedDay);
+        if (!days.length) continue;
+
+        const prev = recoveredBySession.get(sessionKey);
+        if (prev && prev.total >= tokensUsed) continue;
+
+        const output = Math.min(tokensUsed, Math.round(tokensUsed * outputRatio));
+        const cacheRead = Math.min(tokensUsed - output, Math.round(tokensUsed * cacheReadRatio));
+        const netNewInput = Math.max(0, tokensUsed - output - cacheRead);
+        const counters = derivedCounters({
+          net_new_input: netNewInput,
+          output,
+          cache_read: cacheRead,
+          cache_write: 0,
+        });
+        const netDist = distributeInt(counters.net_new_input, days.length);
+        const cacheDist = distributeInt(counters.cache_read, days.length);
+        const outDist = distributeInt(counters.output, days.length);
+        const daily = {};
+        for (let i = 0; i < days.length; i++) {
+          const dayCounters = derivedCounters({
+            net_new_input: netDist[i],
+            output: outDist[i],
+            cache_read: cacheDist[i],
+            cache_write: 0,
+          });
+          if (dayCounters.total <= 0) continue;
+          daily[days[i]] = {
+            ...dayCounters,
+            pricing_tiers: {
+              base: {
+                net_new_input: dayCounters.net_new_input,
+                cache_read: dayCounters.cache_read,
+                cache_write: 0,
+                output: dayCounters.output,
+              },
+              long: emptyTier(),
+            },
+          };
+        }
+        if (!Object.keys(daily).length) continue;
+
+        recoveredBySession.set(sessionKey, {
+          turn_key: hash(`${threadId}|sqlite-fallback`),
+          session_key: sessionKey,
+          model: normalizeCachedModelId(row.model),
+          ...counters,
+          pricing_tiers: {
+            base: {
+              net_new_input: counters.net_new_input,
+              cache_read: counters.cache_read,
+              cache_write: 0,
+              output: counters.output,
+            },
+            long: emptyTier(),
+          },
+          daily,
+          source_kind: 'sqlite_fallback',
+        });
+      }
+      db.close();
+    } catch {
+      try { db?.close(); } catch {}
+    }
+  }
+
+  const records = [...recoveredBySession.values()];
+  const total = records.reduce((sum, r) => sum + r.total, 0);
+  return { records, threads: records.length, total };
+}
+
 function preferRecord(current, candidate) {
   if (!current || candidate.total > current.total) return candidate;
   const completeness = (record) => (record.model !== 'unknown' ? 1 : 0) + Object.keys(record.daily || {}).length;
@@ -558,8 +915,8 @@ function preferRecord(current, candidate) {
 }
 
 export async function scanCodexLedger(home, options = {}) {
-  const sessionsDir = path.join(home, '.codex', 'sessions');
-  const discovery = findSessionFiles(sessionsDir);
+  const codexRoots = resolveCodexRoots(home, options);
+  const discovery = findSessionFilesInRoots(codexRoots);
   const files = discovery.files;
   let authoritative = discovery.available;
   const cacheDir = path.join(home, '.tsalon');
@@ -568,7 +925,7 @@ export async function scanCodexLedger(home, options = {}) {
   let cacheVersion = 0;
   try {
     const cache = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-    if ([6, 7, 8, 9].includes(cache?.version) && cache.files && typeof cache.files === 'object') {
+    if ([6, 7, 8, 9, 10].includes(cache?.version) && cache.files && typeof cache.files === 'object') {
       cacheVersion = cache.version;
       cachedFiles = cache.files;
     }
@@ -581,11 +938,13 @@ export async function scanCodexLedger(home, options = {}) {
   let staleCount = 0;
   let deletedCount = 0;
   let usableFileCount = 0;
+  const primarySessionsDir = path.join(home, '.codex', 'sessions');
   for (let index = 0; index < files.length; index++) {
     const filePath = files[index];
-    const relativePath = path.relative(sessionsDir, filePath);
-    const sourceKey = hash(`codex-session-cache-v9|${relativePath}`);
-    const rawCached = cacheVersion === 9 ? cachedFiles[sourceKey]
+    const relativePath = path.relative(primarySessionsDir, filePath);
+    const sourceKey = hash(`codex-session-cache-v10|${safeRealpath(filePath)}`);
+    const rawCached = cacheVersion === 10 ? cachedFiles[sourceKey]
+      : cacheVersion === 9 ? cachedFiles[hash(`codex-session-cache-v9|${relativePath}`)]
       : cacheVersion === 8 ? cachedFiles[hash(`codex-session-cache-v8|${relativePath}`)]
       : cacheVersion === 7 ? cachedFiles[hash(`codex-session-cache-v7|${relativePath}`)]
       : cachedFiles[relativePath];
@@ -595,11 +954,11 @@ export async function scanCodexLedger(home, options = {}) {
       size: Number(rawCached?.size) || 0,
       mtimeMs: Number(rawCached?.mtimeMs) || 0,
       records: cachedRecords,
-      // Reparse pre-v8 caches always, and reparse v8 caches whose models were
-      // previously collapsed to `unknown` so expanded canonical models recover.
+      // Reparse pre-v8 caches always, and reparse v8/v9 caches whose models were
+      // previously collapsed to `unknown` so GPT-6 / newer canonical models recover.
       needsReparse: Boolean(
         cacheVersion < 8
-        || (cacheVersion === 8 && hasUnknownModel)
+        || (cacheVersion <= 9 && hasUnknownModel)
         || rawCached?.needsReparse
         || cachedCountersNeedRepair(rawCached?.records),
       ),
@@ -663,11 +1022,27 @@ export async function scanCodexLedger(home, options = {}) {
   try {
     fs.mkdirSync(cacheDir, { recursive: true });
     const temporary = `${cachePath}.tmp`;
-    fs.writeFileSync(temporary, JSON.stringify({ version: 9, files: nextCachedFiles }));
+    fs.writeFileSync(temporary, JSON.stringify({ version: 10, files: nextCachedFiles }));
     fs.renameSync(temporary, cachePath);
   } catch {}
   const existingFileCount = Math.max(0, files.length - deletedCount);
   authoritative &&= existingFileCount === 0 || usableFileCount > 0;
+
+  const liveSummary = emptyCounters();
+  for (const record of recordsByKey.values()) addCounters(liveSummary, record);
+
+  // Recover pruned historical threads from Codex's local state_*.sqlite when
+  // their rollout JSONL files have been deleted/archived from disk.
+  const sqliteRecovered = options.skipSqliteRecovery
+    ? { records: [], threads: 0, total: 0 }
+    : await recoverPrunedCodexFromSqlite(codexRoots, recordsByKey, discovery.seenFiles, liveSummary);
+  if (sqliteRecovered.records.length > 0 && (authoritative || existingFileCount === 0)) {
+    authoritative = true;
+    for (const record of sqliteRecovered.records) {
+      if (!recordsByKey.has(record.turn_key)) recordsByKey.set(record.turn_key, record);
+    }
+  }
+
   const records = (authoritative ? [...recordsByKey.values()] : [])
     .filter((record) => Number.isFinite(record.total) && record.total > 0)
     .sort((a, b) => a.turn_key.localeCompare(b.turn_key));
@@ -679,6 +1054,7 @@ export async function scanCodexLedger(home, options = {}) {
     authoritative,
     available: authoritative,
     hasNativeSessions: authoritative,
+    sqliteRecovered: { threads: sqliteRecovered.threads, total: sqliteRecovered.total },
     files: {
       total: files.length,
       cached: cachedCount,

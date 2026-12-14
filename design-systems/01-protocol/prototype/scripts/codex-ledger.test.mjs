@@ -127,11 +127,15 @@ test('a corrupt file uses its last-known-good records while healthy files contin
   assert.equal(afterDelete.authoritative, true);
   assert.equal(afterDelete.files.skipped, 0);
   assert.deepEqual(afterDelete.records.map((record) => record.total), [20]);
+  // Default merge sync preserves previously uploaded history even when a local
+  // file is pruned from disk; explicit pruneMissing still deletes it.
   await syncCodexLedger(redis, 'u1', 'mac', ledgerPayload(afterDelete.records));
+  assert.equal((await readCodexLedgerView(redis, 'u1')).summary.lifetime.total, 30);
+  await syncCodexLedger(redis, 'u1', 'mac', ledgerPayload(afterDelete.records), { pruneMissing: true });
   assert.equal((await readCodexLedgerView(redis, 'u1')).summary.lifetime.total, 20);
 });
 
-test('a cached file deleted between stat and read is removed from the authoritative manifest', async (t) => {
+test('a cached file deleted between stat and read is removed from local cache while server history is preserved by default', async (t) => {
   const home = tempHome(t);
   const redis = new FakeRedis();
   const fileName = 'deleted-during-read.jsonl';
@@ -157,6 +161,8 @@ test('a cached file deleted between stat and read is removed from the authoritat
   assert.equal(deleted.files.deleted, 1);
   assert.deepEqual(deleted.records, []);
   await syncCodexLedger(redis, 'u1', 'mac', ledgerPayload(deleted.records));
+  assert.equal((await readCodexLedgerView(redis, 'u1')).summary.lifetime.total, 10);
+  await syncCodexLedger(redis, 'u1', 'mac', ledgerPayload(deleted.records), { pruneMissing: true });
   assert.equal((await readCodexLedgerView(redis, 'u1')).summary.lifetime.total, 0);
   const cache = JSON.parse(fs.readFileSync(path.join(home, '.tsalon', 'codex-session-cache-v5.json'), 'utf8'));
   assert.deepEqual(cache.files, {});
