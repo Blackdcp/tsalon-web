@@ -1,7 +1,9 @@
 import type { APIRoute } from 'astro';
-import { kv, scanKeys } from '../../lib/kv';
+import { kv, scanKeys, updateTokenUsage } from '../../lib/kv';
 import { beijingDateString as todayStr } from '../../lib/date';
 import { rejectUnauthorizedMaintenance } from '../../lib/maintenance-auth';
+import { readUploadJson } from '../../lib/upload-body';
+import { normalizeUploadDeviceId } from '../../lib/upload-cadence';
 
 // CRITICAL: with `output: 'static'` (astro.config.mjs) every route is
 // prerendered to a static file unless it opts out. Without this, POST hits a
@@ -36,9 +38,48 @@ export const POST: APIRoute = async ({ request }) => {
   let action = 'inspect';
   let b: any = null;
   try {
-    b = await request.json();
+    b = await readUploadJson(request);
     if (b && typeof b.action === 'string') action = b.action;
   } catch {}
+
+  // Lossless admin merge of a verified v5 Codex ledger into an existing user's
+  // canonical ledger (used for restoring historical backups without overwriting
+  // newer turns or touching non-Codex tool totals). Strictly gated by MAINTENANCE_SECRET.
+  if (action === 'mergecodex') {
+    const uid = typeof b?.userId === 'string' ? b.userId.trim() : '';
+    const codexLedger = b?.codex_ledger?.version === 5 ? b.codex_ledger : null;
+    if (!uid || !/^[a-z0-9_-]+$/i.test(uid) || !codexLedger || !Array.isArray(codexLedger.records)) {
+      return new Response(JSON.stringify({ success: false, message: 'Invalid userId or codex_ledger' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      });
+    }
+    const rawInfo = await kv.get(`user:${uid}:info`);
+    const rawData = await kv.get(`user:${uid}:data`);
+    if (!rawInfo && !rawData) {
+      return new Response(JSON.stringify({ success: false, message: `User ${uid} not found` }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      });
+    }
+    const userInfo = rawInfo ? JSON.parse(rawInfo as string) : null;
+    const userData = rawData ? JSON.parse(rawData as string) : null;
+    const name = userInfo?.name || userData?.name || userInfo?.login || 'Anonymous Developer';
+    const image = userInfo?.image || userData?.image || '/icon-512x512.png';
+    const deviceId = normalizeUploadDeviceId(b?.deviceId || b?.device_id);
+    const result = await updateTokenUsage(uid, name, image, {}, deviceId, { codexLedger });
+    return new Response(JSON.stringify({
+      success: true,
+      mode: 'MERGECODEX',
+      userId: uid,
+      deviceId,
+      mergedRecordCount: codexLedger.records.length,
+      codex: result?.codex ?? null,
+    }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
 
   const keyEvents: Record<string, any[]> = {};
   let cursor = '0';
