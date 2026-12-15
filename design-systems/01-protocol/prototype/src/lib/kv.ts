@@ -20,10 +20,50 @@ import {
   rankMetricsFromTokens,
   sortRankRows,
 } from './tokenrank-domain.mjs';
+import {
+  getSupabaseClient,
+  sbGetLeaderboard,
+  sbGetOrCreateUploadToken,
+  sbGetUserAnalytics,
+  sbGetUserIdByToken,
+  sbGetUserInfo,
+  sbGetUserRankData,
+  sbSaveUserInfo,
+  sbUpdateTokenUsage,
+} from './supabase-store.ts';
 
 // Fallback for development if no REDIS_URL is provided, or throw
 const redisUrl = process.env.REDIS_URL || '';
 export const kv = redisUrl ? new Redis(redisUrl) : null;
+
+export function isStorageConfigured(): boolean {
+  return Boolean(getSupabaseClient() || kv);
+}
+
+export async function saveUserInfo(
+  userId: string,
+  info: { name: string; login?: string; image?: string },
+): Promise<void> {
+  const sb = getSupabaseClient();
+  if (sb) {
+    await sbSaveUserInfo(sb, userId, info);
+    return;
+  }
+  if (kv) {
+    await kv.set(`user:${userId}:info`, JSON.stringify(info));
+  }
+}
+
+export async function getUserInfo(
+  userId: string,
+): Promise<{ name?: string; login?: string; image?: string } | null> {
+  const sb = getSupabaseClient();
+  if (sb) return sbGetUserInfo(sb, userId);
+  if (!kv) return null;
+  const raw = await kv.get(`user:${userId}:info`);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
 
 export interface UserRankData {
   userId: string;
@@ -73,6 +113,8 @@ export interface TokenUpdateResult {
 
 
 export async function getOrCreateUploadToken(userId: string): Promise<string> {
+  const sb = getSupabaseClient();
+  if (sb) return sbGetOrCreateUploadToken(sb, userId);
   if (!kv) return 'mock-token-' + crypto.randomUUID();
   const existingToken = await kv.get(`user:${userId}:token`);
   if (existingToken) {
@@ -85,6 +127,8 @@ export async function getOrCreateUploadToken(userId: string): Promise<string> {
 }
 
 export async function getUserIdByToken(token: string): Promise<string | null> {
+  const sb = getSupabaseClient();
+  if (sb) return sbGetUserIdByToken(sb, token);
   if (!kv) return 'mock-user-123';
   return kv.get(`token:${token}:userId`);
 }
@@ -211,6 +255,16 @@ export async function updateTokenUsage(
   optionsOrHistory: TokenUpdateOptions | Record<string, Record<string, any>> | null = {},
   legacyHistoryCompleteTools: string[] = [],
 ) {
+  const sb = getSupabaseClient();
+  if (sb) {
+    const isOptions = optionsOrHistory !== null && typeof optionsOrHistory === 'object'
+      && ['historyData', 'historyCompleteTools', 'codexLedger', 'accountAudit']
+        .some((key) => Object.prototype.hasOwnProperty.call(optionsOrHistory, key));
+    const options: TokenUpdateOptions = isOptions
+      ? optionsOrHistory as TokenUpdateOptions
+      : { historyData: optionsOrHistory as Record<string, Record<string, any>> | null, historyCompleteTools: legacyHistoryCompleteTools };
+    return sbUpdateTokenUsage(sb, userId, name, image, tokens, deviceId, options);
+  }
   return updateTokenUsageWithRedis(
     kv, userId, name, image, tokens, deviceId, optionsOrHistory, legacyHistoryCompleteTools,
   );
@@ -998,6 +1052,8 @@ export async function getUserRankDataWithRedis(redis: any, userId: string): Prom
 }
 
 export async function getUserRankData(userId: string) {
+  const sb = getSupabaseClient();
+  if (sb) return sbGetUserRankData(sb, userId);
   if (!kv) return null;
   const direct = await getUserRankDataWithRedis(kv, userId);
   if (direct) return direct;
@@ -1014,6 +1070,8 @@ async function readVisibleTimeseries(redis: any, userId: string, dates: string[]
 }
 
 export async function getLeaderboard(limit = 100, time = 'all', metric: RankMetric = 'total'): Promise<UserRankData[]> {
+  const sb = getSupabaseClient();
+  if (sb) return sbGetLeaderboard(sb, limit, time, metric);
   return kv ? getLeaderboardWithRedis(kv, limit, time, metric) : [];
 }
 
@@ -1137,7 +1195,7 @@ async function discoverActiveUserIds(window: Set<string>, kv: any, rankViews: Ma
 }
 
 export async function getGlobalStats(leaderboardData: UserRankData[] | null = null, metric: RankMetric = 'total') {
-  if (!kv) return { totalUsers: 0, totalTokens: 0 };
+  if (!isStorageConfigured()) return { totalUsers: 0, totalTokens: 0 };
   
   if (leaderboardData) {
     const totalUsers = leaderboardData.length;
@@ -1150,6 +1208,8 @@ export async function getGlobalStats(leaderboardData: UserRankData[] | null = nu
 }
 
 export async function getUserAnalytics(userId: string, days: number = 30) {
+  const sb = getSupabaseClient();
+  if (sb) return sbGetUserAnalytics(sb, userId, days);
   if (!kv) return [];
   
   const dates = [];

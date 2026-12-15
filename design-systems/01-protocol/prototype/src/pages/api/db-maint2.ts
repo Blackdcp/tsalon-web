@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro';
-import { kv, scanKeys, updateTokenUsage } from '../../lib/kv';
+import { gzipSync } from 'node:zlib';
+import { getUserInfo, getUserRankData, isStorageConfigured, kv, scanKeys, updateTokenUsage } from '../../lib/kv';
+import { readCodexLedgerView } from '../../lib/codex-ledger';
 import { beijingDateString as todayStr } from '../../lib/date';
 import { rejectUnauthorizedMaintenance } from '../../lib/maintenance-auth';
 import { readUploadJson } from '../../lib/upload-body';
@@ -33,7 +35,7 @@ const MULTIPLE_OF_MEDIAN = 10;
 export const POST: APIRoute = async ({ request }) => {
   const rejected = rejectUnauthorizedMaintenance(request);
   if (rejected) return rejected;
-  if (!kv) return new Response('No KV', { status: 500 });
+  if (!isStorageConfigured()) return new Response('No database configured', { status: 500 });
 
   let action = 'inspect';
   let b: any = null;
@@ -41,6 +43,151 @@ export const POST: APIRoute = async ({ request }) => {
     b = await readUploadJson(request);
     if (b && typeof b.action === 'string') action = b.action;
   } catch {}
+
+  // Read-only full export of Redis state for migrating to Supabase Postgres.
+  // Strictly gated by MAINTENANCE_SECRET. Returns gzip+base64 JSON payload.
+  if (action === 'exportall') {
+    if (!kv) {
+      return new Response(JSON.stringify({ success: false, message: 'Redis KV not configured for exportall' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      });
+    }
+    const filterUid = typeof b?.userId === 'string' && b.userId.trim() ? b.userId.trim() : null;
+    const includeTurns = b?.includeTurns !== false;
+
+    const uidSet = new Set<string>();
+    const tokenByUser = new Map<string, string>();
+
+    if (filterUid) {
+      uidSet.add(filterUid);
+    } else {
+      const [infoKeys, dataKeys, tokKeys, reverseTokKeys] = await Promise.all([
+        scanKeys('user:*:info'),
+        scanKeys('user:*:data'),
+        scanKeys('user:*:token'),
+        scanKeys('token:*:userId'),
+      ]);
+      for (const k of infoKeys) {
+        const m = /^user:([^:]+):info$/.exec(k);
+        if (m) uidSet.add(m[1]);
+      }
+      for (const k of dataKeys) {
+        if (k.includes(':device:')) continue;
+        const m = /^user:([^:]+):data$/.exec(k);
+        if (m) uidSet.add(m[1]);
+      }
+      for (const k of tokKeys) {
+        const m = /^user:([^:]+):token$/.exec(k);
+        if (m) uidSet.add(m[1]);
+      }
+      for (const tk of reverseTokKeys) {
+        const m = /^token:(.+):userId$/.exec(tk);
+        if (!m) continue;
+        const mappedUid = await kv.get(tk);
+        if (mappedUid) {
+          uidSet.add(mappedUid);
+          if (!tokenByUser.has(mappedUid)) tokenByUser.set(mappedUid, m[1]);
+        }
+      }
+    }
+
+    const userIds = [...uidSet].sort();
+    const users: Record<string, any> = {};
+    for (const uid of userIds) {
+      const [rawInfo, rawToken, rawData, devDataKeys, devWatermarkKeys, tsKeys, auditKeys, codexView] = await Promise.all([
+        kv.get(`user:${uid}:info`),
+        kv.get(`user:${uid}:token`),
+        kv.get(`user:${uid}:data`),
+        scanKeys(`user:${uid}:device:*:data`),
+        scanKeys(`user:${uid}:device:*:watermarks`),
+        scanKeys(`user:${uid}:timeseries:*`),
+        scanKeys(`user:${uid}:codex:audit:*`),
+        readCodexLedgerView(kv, uid),
+      ]);
+
+      const devices: Record<string, { data: any; watermarks: any; codexLedgerVersion: number }> = {};
+      const devPrefix = `user:${uid}:device:`;
+      for (const dk of devDataKeys) {
+        const did = dk.slice(devPrefix.length, -':data'.length);
+        const raw = await kv.get(dk);
+        let parsed = null;
+        try { parsed = raw ? JSON.parse(raw) : null; } catch {}
+        devices[did] = {
+          data: parsed,
+          watermarks: {},
+          codexLedgerVersion: codexView.state.devices[did]?.version === 5 ? 5 : 0,
+        };
+      }
+      for (const wk of devWatermarkKeys) {
+        const did = wk.slice(devPrefix.length, -':watermarks'.length);
+        const raw = await kv.get(wk);
+        let parsed = {};
+        try { parsed = raw ? JSON.parse(raw) : {}; } catch {}
+        if (!devices[did]) {
+          devices[did] = {
+            data: null,
+            watermarks: parsed,
+            codexLedgerVersion: codexView.state.devices[did]?.version === 5 ? 5 : 0,
+          };
+        } else {
+          devices[did].watermarks = parsed;
+        }
+      }
+      for (const did of Object.keys(codexView.state.devices)) {
+        if (!devices[did]) {
+          devices[did] = { data: null, watermarks: {}, codexLedgerVersion: 5 };
+        } else {
+          devices[did].codexLedgerVersion = 5;
+        }
+      }
+
+      const timeseries: Record<string, any[]> = {};
+      for (const tk of tsKeys.sort()) {
+        const m = /^user:.+:timeseries:(\d{4}-\d{2}-\d{2})$/.exec(tk);
+        if (!m) continue;
+        const rawEvents = await kv.lrange(tk, 0, -1);
+        timeseries[m[1]] = rawEvents.map((s: string) => { try { return JSON.parse(s); } catch { return null; } }).filter(Boolean);
+      }
+
+      const audits: any[] = [];
+      for (const ak of auditKeys) {
+        const raw = await kv.get(ak);
+        if (!raw) continue;
+        try { audits.push(JSON.parse(raw)); } catch {}
+      }
+
+      users[uid] = {
+        userId: uid,
+        info: rawInfo ? (() => { try { return JSON.parse(rawInfo); } catch { return null; } })() : null,
+        token: rawToken || tokenByUser.get(uid) || null,
+        data: rawData ? (() => { try { return JSON.parse(rawData); } catch { return null; } })() : null,
+        devices,
+        codex: {
+          generation: codexView.generation,
+          state: codexView.state,
+          summary: codexView.summary,
+          turnCount: Object.keys(codexView.turns).length,
+          turns: includeTurns ? codexView.turns : undefined,
+        },
+        timeseries,
+        audits,
+      };
+    }
+
+    const dump = { exportedAt: new Date().toISOString(), userIds, users };
+    const payload = gzipSync(JSON.stringify(dump), { level: 6 }).toString('base64');
+    return new Response(JSON.stringify({
+      success: true,
+      mode: 'EXPORTALL',
+      encoding: 'gzip+base64',
+      userCount: userIds.length,
+      payload,
+    }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
 
   // Lossless admin merge of a verified v5 Codex ledger into an existing user's
   // canonical ledger (used for restoring historical backups without overwriting
@@ -54,16 +201,14 @@ export const POST: APIRoute = async ({ request }) => {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       });
     }
-    const rawInfo = await kv.get(`user:${uid}:info`);
-    const rawData = await kv.get(`user:${uid}:data`);
-    if (!rawInfo && !rawData) {
+    const userInfo = await getUserInfo(uid);
+    const userData = await getUserRankData(uid);
+    if (!userInfo && !userData) {
       return new Response(JSON.stringify({ success: false, message: `User ${uid} not found` }), {
         status: 404,
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       });
     }
-    const userInfo = rawInfo ? JSON.parse(rawInfo as string) : null;
-    const userData = rawData ? JSON.parse(rawData as string) : null;
     const name = userInfo?.name || userData?.name || userInfo?.login || 'Anonymous Developer';
     const image = userInfo?.image || userData?.image || '/icon-512x512.png';
     const deviceId = normalizeUploadDeviceId(b?.deviceId || b?.device_id);
@@ -80,6 +225,8 @@ export const POST: APIRoute = async ({ request }) => {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
     });
   }
+
+  if (!kv) return new Response('No KV', { status: 500 });
 
   const keyEvents: Record<string, any[]> = {};
   let cursor = '0';

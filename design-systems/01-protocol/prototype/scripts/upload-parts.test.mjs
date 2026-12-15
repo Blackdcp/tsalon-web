@@ -23,7 +23,14 @@ function route(updateTokenUsage) {
   }).outputText;
   const exports = {};
   vm.runInNewContext(code, { exports, Response, console: { error() {} }, require(name) {
-    if (name.endsWith('/kv')) return { kv: redis, getUserIdByToken: async () => 'u1', updateTokenUsage };
+    if (name.endsWith('/kv')) return {
+      kv: redis,
+      isStorageConfigured: () => Boolean(redis),
+      getUserInfo: async () => null,
+      getUserIdByToken: async () => 'u1',
+      updateTokenUsage,
+    };
+    if (name.endsWith('/supabase-store.ts')) return { getSupabaseClient: () => null };
     if (name.endsWith('/codex-ledger.ts')) return { storeAccountAuditWithTimeout: async () => null };
     if (name.endsWith('/upload-parts.ts')) return parts;
     if (name.endsWith('/upload-cadence.ts')) return cadence;

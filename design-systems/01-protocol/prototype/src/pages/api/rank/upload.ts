@@ -1,10 +1,21 @@
 import type { APIRoute } from 'astro';
-import { getUserIdByToken, updateTokenUsage, kv } from '../../../lib/kv';
+import { getUserIdByToken, getUserInfo, isStorageConfigured, updateTokenUsage, kv } from '../../../lib/kv';
 import { storeAccountAuditWithTimeout } from '../../../lib/codex-ledger.ts';
 import { readUploadJson, UploadBodyError } from '../../../lib/upload-body.ts';
 import { classifyUploadError } from '../../../lib/upload-error.ts';
 import { stageUploadPart, readUploadParts, readUploadReceipt, releaseUploadParts, uploadPartsKey, uploadReceiptKey } from '../../../lib/upload-parts.ts';
 import { claimDeviceUploadWindow, completeDeviceUploadWindow, releaseDeviceUploadWindow, normalizeUploadDeviceId } from '../../../lib/upload-cadence.ts';
+import {
+  getSupabaseClient,
+  sbClaimDeviceUploadWindow,
+  sbCompleteDeviceUploadWindow,
+  sbReadUploadParts,
+  sbReadUploadReceipt,
+  sbReleaseDeviceUploadWindow,
+  sbReleaseUploadParts,
+  sbStageUploadPart,
+  sbStoreAccountAuditWithTimeout,
+} from '../../../lib/supabase-store.ts';
 
 const REQUIRED_SCHEDULE_VERSION = 4;
 
@@ -30,9 +41,10 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ success: false, message: 'Invalid token' }), { status: 401 });
     }
     
-    if (!kv) {
-      return new Response(JSON.stringify({ success: false, message: 'KV Database not configured' }), { status: 500 });
+    if (!isStorageConfigured()) {
+      return new Response(JSON.stringify({ success: false, message: 'Database not configured' }), { status: 500 });
     }
+    const sb = getSupabaseClient();
     
     if (reset) {
       // An upload token is stored on each device and is not an administrative
@@ -41,22 +53,29 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     if (body.upload_part) {
-      await stageUploadPart(kv, userId, actualDeviceId, body.upload_part);
+      if (sb) await sbStageUploadPart(sb, userId, actualDeviceId, body.upload_part);
+      else await stageUploadPart(kv, userId, actualDeviceId, body.upload_part);
       return Response.json({ success: true, staged: true });
     }
     const uploadId = codexLedger?.upload_id;
     if (uploadId !== undefined) {
       if (codexLedger.records !== undefined) throw new Error('Invalid Codex ledger upload batch');
-      const receipt = await readUploadReceipt(kv, userId, actualDeviceId, uploadId);
+      const receipt = sb
+        ? await sbReadUploadReceipt(sb, userId, actualDeviceId, uploadId)
+        : await readUploadReceipt(kv, userId, actualDeviceId, uploadId);
       if (receipt) return Response.json(receipt);
     }
 
     // Allow two successful uploads per device per Beijing calendar day. Claim
     // before expensive reads/writes; stale schedules and concurrent requests skip.
-    const uploadLease = await claimDeviceUploadWindow(kv, userId, actualDeviceId);
+    const uploadLease = sb
+      ? await sbClaimDeviceUploadWindow(sb, userId, actualDeviceId)
+      : await claimDeviceUploadWindow(kv, userId, actualDeviceId);
     if ('reason' in uploadLease) {
       if (uploadId !== undefined) {
-        const completed = await readUploadReceipt(kv, userId, actualDeviceId, uploadId);
+        const completed = sb
+          ? await sbReadUploadReceipt(sb, userId, actualDeviceId, uploadId)
+          : await readUploadReceipt(kv, userId, actualDeviceId, uploadId);
         if (completed) return Response.json(completed);
       }
       const inFlight = uploadLease.reason === 'upload_in_flight';
@@ -74,21 +93,28 @@ export const POST: APIRoute = async ({ request }) => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    releaseUpload = () => releaseDeviceUploadWindow(kv, userId, actualDeviceId, uploadLease);
+    releaseUpload = () => sb
+      ? sbReleaseDeviceUploadWindow(sb, userId, actualDeviceId, uploadLease)
+      : releaseDeviceUploadWindow(kv, userId, actualDeviceId, uploadLease);
     if (uploadId !== undefined) {
-      const completed = await readUploadReceipt(kv, userId, actualDeviceId, uploadId);
+      const completed = sb
+        ? await sbReadUploadReceipt(sb, userId, actualDeviceId, uploadId)
+        : await readUploadReceipt(kv, userId, actualDeviceId, uploadId);
       if (completed) {
         await releaseUpload();
         releaseUpload = undefined;
         return Response.json(completed);
       }
-      releaseParts = () => releaseUploadParts(kv, userId, actualDeviceId, uploadId, uploadLease.owner);
-      codexLedger.records = await readUploadParts(kv, userId, actualDeviceId, uploadId, uploadLease.owner);
+      releaseParts = () => sb
+        ? sbReleaseUploadParts(sb, userId, actualDeviceId, uploadId, uploadLease.owner)
+        : releaseUploadParts(kv, userId, actualDeviceId, uploadId, uploadLease.owner);
+      codexLedger.records = sb
+        ? await sbReadUploadParts(sb, userId, actualDeviceId, uploadId, uploadLease.owner)
+        : await readUploadParts(kv, userId, actualDeviceId, uploadId, uploadLease.owner);
     }
 
-    // Since our token agent doesn't send name/image, we need to get it from KV where auth saved it.
-    const rawInfo = await kv.get(`user:${userId}:info`);
-    const userInfo = rawInfo ? JSON.parse(rawInfo) : null;
+    // Since our token agent doesn't send name/image, we need to get it from storage where auth saved it.
+    const userInfo = await getUserInfo(userId);
     // The user wants the GitHub DISPLAY NAME (e.g. "Black." / "Ross L"), not the
     // username/login. Prefer display name, fall back to login, then a label.
     const name = userInfo?.name || userInfo?.login || 'Anonymous Developer';
@@ -118,7 +144,9 @@ export const POST: APIRoute = async ({ request }) => {
     // that its authoritative daily/lifetime totals are published atomically
     // with this upload. A Redis failure or timeout remains non-blocking.
     const accountAudit = body.account_audit !== undefined && body.account_audit !== null
-      ? await storeAccountAuditWithTimeout(kv, userId, body.account_audit)
+      ? (sb
+        ? await sbStoreAccountAuditWithTimeout(sb, userId, body.account_audit)
+        : await storeAccountAuditWithTimeout(kv, userId, body.account_audit))
       : null;
 
     const result = await updateTokenUsage(
@@ -155,9 +183,15 @@ export const POST: APIRoute = async ({ request }) => {
     };
     // The receipt and daily count are one atomic operation. A lost response can
     // be retried without publishing partial data or spending a second allowance.
-    await completeDeviceUploadWindow(kv, userId, actualDeviceId, uploadLease, Date.now(), uploadId === undefined ? undefined : {
-      key: uploadPartsKey(userId, actualDeviceId), receiptKey: uploadReceiptKey(userId, actualDeviceId, uploadId), batchId: uploadId, value: JSON.stringify(receipt),
-    });
+    if (sb) {
+      await sbCompleteDeviceUploadWindow(sb, userId, actualDeviceId, uploadLease, Date.now(), uploadId === undefined ? undefined : {
+        batchId: uploadId, value: receipt,
+      });
+    } else {
+      await completeDeviceUploadWindow(kv, userId, actualDeviceId, uploadLease, Date.now(), uploadId === undefined ? undefined : {
+        key: uploadPartsKey(userId, actualDeviceId), receiptKey: uploadReceiptKey(userId, actualDeviceId, uploadId), batchId: uploadId, value: JSON.stringify(receipt),
+      });
+    }
     releaseUpload = undefined;
     releaseParts = undefined;
     return new Response(JSON.stringify(receipt), {

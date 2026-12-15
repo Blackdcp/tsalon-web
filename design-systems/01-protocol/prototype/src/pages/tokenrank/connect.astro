@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TokenRankBadgeEmbed from '../../components/TokenRankBadgeEmbed.astro';
 import { getSession } from 'auth-astro/server';
-import { getOrCreateUploadToken, kv } from '../../lib/kv';
+import { getOrCreateUploadToken, saveUserInfo } from '../../lib/kv';
 
 export const prerender = false;
 
@@ -15,9 +15,7 @@ if (session?.user?.id) {
   const name = session.user?.name || 'Anonymous';
   const login = (session.user as any)?.login || '';
   const image = session.user?.image || '/icon-512x512.png';
-  if (kv) {
-    await kv.set(`user:${session.user.id}:info`, JSON.stringify({ name, login, image }));
-  }
+  await saveUserInfo(session.user.id, { name, login, image });
 }
 ---
 
