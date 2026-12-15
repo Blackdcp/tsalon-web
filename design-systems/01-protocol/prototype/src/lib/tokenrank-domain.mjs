@@ -305,11 +305,6 @@ export function reconcileDeviceTurns(existing = {}, deviceId, incoming = [], opt
   }
   for (const record of records) {
     const versions = next[record.turn_key]?.device_versions || emptyMap();
-    const priorForDevice = versions[deviceId];
-    // Never downgrade a real JSONL turn on the same device to sqlite_fallback.
-    if (priorForDevice && priorForDevice.source_kind !== 'sqlite_fallback' && record.source_kind === 'sqlite_fallback') {
-      continue;
-    }
     versions[deviceId] = record;
     next[record.turn_key] = materializeEnvelope(versions);
   }

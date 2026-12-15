@@ -245,6 +245,19 @@ test('reconcileDeviceTurns ranks higher total over metadata completeness and sup
   fbTurns = reconcileDeviceTurns(fbTurns, 'dev-b', [realTurn]);
   assert.equal(Object.keys(fbTurns).length, 1);
   assert.equal(aggregateCanonicalTurns(fbTurns).lifetime.total, 480_000);
+
+  // Pre-migration sqlite_fallback stored by an older server (stripped source_kind
+  // + unknown model) must still upgrade to its canonical model on next sync.
+  const preMigrationFallback = turnRecord('legacy-fb-turn', 500_000, { model: 'unknown' });
+  let upgraded = reconcileDeviceTurns({}, 'dev-a', [preMigrationFallback]);
+  assert.equal(upgraded[preMigrationFallback.turn_key].record.model, 'unknown');
+  upgraded = reconcileDeviceTurns(upgraded, 'dev-a', [{
+    ...preMigrationFallback,
+    model: 'gpt-6-astra',
+    source_kind: 'sqlite_fallback',
+  }]);
+  assert.equal(upgraded[preMigrationFallback.turn_key].record.model, 'gpt-6-astra');
+  assert.equal(upgraded[preMigrationFallback.turn_key].record.source_kind, 'sqlite_fallback');
 });
 
 test('Codex scanner supports config.json extra drives, .jsonl.zst, dangling symlinks, and fork-safe state_5.sqlite recovery', async (t) => {
