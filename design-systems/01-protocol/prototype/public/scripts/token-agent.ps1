@@ -1,4 +1,4 @@
-<#
+﻿<#
   T Salon Token Agent — Windows bootstrap (Node.js).
   Invoked via (no .ps1 file is written to disk, so ExecutionPolicy never blocks it):
     powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm 'https://www.tsalon.tech/scripts/token-agent.ps1'))) -token '<token>'"
@@ -74,10 +74,10 @@ $sqlWasmPath = Join-Path $tsalonDir "sql-wasm.wasm"
 $logPath     = Join-Path $tsalonDir "agent.log"
 $runLockPath = Join-Path $tsalonDir "agent-run.lock"
 $runLockOwnerPath = Join-Path $runLockPath "pid"
-$scheduleVersionPath = Join-Path $tsalonDir "schedule-v3"
+$scheduleVersionPath = Join-Path $tsalonDir "schedule-v4"
 
-function Test-ScheduleV3 {
-    try { return (Get-Content -LiteralPath $scheduleVersionPath -Raw -ErrorAction Stop).Trim() -eq '3' } catch { return $false }
+function Test-ScheduleV4 {
+    try { return (Get-Content -LiteralPath $scheduleVersionPath -Raw -ErrorAction Stop).Trim() -eq '4' } catch { return $false }
 }
 
 function Acquire-RunLock {
@@ -114,8 +114,8 @@ Write-Host "⬇️  Downloading Token Agent (Node.js)..." -ForegroundColor Cyan
 try {
     # agent.mjs imports this sibling module, so download it first and never run
     # the agent if any required fetch fails.
-    Invoke-WebRequest -Uri "$host_url/scripts/codex-ledger.mjs" -OutFile $ledgerPath -UseBasicParsing -ErrorAction Stop
-    Invoke-WebRequest -Uri "$host_url/scripts/agent.mjs" -OutFile $agentPath -UseBasicParsing -ErrorAction Stop
+    Invoke-WebRequest -Uri "$host_url/scripts/codex-ledger.mjs" -OutFile $ledgerPath -Headers @{ 'Cache-Control' = 'no-cache' } -UseBasicParsing -ErrorAction Stop
+    Invoke-WebRequest -Uri "$host_url/scripts/agent.mjs" -OutFile $agentPath -Headers @{ 'Cache-Control' = 'no-cache' } -UseBasicParsing -ErrorAction Stop
     if (-not (Test-Path $sqlJsPath) -or (Get-Item $sqlJsPath).Length -eq 0) {
         Invoke-WebRequest -Uri "$host_url/scripts/sql-wasm.cjs" -OutFile $sqlJsPath -UseBasicParsing -ErrorAction Stop
     }
@@ -130,7 +130,7 @@ try {
 # ---------- register scheduled task before the first historical scan ----------
 # A large first scan may take a while. Install auto-start first so closing this
 # window cannot leave the machine unregistered.
-if (-not $scheduledRun -or -not (Test-ScheduleV3)) {
+if (-not $scheduledRun -or -not (Test-ScheduleV4)) {
     $taskName = "TSalonTokenAgent"
     $safeToken = $token -replace "'", "''"
     $safeHost = $host_url -replace "'", "''"
@@ -152,7 +152,7 @@ WScript.Quit exitCode
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 15) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
     try {
         Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($triggerLogon, $triggerDaily) -Principal $principal -Settings $settings -Force -ErrorAction Stop | Out-Null
-        Set-Content -LiteralPath $scheduleVersionPath -Value '3' -NoNewline -Encoding Ascii -Force
+        Set-Content -LiteralPath $scheduleVersionPath -Value '4' -NoNewline -Encoding Ascii -Force
         Write-Host "✓ Scheduled task '$taskName' registered (at login + daily at 09:17)." -ForegroundColor Green
     } catch {
         Write-Host "⚠️  Could not register scheduled task: $_" -ForegroundColor Yellow

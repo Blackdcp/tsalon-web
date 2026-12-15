@@ -6,7 +6,7 @@ import { classifyUploadError } from '../../../lib/upload-error.ts';
 import { stageUploadPart, readUploadParts, readUploadReceipt, releaseUploadParts, uploadPartsKey, uploadReceiptKey } from '../../../lib/upload-parts.ts';
 import { claimDeviceUploadWindow, completeDeviceUploadWindow, releaseDeviceUploadWindow, normalizeUploadDeviceId } from '../../../lib/upload-cadence.ts';
 
-const REQUIRED_SCHEDULE_VERSION = 3;
+const REQUIRED_SCHEDULE_VERSION = 4;
 
 export const prerender = false;
 

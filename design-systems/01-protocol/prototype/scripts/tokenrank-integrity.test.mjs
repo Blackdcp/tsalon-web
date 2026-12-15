@@ -6,10 +6,10 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import zlib from 'node:zlib';
 
-import { getAntigravityTokens, getClaudeTokens, getCodexTokens, getOrCreateDeviceId } from '../public/scripts/agent.mjs';
+import { AGENT_VERSION, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCursorTokens, getOrCreateDeviceId, needsScheduleUpgrade } from '../public/scripts/agent.mjs';
 import { scanCodexLedger } from '../public/scripts/codex-ledger.mjs';
 import { MODEL_PRICING, normalizeModelId, priceUsage } from '../src/lib/token-pricing.mjs';
-import { aggregateCanonicalTurns, aggregateRankEvents, reconcileDeviceTurns, validateTurnRecord } from '../src/lib/tokenrank-domain.mjs';
+import { aggregateCanonicalTurns, aggregateRankEvents, rankBreakdowns, reconcileDeviceTurns, validateTurnRecord } from '../src/lib/tokenrank-domain.mjs';
 import { readCodexLedgerTimeseries } from '../src/lib/codex-ledger.ts';
 import * as kvModule from '../src/lib/kv.ts';
 import { ledgerPayload, turnRecord } from './helpers/codex-fixtures.mjs';
@@ -79,7 +79,7 @@ test('Claude Code parses nested message.usage, dedupes streaming chunks by messa
   assert.equal(result.history['2026-08-19'].claude.model, 'claude-opus-4-6');
 });
 
-test('Claude Code does not overwrite server history or mismatch counters when local jsonl is smaller than .claude.json snapshot', (t) => {
+test('Claude Code preserves .claude.json lifetime total while still syncing pruned daily jsonl history and preserving older server dates', async (t) => {
   const home = makeTempHome(t);
   fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({
     projects: {
@@ -100,11 +100,36 @@ test('Claude Code does not overwrite server history or mismatch counters when lo
   }));
 
   const result = getClaudeTokens(home);
-  assert.equal(result.historyComplete, false);
+  assert.equal(result.historyComplete, true);
   assert.equal(result.claude.total, 10000);
   assert.equal(result.claude.in + result.claude.out, result.claude.total);
   assert.equal(result.claude.cache_read, 8000);
   assert.equal(result.claude.cache_write, 800);
+  assert.equal(result.claude.model, 'claude-sonnet-4-5');
+  assert.equal(result.history['2026-08-18'].claude.total, 65);
+
+  // Server upsert must preserve older pruned dates (2026-07-01) while writing recent dates (2026-08-18)
+  const redis = new FakeRedis();
+  await kvModule.updateTokenUsageWithRedis(redis, 'u-pruned-claude', 'Pruned Claude', '', {
+    claude: result.claude,
+  }, 'dev-1', {
+    historyData: {
+      '2026-07-01': { claude: { total: 4000, raw_total: 4000, in: 3800, out: 200, cache_read: 3000, cache_write: 0, model: 'claude-sonnet-4-5' } },
+    },
+    historyCompleteTools: ['claude'],
+  });
+  await kvModule.updateTokenUsageWithRedis(redis, 'u-pruned-claude', 'Pruned Claude', '', {
+    claude: result.claude,
+  }, 'dev-1', {
+    historyData: result.history,
+    historyCompleteTools: ['codex', 'codex_proxy', 'claude'],
+  });
+  const olderEvents = (await readCodexLedgerTimeseries(redis, 'u-pruned-claude', '2026-07-01')).map(JSON.parse);
+  const recentEvents = (await readCodexLedgerTimeseries(redis, 'u-pruned-claude', '2026-08-18')).map(JSON.parse);
+  assert.equal(aggregateRankEvents(olderEvents).tokens.claude.total, 4000);
+  assert.equal(aggregateRankEvents(recentEvents).tokens.claude.total, 65);
+  const profile = await kvModule.getUserRankDataWithRedis(redis, 'u-pruned-claude');
+  assert.equal(profile.tokens.claude.total, 10000);
 });
 
 test('unknown models use MODEL_PRICING.default ($1/$4) while known modern coding models normalize safely', () => {
@@ -477,4 +502,50 @@ test('multi-device integrity: unique random device_id, partial-scan preservation
   }, 'dev-a');
   profile = await kvModule.getUserRankDataWithRedis(redis, 'u-multi');
   assert.equal(profile.tokens.cursor.total, 530_000, 'post-reset growth must advance lifetime instead of freezing');
+});
+
+test('Cursor reads modern 0.45+ cursorDiskKV bubbleId/composerData in addition to legacy ItemTable and supports custom cursorDirs', async (t) => {
+  const home = makeTempHome(t);
+  const customCursorDir = path.join(home, 'custom-cursor-store');
+  fs.mkdirSync(path.join(home, '.tsalon'), { recursive: true });
+  fs.mkdirSync(customCursorDir, { recursive: true });
+  fs.writeFileSync(path.join(home, '.tsalon', 'config.json'), JSON.stringify({ cursorDirs: [customCursorDir] }));
+
+  const dbPath = path.join(customCursorDir, 'state.vscdb');
+  const db = new DatabaseSync(dbPath);
+  db.exec(`
+    CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT);
+    CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT);
+  `);
+  // Legacy ItemTable: 300 chars -> 100 tokens
+  db.prepare('INSERT INTO ItemTable (key, value) VALUES (?, ?)').run('workbench.chat.legacy', 'a'.repeat(300));
+  // Modern Cursor 0.45+ cursorDiskKV: 3000 + 600 = 3600 chars -> 1200 tokens (unrelated key ignored)
+  db.prepare('INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)').run('bubbleId:comp1:b1', 'b'.repeat(3000));
+  db.prepare('INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)').run('composerData:comp1', 'c'.repeat(600));
+  db.prepare('INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)').run('checkpointId:comp1', 'x'.repeat(9000));
+  db.close();
+
+  const result = await getCursorTokens(home);
+  assert.equal(result.total, 1300);
+});
+
+test('rankBreakdowns resolves legacy profiles without explicit model to canonical tool defaults instead of unknown', () => {
+  const breakdown = rankBreakdowns('all', [], {
+    total: 500_000,
+    claude: { total: 400_000, norm: 100_000, cost: 2.0 },
+    cursor: { total: 100_000, norm: 100_000, cost: 0.5 },
+  }, 'total');
+  assert.equal(breakdown.models['claude-3-5-sonnet'], 400_000);
+  assert.equal(breakdown.models['gpt-5.6-sol'], 100_000);
+  assert.equal(breakdown.models.unknown, undefined);
+});
+
+test('forced update v4 triggers upgrade on schedule-v3 clients and AGENT_VERSION is >= 10', (t) => {
+  const home = makeTempHome(t);
+  fs.mkdirSync(path.join(home, '.tsalon'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v3'), '3');
+  assert.ok(AGENT_VERSION >= 10);
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), true);
+  fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v4'), '4');
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), false);
 });

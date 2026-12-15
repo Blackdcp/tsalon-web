@@ -1,10 +1,26 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import zlib, { brotliCompressSync, gzipSync, constants as zlibConstants } from 'node:zlib';
+
+const __ledgerDir = path.dirname(fileURLToPath(import.meta.url));
+const MAX_WASM_STATE_DB_BYTES = 256 * 1024 * 1024;
+let _ledgerSqlJs = null;
+async function getLedgerSqlJs() {
+  if (_ledgerSqlJs) return _ledgerSqlJs;
+  const localRequire = createRequire(import.meta.url);
+  const initSqlJs = localRequire('./sql-wasm.cjs');
+  _ledgerSqlJs = await initSqlJs({
+    locateFile: (f) => path.join(__ledgerDir, f),
+  });
+  return _ledgerSqlJs;
+}
 
 const COUNTERS = ['input_total', 'net_new_input', 'output', 'cache_read', 'cache_write', 'total', 'norm'];
 const TIER_COUNTERS = ['net_new_input', 'cache_read', 'cache_write', 'output'];
@@ -748,13 +764,94 @@ function findCodexStateDatabases(codexRoots) {
   return dbs;
 }
 
+async function readCodexStateThreadRows(dbPath, nodeSqlite) {
+  const buildSql = (columns, hasEdges) => {
+    const selectCols = [
+      't.id AS id',
+      't.tokens_used AS tokens_used',
+      't.created_at AS created_at',
+      columns.has('updated_at') ? 't.updated_at AS updated_at' : 't.created_at AS updated_at',
+      columns.has('model') ? 't.model AS model' : 'NULL AS model',
+      columns.has('rollout_path') ? 't.rollout_path AS rollout_path' : 'NULL AS rollout_path',
+      columns.has('cli_version') ? 't.cli_version AS cli_version' : 'NULL AS cli_version',
+      columns.has('history_mode') ? 't.history_mode AS history_mode' : 'NULL AS history_mode',
+      hasEdges ? 'CASE WHEN e.child_thread_id IS NOT NULL THEN 1 ELSE 0 END AS is_child' : '0 AS is_child',
+      hasEdges ? 'COALESCE(p.tokens_used, 0) AS parent_tokens' : '0 AS parent_tokens',
+    ];
+    return hasEdges
+      ? `SELECT ${selectCols.join(', ')}
+         FROM threads t
+         LEFT JOIN thread_spawn_edges e ON e.child_thread_id = t.id
+         LEFT JOIN threads p ON p.id = e.parent_thread_id
+         WHERE t.tokens_used > 0`
+      : `SELECT ${selectCols.join(', ')} FROM threads t WHERE t.tokens_used > 0`;
+  };
+
+  if (nodeSqlite?.DatabaseSync) {
+    let db;
+    try {
+      db = new nodeSqlite.DatabaseSync(dbPath, { readOnly: true });
+      const columns = new Set(db.prepare('PRAGMA table_info(threads)').all().map((c) => String(c.name)));
+      if (!columns.has('id') || !columns.has('tokens_used') || !columns.has('created_at')) {
+        db.close();
+        return [];
+      }
+      const hasEdges = Boolean(
+        db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='thread_spawn_edges'").get(),
+      );
+      const rows = db.prepare(buildSql(columns, hasEdges)).all();
+      db.close();
+      return rows;
+    } catch {
+      try { db?.close(); } catch {}
+      return [];
+    }
+  }
+
+  // Fallback for Node < 22.5 without node:sqlite: load via sql.js (WASM)
+  let stat;
+  try { stat = fs.statSync(dbPath); } catch { return []; }
+  if (!stat.isFile() || stat.size > MAX_WASM_STATE_DB_BYTES) return [];
+  const tmp = path.join(os.tmpdir(), `tsalon-codex-state-${Date.now()}-${Math.random().toString(36).slice(2)}.sqlite`);
+  try {
+    fs.copyFileSync(dbPath, tmp);
+  } catch {
+    return [];
+  }
+  let wasmDb;
+  try {
+    const SQL = await getLedgerSqlJs();
+    wasmDb = new SQL.Database(fs.readFileSync(tmp));
+    const pragmaRes = wasmDb.exec('PRAGMA table_info(threads)');
+    const nameIdx = pragmaRes?.[0]?.columns?.indexOf('name') ?? 1;
+    const columns = new Set((pragmaRes?.[0]?.values || []).map((row) => String(row[nameIdx])));
+    if (!columns.has('id') || !columns.has('tokens_used') || !columns.has('created_at')) {
+      return [];
+    }
+    const edgeRes = wasmDb.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='thread_spawn_edges'");
+    const hasEdges = Boolean(edgeRes?.[0]?.values?.length);
+    const queryRes = wasmDb.exec(buildSql(columns, hasEdges));
+    if (!queryRes?.[0]?.values?.length) return [];
+    const { columns: cols, values } = queryRes[0];
+    return values.map((vals) => {
+      const obj = {};
+      for (let i = 0; i < cols.length; i++) obj[cols[i]] = vals[i];
+      return obj;
+    });
+  } catch {
+    return [];
+  } finally {
+    try { wasmDb?.close(); } catch {}
+    try { fs.unlinkSync(tmp); } catch {}
+  }
+}
+
 async function recoverPrunedCodexFromSqlite(codexRoots, liveRecordsByKey, seenFiles, liveSummary) {
   const stateDbs = findCodexStateDatabases(codexRoots);
   if (!stateDbs.length) return { records: [], threads: 0, total: 0 };
 
   let nodeSqlite = null;
-  try { nodeSqlite = await import('node:sqlite'); } catch { return { records: [], threads: 0, total: 0 }; }
-  if (!nodeSqlite?.DatabaseSync) return { records: [], threads: 0, total: 0 };
+  try { nodeSqlite = await import('node:sqlite'); } catch { nodeSqlite = null; }
 
   const seenSessionKeys = new Set();
   for (const record of liveRecordsByKey.values()) {
@@ -771,39 +868,8 @@ async function recoverPrunedCodexFromSqlite(codexRoots, liveRecordsByKey, seenFi
 
   const recoveredBySession = new Map();
   for (const dbPath of stateDbs) {
-    let db;
-    try {
-      db = new nodeSqlite.DatabaseSync(dbPath, { readOnly: true });
-      const columns = new Set(db.prepare('PRAGMA table_info(threads)').all().map((c) => String(c.name)));
-      if (!columns.has('id') || !columns.has('tokens_used') || !columns.has('created_at')) {
-        db.close();
-        continue;
-      }
-      const hasEdges = Boolean(
-        db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='thread_spawn_edges'").get(),
-      );
-      const selectCols = [
-        't.id AS id',
-        't.tokens_used AS tokens_used',
-        't.created_at AS created_at',
-        columns.has('updated_at') ? 't.updated_at AS updated_at' : 't.created_at AS updated_at',
-        columns.has('model') ? 't.model AS model' : 'NULL AS model',
-        columns.has('rollout_path') ? 't.rollout_path AS rollout_path' : 'NULL AS rollout_path',
-        columns.has('cli_version') ? 't.cli_version AS cli_version' : 'NULL AS cli_version',
-        columns.has('history_mode') ? 't.history_mode AS history_mode' : 'NULL AS history_mode',
-        hasEdges ? 'CASE WHEN e.child_thread_id IS NOT NULL THEN 1 ELSE 0 END AS is_child' : '0 AS is_child',
-        hasEdges ? 'COALESCE(p.tokens_used, 0) AS parent_tokens' : '0 AS parent_tokens',
-      ];
-      const sql = hasEdges
-        ? `SELECT ${selectCols.join(', ')}
-           FROM threads t
-           LEFT JOIN thread_spawn_edges e ON e.child_thread_id = t.id
-           LEFT JOIN threads p ON p.id = e.parent_thread_id
-           WHERE t.tokens_used > 0`
-        : `SELECT ${selectCols.join(', ')} FROM threads t WHERE t.tokens_used > 0`;
-
-      const rows = db.prepare(sql).all();
-      for (const row of rows) {
+    const rows = await readCodexStateThreadRows(dbPath, nodeSqlite);
+    for (const row of rows) {
         const threadId = typeof row.id === 'string' ? row.id.trim() : '';
         const tokensUsed = Math.floor(Number(row.tokens_used) || 0);
         if (!threadId || tokensUsed <= 0 || tokensUsed > 1e12) continue;
@@ -895,10 +961,6 @@ async function recoverPrunedCodexFromSqlite(codexRoots, liveRecordsByKey, seenFi
           daily,
           source_kind: 'sqlite_fallback',
         });
-      }
-      db.close();
-    } catch {
-      try { db?.close(); } catch {}
     }
   }
 

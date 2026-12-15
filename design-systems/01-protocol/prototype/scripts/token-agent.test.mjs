@@ -13,10 +13,12 @@ test('server-required schedule version triggers a local scheduler repair once', 
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tsalon-schedule-version-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
 
-  assert.equal(needsScheduleUpgrade({ required_schedule_version: 3 }, home), true);
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), true);
   fs.mkdirSync(path.join(home, '.tsalon'), { recursive: true });
   fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v3'), '3');
-  assert.equal(needsScheduleUpgrade({ required_schedule_version: 3 }, home), false);
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), true);
+  fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v4'), '4');
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), false);
 });
 
 function tempHome() {

@@ -127,7 +127,7 @@ test('a legacy Linux scheduled run migrates its own 30-minute cron entry once', 
   assert.match(installed, /^@reboot .*--scheduled-run/m);
   assert.match(installed, /^17 9 \* \* \* .*--scheduled-run/m);
   assert.doesNotMatch(installed, /\*\/30/);
-  assert.equal(fs.readFileSync(path.join(harness.home, '.tsalon', 'schedule-v3'), 'utf8').trim(), '3');
+  assert.equal(fs.readFileSync(path.join(harness.home, '.tsalon', 'schedule-v4'), 'utf8').trim(), '4');
 });
 
 test('Unix runner lock allows only one agent process during overlapping scheduled runs', async (t) => {
@@ -216,12 +216,12 @@ test('Windows scheduled task runs at login and once daily at 09:17 local time', 
 test('scheduled runs self-migrate old schedules exactly once before continuing the upload', () => {
   const unix = fs.readFileSync('public/scripts/token-agent.sh', 'utf8');
   const windows = fs.readFileSync('public/scripts/token-agent.ps1', 'utf8');
-  assert.match(unix, /SCHEDULE_VERSION_FILE=.*schedule-v3/);
+  assert.match(unix, /SCHEDULE_VERSION_FILE=.*schedule-v4/);
   assert.match(unix, /\[ "\$SCHEDULED_RUN" -eq 1 \].*SCHEDULE_VERSION_FILE/s);
   assert.match(unix, /install_macos_launch_agent|install_linux_cron/);
-  assert.match(windows, /\$scheduleVersionPath\s*=\s*Join-Path \$tsalonDir "schedule-v3"/);
-  assert.match(windows, /\$scheduledRun\s+-or\s+-not \(Test-ScheduleV3\)/);
-  assert.match(windows, /Set-Content -LiteralPath \$scheduleVersionPath .*'3'/);
+  assert.match(windows, /\$scheduleVersionPath\s*=\s*Join-Path \$tsalonDir "schedule-v4"/);
+  assert.match(windows, /\$scheduledRun\s+-or\s+-not \(Test-ScheduleV4\)/);
+  assert.match(windows, /Set-Content -LiteralPath \$scheduleVersionPath .*'4'/);
 });
 
 test('installers contain no 30-minute polling schedules or copy', () => {

@@ -198,10 +198,13 @@ for (const [date, data] of Object.entries(dailyMap)) {
   }
 }
 
-// Streak
+// Streak (give today 1-day grace on multi-day/all views when today has not synced yet)
+const streakStartOffset = timeFilter === 'yesterday'
+  ? 1
+  : (timeFilter !== 'today' && !(dailyMap[todayDateStr]?.total > 0) ? 1 : 0);
 let activeStreak = 0;
 for (let i = 0; i < days; i++) {
-  const dStr = beijingDateNDaysAgo(i + (timeFilter === 'yesterday' ? 1 : 0));
+  const dStr = beijingDateNDaysAgo(i + streakStartOffset);
   if (dailyMap[dStr] && dailyMap[dStr].total > 0) {
     activeStreak++;
   } else {
@@ -334,8 +337,8 @@ const profileJsonLd = [
       </div>
         <div class="figure-cell">
           <span>Tokens per active day</span>
-          <div class="value">{activeDaysCount ? formatAmountStr(Math.round(windowSummary.metrics.total / activeDaysCount), 'total') : '—'}</div>
-          <div class="subtext">{windowLabel}</div>
+          <div class="value">{activeDaysCount ? formatAmountStr(Math.round(periodRawTokens / activeDaysCount), 'total') : '—'}</div>
+          <div class="subtext">{timeFilter === 'all' ? `${activeDaysCount} active days` : windowLabel}</div>
         </div>
       </div>
       </div>

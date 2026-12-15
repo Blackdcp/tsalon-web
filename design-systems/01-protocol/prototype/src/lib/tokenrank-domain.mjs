@@ -507,13 +507,13 @@ export function rankBreakdowns(time, events = [], profileTokens = {}, metric = '
         add(models, model, amount);
         attributed += amount;
       }
-      add(models, raw?.model || 'unknown', Math.max(0, value - attributed));
+      add(models, raw?.model || normalizeModelId(tool).id, Math.max(0, value - attributed));
     }
   } else {
     for (const event of events) {
       const value = rankEventMetric(event, metric);
       add(tools, event.tool || 'unknown', value);
-      add(models, event.model || 'unknown', value);
+      add(models, event.model || normalizeModelId(event.tool).id, value);
     }
   }
   return { tools, models };

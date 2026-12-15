@@ -16,6 +16,8 @@ import { sendUploadPayload, normalizeCodexUsage, normalizeCachedModelId, readOff
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const AGENT_VERSION = 10;
+const MAX_WASM_DB_BYTES = 256 * 1024 * 1024;
 
 function needsScheduleUpgrade(result, home = os.homedir()) {
   const version = Number(result?.required_schedule_version) || 0;
@@ -134,6 +136,11 @@ async function queryRows(dbPath, query) {
 
   // Fallback: sql.js (WASM). Reads a copy of the main db file; for WAL-mode
   // databases this may miss data held in the -wal file.
+  try {
+    if (fs.statSync(dbPath).size > MAX_WASM_DB_BYTES) return [];
+  } catch {
+    return [];
+  }
   const tmp = path.join(os.tmpdir(), `tsalon-${Date.now()}-${Math.random().toString(36).slice(2)}.db`);
   try {
     fs.copyFileSync(dbPath, tmp);
@@ -400,22 +407,65 @@ function estimateTokensFromDirs(dirs, exts) {
 }
 
 // ---------------------------------------------------------------------------
-// Cursor (SQLite state.vscdb)
+// Cursor (SQLite state.vscdb — both legacy ItemTable & Cursor 0.45+ cursorDiskKV)
 // ---------------------------------------------------------------------------
-async function getCursorTokens(home) {
-  const dbPaths = [
+function resolveCursorDbPaths(home) {
+  const config = readTsalonConfig(home);
+  const candidates = [
     path.join(home, 'Library', 'Application Support', 'Cursor', 'User', 'globalStorage', 'state.vscdb'),
     path.join(home, '.config', 'Cursor', 'User', 'globalStorage', 'state.vscdb'),
-    path.join(process.env.APPDATA || '', 'Cursor', 'User', 'globalStorage', 'state.vscdb'),
+    ...(process.env.APPDATA ? [path.join(process.env.APPDATA, 'Cursor', 'User', 'globalStorage', 'state.vscdb')] : []),
   ];
+  const extraDirs = [
+    ...splitEnvPathList(process.env.TSALON_CURSOR_DIRS),
+    ...(Array.isArray(config.cursorDirs) ? config.cursorDirs : []),
+  ];
+  for (const dir of extraDirs) {
+    if (!dir) continue;
+    const resolved = path.resolve(dir);
+    if (resolved.toLowerCase().endsWith('.vscdb')) {
+      candidates.push(resolved);
+    } else {
+      candidates.push(
+        path.join(resolved, 'state.vscdb'),
+        path.join(resolved, 'globalStorage', 'state.vscdb'),
+        path.join(resolved, 'User', 'globalStorage', 'state.vscdb'),
+      );
+    }
+  }
+  const seen = new Set();
+  const out = [];
+  for (const p of candidates) {
+    if (!p || !fileExists(p)) continue;
+    const real = safeRealpath(p);
+    const key = process.platform === 'win32' ? real.toLowerCase() : real;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(p);
+  }
+  return out;
+}
+
+async function getCursorTokens(home) {
+  const dbPaths = resolveCursorDbPaths(home);
   let tokens = 0;
   for (const p of dbPaths) {
-    if (!p || !fileExists(p)) continue;
     try {
       const rows = await queryRows(p, "SELECT value FROM ItemTable WHERE key LIKE '%chat%' OR key LIKE '%history%'");
       for (const row of rows) {
         if (row[0]) tokens += Math.floor(String(row[0]).length / 3);
       }
+    } catch {}
+    // Cursor 0.45+ moved chat & composer messages from ItemTable to cursorDiskKV
+    // under `bubbleId:*` and `composerData:*`. Sum lengths directly inside SQLite
+    // to keep memory O(1) even on multi-hundred-MB state.vscdb files.
+    try {
+      const kvRows = await queryRows(
+        p,
+        "SELECT COALESCE(SUM(LENGTH(value)), 0) FROM cursorDiskKV WHERE key LIKE 'bubbleId:%' OR key LIKE 'composerData:%'",
+      );
+      const kvBytes = Number(kvRows?.[0]?.[0]) || 0;
+      if (kvBytes > 0) tokens += Math.floor(kvBytes / 3);
     } catch {}
   }
   return formatTokens(tokens);
@@ -760,9 +810,10 @@ function getClaudeTokens(home) {
     return best;
   };
 
-  // Only treat jsonl as authoritative & history-complete when it covers at least
-  // as much usage as the legacy .claude.json snapshot (avoiding wiping older
-  // server history if local session files were pruned).
+  // Keep the higher lifetime total between local JSONL and the .claude.json
+  // snapshot so Claude Code's 30-day JSONL auto-cleanup never shrinks lifetime
+  // totals. Still emit all available daily JSONL history (the server upserts
+  // per date without erasing older dates) and preserve the observed model.
   const useJsonl = jsonlTotal > 0 && jsonlTotal >= snapTotal;
   const total = useJsonl ? jsonlTotal : snapTotal;
   const inT = useJsonl ? Object.values(dayMap).reduce((a, m) => a + m.in, 0) : snapInclusiveIn;
@@ -791,11 +842,11 @@ function getClaudeTokens(home) {
     ...formatTokens(total, inT, outT, crT, cwT),
     raw_total: Math.floor(total),
     norm: Math.max(0, Math.floor(total - crT - cwT)),
-    model: useJsonl ? pickDominantModel(globalModelTotals) : 'claude-3-5-sonnet',
+    model: jsonlTotal > 0 ? pickDominantModel(globalModelTotals) : 'claude-3-5-sonnet',
     ...(useJsonl && Object.keys(globalModelTotals).length > 0 ? { models: globalModelTotals } : {}),
     ...(dedup ? { dedup } : {}),
   };
-  return { claude: claudePayload, history, historyComplete: useJsonl };
+  return { claude: claudePayload, history, historyComplete: jsonlTotal > 0 };
 }
 
 // ---------------------------------------------------------------------------
@@ -890,6 +941,52 @@ function extractAntigravityTimestampDay(metaBuf) {
   return null;
 }
 
+function extractAntigravityConvDay(blob) {
+  if (!blob || !blob.length) return null;
+  const buf = Buffer.isBuffer(blob) ? blob : Buffer.from(blob);
+  for (const fld of readProtoFields(buf)) {
+    if (fld.f === 2 && fld.wire === 2) {
+      const sub = readProtoFields(fld.buf).find((x) => x.f === 1 && x.wire === 0);
+      if (sub && sub.val > 1_700_000_000 && sub.val < 2_500_000_000) {
+        return beijingDateStr(new Date(sub.val * 1000).toISOString());
+      }
+    }
+  }
+  return null;
+}
+
+function parseAntigravityGenRows(genRows, dbNameHash) {
+  const parsedGens = [];
+  const neededSteps = new Set();
+  for (const row of genRows) {
+    if (!row?.data || !row.data.length) continue;
+    const dataBuf = Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data);
+    let f1Buf = null;
+    let f2Buf = null;
+    for (const fld of readProtoFields(dataBuf)) {
+      if (fld.f === 1 && fld.wire === 2) f1Buf = fld.buf;
+      else if (fld.f === 2 && fld.wire === 2) f2Buf = fld.buf;
+    }
+    if (!f1Buf) continue;
+    const f4 = readProtoFields(f1Buf).find((x) => x.f === 4 && x.wire === 2);
+    if (!f4) continue;
+    const usageFields = readProtoFields(f4.buf);
+    const netIn = Math.floor(usageFields.find((x) => x.f === 2 && x.wire === 0)?.val || 0);
+    const out = Math.floor(usageFields.find((x) => x.f === 3 && x.wire === 0)?.val || 0);
+    const cacheRead = Math.floor(usageFields.find((x) => x.f === 5 && x.wire === 0)?.val || 0);
+    const tot = netIn + out + cacheRead;
+    if (tot <= 0 || tot > 1e10) continue;
+    const reqBuf = usageFields.find((x) => x.f === 7 && x.wire === 2)?.buf;
+    const rawReqId = reqBuf ? Buffer.from(reqBuf).toString('utf8').trim() : '';
+    const reqHash = rawReqId ? sha256Hex(`ag:${rawReqId}`).slice(0, 16) : sha256Hex(`ag:${dbNameHash}:${row.idx}`).slice(0, 16);
+    const stepIndices = f2Buf ? readPackedVarints(f2Buf) : [];
+    const firstStep = stepIndices.length ? stepIndices[0] : null;
+    if (firstStep !== null) neededSteps.add(firstStep);
+    parsedGens.push({ reqHash, netIn, out, cacheRead, firstStep });
+  }
+  return { parsedGens, neededSteps };
+}
+
 async function parseAntigravityConversationDb(dbPath, fileStat) {
   const entries = [];
   const ns = await getNodeSqlite();
@@ -903,17 +1000,7 @@ async function parseAntigravityConversationDb(dbPath, fileStat) {
       let convDay = null;
       try {
         const tmb = db.prepare('SELECT data FROM trajectory_metadata_blob LIMIT 1').get();
-        if (tmb?.data) {
-          for (const fld of readProtoFields(tmb.data)) {
-            if (fld.f === 2 && fld.wire === 2) {
-              const sub = readProtoFields(fld.buf).find((x) => x.f === 1 && x.wire === 0);
-              if (sub && sub.val > 1_700_000_000 && sub.val < 2_500_000_000) {
-                convDay = beijingDateStr(new Date(sub.val * 1000).toISOString());
-                break;
-              }
-            }
-          }
-        }
+        convDay = extractAntigravityConvDay(tmb?.data);
       } catch {}
       if (!convDay) convDay = fallbackMtimeDay;
 
@@ -925,34 +1012,7 @@ async function parseAntigravityConversationDb(dbPath, fileStat) {
         return entries;
       }
 
-      const parsedGens = [];
-      const neededSteps = new Set();
-      for (const row of genRows) {
-        if (!row?.data) continue;
-        let f1Buf = null;
-        let f2Buf = null;
-        for (const fld of readProtoFields(row.data)) {
-          if (fld.f === 1 && fld.wire === 2) f1Buf = fld.buf;
-          else if (fld.f === 2 && fld.wire === 2) f2Buf = fld.buf;
-        }
-        if (!f1Buf) continue;
-        const f4 = readProtoFields(f1Buf).find((x) => x.f === 4 && x.wire === 2);
-        if (!f4) continue;
-        const usageFields = readProtoFields(f4.buf);
-        const netIn = Math.floor(usageFields.find((x) => x.f === 2 && x.wire === 0)?.val || 0);
-        const out = Math.floor(usageFields.find((x) => x.f === 3 && x.wire === 0)?.val || 0);
-        const cacheRead = Math.floor(usageFields.find((x) => x.f === 5 && x.wire === 0)?.val || 0);
-        const tot = netIn + out + cacheRead;
-        if (tot <= 0 || tot > 1e10) continue;
-        const reqBuf = usageFields.find((x) => x.f === 7 && x.wire === 2)?.buf;
-        const rawReqId = reqBuf ? Buffer.from(reqBuf).toString('utf8').trim() : '';
-        const reqHash = rawReqId ? sha256Hex(`ag:${rawReqId}`).slice(0, 16) : sha256Hex(`ag:${dbNameHash}:${row.idx}`).slice(0, 16);
-        const stepIndices = f2Buf ? readPackedVarints(f2Buf) : [];
-        const firstStep = stepIndices.length ? stepIndices[0] : null;
-        if (firstStep !== null) neededSteps.add(firstStep);
-        parsedGens.push({ reqHash, netIn, out, cacheRead, firstStep });
-      }
-
+      const { parsedGens, neededSteps } = parseAntigravityGenRows(genRows, dbNameHash);
       const stepDayMap = new Map();
       if (neededSteps.size > 0) {
         try {
@@ -975,6 +1035,62 @@ async function parseAntigravityConversationDb(dbPath, fileStat) {
     } catch {
       try { db?.close(); } catch {}
     }
+  }
+
+  // Fallback for Node < 22.5 without built-in node:sqlite: read via sql.js (WASM)
+  if ((fileStat?.size || 0) > MAX_WASM_DB_BYTES) return entries;
+  const tmp = path.join(os.tmpdir(), `tsalon-ag-${Date.now()}-${Math.random().toString(36).slice(2)}.db`);
+  try {
+    fs.copyFileSync(dbPath, tmp);
+  } catch {
+    return entries;
+  }
+  let wasmDb;
+  try {
+    const SQL = await getSQL();
+    wasmDb = new SQL.Database(fs.readFileSync(tmp));
+    let convDay = null;
+    try {
+      const tmbRes = wasmDb.exec('SELECT data FROM trajectory_metadata_blob LIMIT 1');
+      convDay = extractAntigravityConvDay(tmbRes?.[0]?.values?.[0]?.[0]);
+    } catch {}
+    if (!convDay) convDay = fallbackMtimeDay;
+
+    let genRes;
+    try {
+      genRes = wasmDb.exec('SELECT idx, data FROM gen_metadata');
+    } catch {
+      return entries;
+    }
+    const genRows = (genRes?.[0]?.values || []).map(([idx, data]) => ({ idx, data }));
+    const { parsedGens, neededSteps } = parseAntigravityGenRows(genRows, dbNameHash);
+    const stepDayMap = new Map();
+    if (neededSteps.size > 0) {
+      try {
+        const stmt = wasmDb.prepare('SELECT metadata FROM steps WHERE idx = ?');
+        for (const stepIdx of neededSteps) {
+          stmt.bind([stepIdx]);
+          if (stmt.step()) {
+            const meta = stmt.get()?.[0];
+            const day = extractAntigravityTimestampDay(meta ? Buffer.from(meta) : null);
+            if (day) stepDayMap.set(stepIdx, day);
+          }
+          stmt.reset();
+        }
+        stmt.free();
+      } catch {}
+    }
+
+    for (const g of parsedGens) {
+      const day = (g.firstStep !== null && stepDayMap.get(g.firstStep)) || convDay;
+      if (!day) continue;
+      entries.push([g.reqHash, day, g.netIn, g.out, g.cacheRead]);
+    }
+  } catch {
+    // ignore invalid/locked DB
+  } finally {
+    try { wasmDb?.close(); } catch {}
+    try { fs.unlinkSync(tmp); } catch {}
   }
   return entries;
 }
@@ -1221,7 +1337,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log('🚀 [T Salon Token Agent] Starting extraction...');
+  console.log(`🚀 [T Salon Token Agent v${AGENT_VERSION}] Starting extraction...`);
   const home = os.homedir();
 
   const results = {};
@@ -1273,6 +1389,7 @@ async function main() {
   const payload = {
     token,
     device_id: deviceId,
+    agent_version: AGENT_VERSION,
     history_complete_tools: historyCompleteTools,
     data: finalTokens,
   };
@@ -1346,4 +1463,4 @@ if (path.resolve(process.argv[1] || '') === __filename) {
   });
 }
 
-export { getAntigravityTokens, getClaudeTokens, getCodexTokens, getOrCreateDeviceId, mergeHistory, needsScheduleUpgrade, queueScheduleUpgrade, usageDelta, usageStats };
+export { AGENT_VERSION, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCursorTokens, getOrCreateDeviceId, mergeHistory, needsScheduleUpgrade, queueScheduleUpgrade, usageDelta, usageStats };

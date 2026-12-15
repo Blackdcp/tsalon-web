@@ -466,8 +466,19 @@ export async function updateTokenUsageWithRedis(
         .filter(Boolean);
       if (completeHistoryTools.size === 0 && existingEvents.some((e: any) => e.deviceId === deviceId)) continue;
 
-      const incomingTools = new Set(Object.keys(toolsObj)
-        .filter((tool) => !(excludesLegacyCodex && isLegacyCodexTool(tool))));
+      // Keep the replacement set and write loop strictly identical so an
+      // excluded tool can never have its existing events deleted without being
+      // re-written. Past dates for non-Codex tools are always upserted even if
+      // the tool is not in completeHistoryTools; today is written here only for
+      // complete-history tools (others are handled by the watermark delta loop).
+      const isEligibleHistoryTool = (tool: string) => {
+        if (tool === 'total' || tool === 'history') return false;
+        if (excludesLegacyCodex && isLegacyCodexTool(tool)) return false;
+        if (completeHistoryTools.size > 0 && !completeHistoryTools.has(tool) && dateStr >= todayStr) return false;
+        return true;
+      };
+      const incomingTools = new Set(Object.keys(toolsObj).filter(isEligibleHistoryTool));
+      if (incomingTools.size === 0) continue;
       // Replace only the incoming tools for this device; preserve other devices
       // and unrelated tools on the same date.
       const kept = existingEvents.filter((e: any) => !(
@@ -481,9 +492,7 @@ export async function updateTokenUsageWithRedis(
         costUsd: number; model: string; pricingEstimated: boolean; daySignature?: string;
       }> = [];
       for (const [tool, rawVal] of Object.entries(toolsObj as Record<string, any>)) {
-        if (tool === 'total' || tool === 'history') continue;
-        if (excludesLegacyCodex && isLegacyCodexTool(tool)) continue;
-        if (completeHistoryTools.size > 0 && !completeHistoryTools.has(tool)) continue;
+        if (!incomingTools.has(tool)) continue;
         const normalized = normalizeToolTokens(tool, rawVal);
         const hVal = Number(normalized.total) || 0;
         const rawTokens = Number(normalized.raw_total ?? normalized.total) || 0;

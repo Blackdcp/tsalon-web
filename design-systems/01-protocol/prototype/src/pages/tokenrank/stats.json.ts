@@ -10,13 +10,22 @@ const beijingNow = () => {
   return shifted.toISOString().replace('Z', '+08:00');
 };
 
-export const GET: APIRoute = async ({ site }) => {
+export const GET: APIRoute = async ({ request, site }) => {
   const origin = site?.origin ?? 'https://www.tsalon.tech';
-  const { time: timeFilter, metric: metricFilter } = resolveRankQuery(new URLSearchParams());
+  const { time: timeFilter, metric: metricFilter } = resolveRankQuery(new URL(request.url).searchParams);
 
   let leaderboard: any[] = [];
   try {
-    leaderboard = await getLeaderboard(100, timeFilter, metricFilter);
+    const rawLeaderboard = await getLeaderboard(100, timeFilter, metricFilter);
+    const seenGh = new Set<string>();
+    leaderboard = rawLeaderboard.filter((row: any) => {
+      const m = /avatars\.githubusercontent\.com\/u\/(\d+)/.exec(row?.image || '');
+      const gh = m ? m[1] : null;
+      if (!gh) return true;
+      if (seenGh.has(gh)) return false;
+      seenGh.add(gh);
+      return true;
+    });
   } catch {
     return new Response(
       JSON.stringify({ name: 'T Salon TokenRank', error: 'Rank data is temporarily unavailable' }, null, 2),
