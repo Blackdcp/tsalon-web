@@ -77,6 +77,26 @@ async function waitForRun(file) {
   assert.fail('first agent process did not start');
 }
 
+test('macOS one-shot and dry-run execute directly in foreground without installing launchd', (t) => {
+  const dryHarness = unixInstallerHarness(t);
+  const dryRes = runUnixInstaller(['--dry-run', '--host=http://localhost'], dryHarness.env);
+  assert.equal(dryRes.status, 0, dryRes.stderr || dryRes.stdout);
+  assert.deepEqual(readRuns(dryHarness.runs), ['node']);
+  assert.equal(
+    fs.existsSync(path.join(dryHarness.home, 'Library/LaunchAgents/tech.tsalon.token-agent.plist')),
+    false,
+  );
+
+  const oneShotHarness = unixInstallerHarness(t);
+  const oneShotRes = runUnixInstaller(['--token=test-token', '--host=http://localhost'], oneShotHarness.env);
+  assert.equal(oneShotRes.status, 0, oneShotRes.stderr || oneShotRes.stdout);
+  assert.deepEqual(readRuns(oneShotHarness.runs), ['node']);
+  assert.equal(
+    fs.existsSync(path.join(oneShotHarness.home, 'Library/LaunchAgents/tech.tsalon.token-agent.plist')),
+    false,
+  );
+});
+
 test('macOS install leaves the immediate first upload exclusively to launchd RunAtLoad', (t) => {
   const harness = unixInstallerHarness(t);
 

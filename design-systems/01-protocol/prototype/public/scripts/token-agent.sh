@@ -60,20 +60,48 @@ find_node() {
     return 0
   fi
 
-  # launchd/cron do not load interactive shell setup, so NVM/FNM/Homebrew Node
-  # must be found by absolute path.
+  # launchd/cron do not load interactive shell setup, so Homebrew/NVM/FNM/Volta/
+  # Mise/ASDF/Nodenv Node must be discovered by absolute path.
+  local nvm_dir="${NVM_DIR:-$HOME/.nvm}"
   local found=""
+  local candidate=""
   for candidate in \
     /opt/homebrew/bin/node \
     /usr/local/bin/node \
-    "$HOME"/.nvm/versions/node/*/bin/node \
-    "$HOME"/.fnm/node-versions/*/installation/bin/node \
-    "$HOME"/.local/share/fnm/node-versions/*/installation/bin/node; do
-    if [ -x "$candidate" ]; then found="$candidate"; fi
+    /opt/local/bin/node \
+    "$HOME/.volta/bin/node" \
+    "$HOME/.asdf/shims/node" \
+    "$HOME/.nodenv/shims/node" \
+    "$HOME/.local/share/mise/shims/node"; do
+    if [ -x "$candidate" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
   done
-  if [ -n "$found" ]; then
-    printf '%s\n' "$found"
-    return 0
+
+  # Versioned manager directories: pick the highest semantic version (not raw
+  # glob order where v8 sorts after v22).
+  local versioned=()
+  for candidate in \
+    "$nvm_dir"/versions/node/*/bin/node \
+    "$HOME"/.fnm/node-versions/*/installation/bin/node \
+    "$HOME"/.local/share/fnm/node-versions/*/installation/bin/node \
+    "$HOME"/.local/share/mise/installs/node/*/bin/node \
+    /usr/local/n/versions/node/*/bin/node; do
+    if [ -x "$candidate" ]; then versioned+=("$candidate"); fi
+  done
+  if [ "${#versioned[@]}" -gt 0 ]; then
+    found="$(printf '%s\n' "${versioned[@]}" | awk -F/ '{
+      ver = "";
+      for (i = 1; i <= NF; i++) if ($i ~ /^v?[0-9]+\.[0-9]+/) ver = $i;
+      sub(/^v/, "", ver);
+      n = split(ver, p, ".");
+      printf "%05d.%05d.%05d %s\n", p[1]+0, p[2]+0, p[3]+0, $0;
+    }' | sort | tail -n 1 | cut -d' ' -f2-)"
+    if [ -n "$found" ] && [ -x "$found" ]; then
+      printf '%s\n' "$found"
+      return 0
+    fi
   fi
   return 1
 }
@@ -93,10 +121,20 @@ install_macos_launch_agent() {
   local uid
   uid="$(id -u)"
 
+  local node_bin_dir=""
+  local detected_node=""
+  detected_node="$(find_node || true)"
+  if [ -n "$detected_node" ]; then
+    node_bin_dir="$(dirname "$detected_node")"
+  fi
+
   mkdir -p "$launch_dir"
   cat > "$runner" <<EOF
 #!/bin/bash
-exec /bin/bash -c "\$(/usr/bin/curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')" -- --token='$TOKEN' --host='$HOST' --scheduled-run
+${node_bin_dir:+export PATH="$node_bin_dir:\$PATH"}
+SCRIPT="\$(/usr/bin/curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')" || { echo "❌ Error: failed to download token-agent.sh in launchd."; exit 1; }
+[ -n "\$SCRIPT" ] || { echo "❌ Error: downloaded empty token-agent.sh in launchd."; exit 1; }
+exec /bin/bash -c "\$SCRIPT" -- --token='$TOKEN' --host='$HOST' --scheduled-run
 EOF
   chmod 700 "$runner"
 
@@ -148,9 +186,7 @@ install_linux_cron() {
 }
 
 OS_NAME="$(uname -s 2>/dev/null || true)"
-if [ "$SCHEDULED_RUN" -eq 0 ]; then
-  # Existing Mac cron installations automatically migrate the next time they
-  # fetch this script, even if the user does not revisit the connect page.
+if [ "$SCHEDULED_RUN" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] && [ "$INSTALL" -eq 1 ]; then
   if [ "$OS_NAME" = "Darwin" ]; then
     # RunAtLoad starts the first upload. Do not also continue into the manual
     # path, or a single install command submits two concurrent full ledgers.
@@ -158,7 +194,7 @@ if [ "$SCHEDULED_RUN" -eq 0 ]; then
       mark_schedule_v4
       exit 0
     fi
-  elif [ "$INSTALL" -eq 1 ] && command -v crontab >/dev/null 2>&1; then
+  elif command -v crontab >/dev/null 2>&1; then
     install_linux_cron
     mark_schedule_v4
   fi

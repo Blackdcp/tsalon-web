@@ -10,7 +10,6 @@ import readline from 'readline';
 import { createHash, randomUUID } from 'crypto';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import { parseArgs } from 'util';
 import { spawn } from 'child_process';
 import { sendUploadPayload, normalizeCodexUsage, normalizeCachedModelId, readOfficialCodexAudit, readTsalonConfig, resolveCodexRoots, scanCodexLedger } from './codex-ledger.mjs';
 
@@ -1261,7 +1260,9 @@ function scanGenericExtension(home, keywords) {
   const dirs = [];
   const extDir = path.join(home, '.vscode', 'extensions');
   if (dirExists(extDir)) {
-    for (const d of fs.readdirSync(extDir)) {
+    let entries = [];
+    try { entries = fs.readdirSync(extDir); } catch { entries = []; }
+    for (const d of entries) {
       if (keywords.some((kw) => d.toLowerCase().includes(kw.toLowerCase()))) {
         dirs.push(path.join(extDir, d));
       }
@@ -1276,7 +1277,9 @@ function scanGenericExtension(home, keywords) {
     ] : []),
   ]) {
     if (!dirExists(base)) continue;
-    for (const d of fs.readdirSync(base)) {
+    let entries = [];
+    try { entries = fs.readdirSync(base); } catch { entries = []; }
+    for (const d of entries) {
       if (keywords.some((kw) => d.toLowerCase().includes(kw.toLowerCase()))) {
         dirs.push(path.join(base, d));
       }
@@ -1319,18 +1322,28 @@ async function scanStep(label, fn) {
 // ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
+function parseCliArgs(argv) {
+  let token = '';
+  let host = 'https://www.tsalon.tech';
+  let dryRun = false;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--dry-run' || arg === '--local') dryRun = true;
+    else if (arg.startsWith('--token=')) token = arg.slice('--token='.length);
+    else if (arg === '--token' && i + 1 < argv.length) token = argv[++i];
+    else if (arg.startsWith('--host=')) host = arg.slice('--host='.length);
+    else if (arg === '--host' && i + 1 < argv.length) host = argv[++i];
+  }
+  return { token, host, dryRun };
+}
+
 async function main() {
-  const { values } = parseArgs({
-    args: process.argv.slice(2),
-    options: {
-      token: { type: 'string' },
-      host: { type: 'string', default: 'https://www.tsalon.tech' },
-      'dry-run': { type: 'boolean', default: false },
-    },
-  });
-  const token = values.token;
-  const host = values.host;
-  const dryRun = values['dry-run'];
+  const { token, host, dryRun } = parseCliArgs(process.argv.slice(2));
+
+  if (typeof globalThis.fetch !== 'function') {
+    console.error(`❌ Error: Node.js 18+ is required (detected ${process.version}). Please upgrade Node.js and retry.`);
+    process.exit(1);
+  }
 
   if (!token) {
     console.error('❌ Error: --token is required.');
@@ -1456,7 +1469,7 @@ async function main() {
   }
 }
 
-if (path.resolve(process.argv[1] || '') === __filename) {
+if (safeRealpath(process.argv[1] || '') === safeRealpath(__filename)) {
   main().catch((e) => {
     console.error('Fatal error:', e);
     process.exit(1);
