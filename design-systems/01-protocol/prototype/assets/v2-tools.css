@@ -150,6 +150,11 @@
 :where(.instruments) .calc-input-group,:where(.instruments) .calc-result-box,:where(.instruments) .iw-result { flex: 1 1 260px }
 :where(.instruments) .calc-input-group,:where(.instruments) .lt-form-row,:where(.instruments) .planner-controls,:where(.instruments) .calc-controls-panel,:where(.instruments) .planner-results,:where(.instruments) .calc-summary-panel { display: flex; flex-direction: column; gap: 14px }
 :where(.instruments) .calc-result-box,:where(.instruments) .lt-result-box,:where(.instruments) .iw-compare-box,:where(.instruments) .metric-card,:where(.instruments) .planner-verdict-box,:where(.instruments) .iw-result { padding: 22px; background: white; border-radius: 18px }
+:where(.instruments) .planner-metrics .metric-val { min-height: 2.5em; display: flex; align-items: center }
+:where(.instruments) .planner-verdict-box .verdict-text,:where(.instruments) .lt-result-box .lt-summary { min-height: 3.5em }
+:where(.instruments) .calc-result-box { min-height: 170px }
+:where(.instruments) .lt-result-box { min-height: 136px }
+@media (min-width: 761px) { :where(.instruments) .research-figures .rep-kpi-card { min-height: 280px } }
 :where(.instruments) .lt-result-box,:where(.instruments) .lt-links,:where(.instruments) .planner-verdict-box,:where(.instruments) .range-wrap,:where(.instruments) .control-card .time-input { margin-top: 20px }
 .instruments :is(.window-calculator,.planner-body,.lt-card,.inline-widget-card,.hub-action) input:not([type=range]) { border-radius: 14px; border: 1px solid var(--line); padding: 12px; background: white; max-width: 100%; min-height: 48px; font-size: 16px; color: var(--ink) }
 :where(.instruments) .hub-action input,:where(.instruments) .range-wrap > input { flex: 1 }

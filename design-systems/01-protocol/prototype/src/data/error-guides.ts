@@ -35,7 +35,7 @@ export const ERROR_GUIDES: ErrorGuideEntry[] = [
     titleEn: 'Claude Code "5-Hour Usage Limit Reached": Recovery Time & Fixes',
     seoTitleZh: 'Claude Code 5小时限制恢复时间计算与报错排查 | T Salon',
     seoTitleEn: 'Claude Code 5-Hour Limit Reached: When Does It Reset? | T Salon',
-    descZh: '遇到 Claude Code 或 Claude Pro 报错 "You’ve reached your limit"？解析 5 小时滑动窗口起点规则，直接在本页推算准确恢复时刻并减少上下文重复消耗。',
+    descZh: '遇到 Claude Code、Claude Pro 或 Max 报错 "You’ve reached your 5-hour usage limit"？本页解析 5 小时滑动窗口自首条消息起算的真实规则，内置北京时间恢复时刻计算器，并提供 /compact 压缩上下文与分拆会话的防限流实操步骤。',
     descEn: 'Hit "You’ve reached your limit" in Claude Code or Claude Pro? Learn why the 5-hour rolling window starts from your first message and calculate your recovery time right here.',
     directAnswerZh: 'Claude 的 5 小时限额采用「滑动窗口」而非报错时刻起算：恢复时间 = 本轮窗口内第一条有效请求时间 + 5 小时，而不是触发报错的时间加 5 小时。',
     directAnswerEn: 'Claude enforces a 5-hour rolling session window starting from the first message of the active cycle—not 5 hours after the rate-limit error appeared.',

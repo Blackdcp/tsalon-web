@@ -16,10 +16,16 @@ const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 
 const title = mode === 'contact' ? t('联系 T Salon', 'Contact T Salon') : t('十年，和同行在场', 'Ten years in the room');
-const description = t(
-  '始于 2016 年的开发者社区。十年来，我们在五座城市相遇，从移动与客户端研发一路聊到 AI Agent。',
-  'An independent developer community since 2016. Over ten years, we’ve gathered working engineers across five cities—from mobile systems to AI agents.',
-);
+const description =
+  mode === 'contact'
+    ? t(
+        '联系 T Salon（T 技术沙龙）社区团队：自 2016 年起覆盖五座城市的一线开发者社区，欢迎在此提交技术分享议题、申请成为讲师、洽谈活动共建与品牌合作，或通过微信公众号 codetsalon 加入开发者交流群，连接移动端、系统工程与 AI Agent 实践者。',
+        'Contact the T Salon developer community team: propose a talk, apply to speak, discuss event partnerships, or connect with working mobile, systems, and AI Agent engineers across five cities since 2016.',
+      )
+    : t(
+        '关于 T Salon（T 技术沙龙）：始于 2016 年的独立开发者社区。十年来我们在上海、北京、深圳等五座城市持续举办线下沙龙与 T Chat 线上对谈，从 iOS、Swift 与客户端研发一路延伸至 AI Agent 与工程实践，把一线工程师的真实判断留在同行之间。',
+        'An independent developer community since 2016. Over ten years, we’ve gathered working engineers across five cities—from mobile systems and Swift engineering to AI agents and production tooling.',
+      );
 
 const years = [
   [

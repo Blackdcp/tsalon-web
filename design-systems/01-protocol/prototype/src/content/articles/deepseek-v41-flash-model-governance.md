@@ -21,7 +21,7 @@ faq:
     answer: 不能假定旧版本仍可调用。应事先验证备用模型、降级流程或暂停自动处理的条件；恢复旧模型取决于供应商是否仍提供该版本。
 seo:
   title: DeepSeek V4.1-Flash 更新后的模型验收与治理
-  description: 依据官方更新日志整理模型身份、质量、兼容、性能成本和发布控制五项检查，并说明独立模型网关的适用条件及边界。
+  description: 针对 DeepSeek V4.1-Flash 发布及旧模型下线、别名迁移与价格调整，依据官方更新日志整理模型身份与版本边界、业务输出质量、Tool Calling 与模态兼容、性能成本及发布回退五项验收检查，并说明直接接入、应用封装与独立模型网关的适用条件。
 citations:
   - label: DeepSeek 官方更新日志
     url: https://api-docs.deepseek.com/updates/

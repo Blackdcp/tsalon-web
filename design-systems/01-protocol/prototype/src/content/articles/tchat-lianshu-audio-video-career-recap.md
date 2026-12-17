@@ -38,7 +38,7 @@ featured: false
 draft: false
 seo:
   title: 莲叔谈播放器实践与移动开发成长｜T Chat 回顾
-  description: 回顾 T Chat 第 8 期技术分享与成长访谈，覆盖跨平台播放器、FFmpeg、解码渲染、音频回调、音视频同步，以及兴趣驱动、技术深度、团队招聘、职业迷茫与长期规划。
+  description: 回顾 2022 年 T Chat 第 8 期莲叔音视频技术分享与成长访谈：通过 Tiny Player 实战讲解跨平台播放器架构、FFmpeg 解封装与编解码、视频渲染、音频回调及音视频同步，并分享创业与 UC 研发经历、兴趣驱动、技术深度、团队招聘与职业规划思考。
   noindex: false
 ---
 

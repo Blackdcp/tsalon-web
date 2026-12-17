@@ -23,7 +23,7 @@ featured: false
 draft: false
 seo:
   title: 范文杰谈 webpack 性能优化：先定位耗时，再选择缓存与并行
-  description: 回顾范文杰关于 webpack 构建性能的分享，覆盖核心工作流、Stats 和计时分析、缓存、并行、类型检查分离及延迟编译。
+  description: 回顾范文杰在深圳「前端的挑战与机遇」专场关于 webpack 性能优化的分享：从初始化、模块构建与产物生成三大核心工作流出发，结合 Stats、profiling 与 hooks 计时定位耗时瓶颈，系统讲解持久化缓存、多进程并行、缩小转换范围、类型检查分离及延迟编译。
   noindex: false
 ---
 

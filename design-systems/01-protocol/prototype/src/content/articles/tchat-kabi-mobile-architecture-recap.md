@@ -36,7 +36,7 @@ featured: false
 draft: false
 seo:
   title: 卡比谈 B 站移动架构与架构师成长｜T Chat 回顾
-  description: 回顾 T Chat 第 3 期分享与上下两段对谈，覆盖模块化、Monorepo、接口生成、声明式 UI、技术选型、重构、测试、跨平台、低代码与架构师成长。
+  description: 回顾 2022 年 T Chat 第 3 期卡比关于 B 站移动架构的技术分享与上下两段对谈：深入解析模块化边界取舍、Monorepo 解决多模块交付痛点、接口代码生成与声明式 UI 实践，并回应技术选型、架构重构、测试、跨平台、低代码及架构师成长问题。
   noindex: false
 ---
 

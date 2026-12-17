@@ -36,7 +36,7 @@ featured: false
 draft: false
 seo:
   title: 范文杰谈 Webpack 源码与前端成长｜T Chat 回顾
-  description: 整理 T Chat 第 11 期两段录播，覆盖 Webpack 源码结构、断点调试、Compiler、Compilation、插件钩子与构建流程，以及前端成长、框架选择、写作、工作取舍和团队培养。
+  description: 整理 2022 年 T Chat 第 11 期范文杰两段录播：以最小调试环境为线索讲解如何阅读 Webpack 源码，剖析 lib 目录、Compiler、Compilation、插件钩子与构建主流程，并在对谈中分享前端成长阶段、框架选型、技术写作、工作取舍与团队培养经验。
   noindex: false
 ---
 

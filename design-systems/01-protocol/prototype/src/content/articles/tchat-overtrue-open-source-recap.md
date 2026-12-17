@@ -1,6 +1,6 @@
 ---
 title: overtrue 谈开源项目与开发者成长：从真实需求到长期维护
-summary: 整理 T Chat 第 16 期的两段录播：overtrue 从寻找开源创意、编码测试、文档、版本发布与持续维护，谈到自学 PHP、项目重构、职业选择、负责人协作、技术学习和团队工程实践。
+summary: 整理 2022 年 T Chat 第 16 期 overtrue 两段录播：前半场结合 EasyWeChat 等实践拆解如何从真实需求发现开源创意、编写测试与文档、借助 CI 持续维护和推广项目；后半场回顾自学 PHP、大型接口重构、大小团队选择、负责人协作与后端开发者成长。
 type: interview
 publishedAt: 2026-09-26
 updatedAt: 2026-09-27
@@ -30,7 +30,7 @@ featured: false
 draft: false
 seo:
   title: overtrue 谈开源项目与开发者成长｜T Chat 回顾
-  description: 回顾 T Chat 第 16 期两段录播，整理 overtrue 关于开源创意、测试、文档、版本发布、推广维护，以及项目重构、职业选择、负责人协作和技术学习的经验。
+  description: 回顾 T Chat 第 16 期 overtrue 两段访谈录播：详解从零打造开源项目的完整方法论，涵盖真实需求挖掘、代码规范、自动化测试、GitHub Actions CI、文档与版本发布维护，并分享自学 PHP、大型重构、职业选择与技术学习心得。
   noindex: false
 ---
 

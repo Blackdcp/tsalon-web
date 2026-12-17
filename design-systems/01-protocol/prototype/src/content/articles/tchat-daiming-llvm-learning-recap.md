@@ -1,6 +1,6 @@
 ---
 title: 戴铭谈 LLVM 与持续学习：从工程优化到画图、分享和长期探索
-summary: 回顾 2022 年 T Chat 第 6 期两段录播，覆盖无用代码分析、LLVM IR 与 Pass、开发提效，以及戴铭对技术成长、知识分享、绘画、团队文化和职业方向的思考。
+summary: 回顾 2022 年 T Chat 第 6 期戴铭两段录播：前半场从大型移动工程的无用代码清理出发，拆解编译产物分析、LLVM IR 中间表示、自定义 Pass 与开发反馈提效；后半场分享戴铭在持续学习、技术写作、绘画与编程结合、团队文化及职业方向上的长期思考。
 type: interview
 publishedAt: 2026-09-26
 updatedAt: 2026-09-26
@@ -39,7 +39,7 @@ featured: false
 draft: false
 seo:
   title: 戴铭谈 LLVM、工程优化与持续学习｜T Chat 第 6 期回顾
-  description: 整理戴铭在 2022 年 T Chat 的 LLVM 技术分享和成长对谈，串起无用代码分析、IR、Pass、开发提效、绘画与知识分享。
+  description: 整理戴铭在 2022 年 T Chat 第 6 期的 LLVM 技术分享与斜杠人生对谈：详解大型移动端工程的无用代码分析、Clang 覆盖率、LLVM IR 与 Pass 定制及开发提效思路，并梳理其技术成长、知识分享、绘画实践与团队选择的经验。
   noindex: false
 ---
 

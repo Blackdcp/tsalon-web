@@ -37,7 +37,7 @@ featured: false
 draft: false
 seo:
   title: WWDC23 开发者讨论：Swift、UIKit 与空间计算｜T Salon
-  description: 梳理108分钟讨论，覆盖Swift宏与所有权、SwiftUI和SwiftData、UIKit Result Builder演示、地区开发者生态，以及Vision Pro发布初期的交互和产品机会。
+  description: 梳理 2023 年 WWDC23 约 108 分钟开发者讨论录播：深度拆解 Swift 5.9 宏与所有权控制、SwiftUI Observation 与 SwiftData 新特性、UIKit Result Builder 声明式布局现场演示，并探讨地区开发者生态与 Vision Pro 发布初期的交互和产品机会。
 ---
 
 WWDC23 带来的变化同时发生在几个层面：Swift 开始提供更强的代码生成与所有权控制能力，SwiftUI 的状态、动画和数据接口继续扩展，Vision Pro 则让开发者重新思考应用能出现在哪些地方。这场《新技术，新特性，新机会》先拆解技术，再用 UIKit 现场编码检验其中一种思路，最后把话题放回开发者的工作环境与产品选择。

@@ -32,7 +32,7 @@ featured: false
 draft: false
 seo:
   title: 杜振强谈 TiDB、云原生与开源商业化｜T Salon 录播回顾
-  description: 回顾约83分钟的技术分享与访谈，讲解TiDB分布式架构、HTAP、云上弹性与场景选择，保留AI工具、出海、职业转换、开源社区和商业化的讨论。
+  description: 回顾 2023 年杜振强约 83 分钟的技术分享与访谈录播：系统讲解 TiDB、TiKV、PD 与 TiFlash 组件分工、分布式事务与 HTAP 架构、云上弹性扩展及场景选型边界，同时保留嘉宾关于 AI 辅助工具、出海成本、职业转换、开源社区与商业化的讨论。
   noindex: false
 ---
 

@@ -34,7 +34,7 @@ featured: false
 draft: false
 seo:
   title: 于航谈 WebAssembly 与前端成长｜T Chat 回顾
-  description: 整理 2022 年 T Chat 两段录播的技术分享与成长对谈，覆盖 WebAssembly 原理、案例、提案、WASI，以及写作、表达、工作环境、职业选择、架构和成长机会。
+  description: 整理 2022 年 T Chat 第 14 期于航两段录播：前半场从 JavaScript 引擎执行与优化回退切入，系统讲解 WebAssembly 运行原理、工具链、eBay/Shopify 生产案例、提案进展与 WASI 生态；后半场对谈前端经历、写书表达、工作环境、职业选择与架构能力成长。
   noindex: false
 ---
 > 本期视频发布于 2022 年。文中的技术状态、个人经历与观点均为当时情况。

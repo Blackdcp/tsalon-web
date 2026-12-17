@@ -34,7 +34,7 @@ featured: false
 draft: false
 seo:
   title: WWDC22 Day 1：产品、设计、开发与生态的圆桌回顾
-  description: 整理少数派发布的 WWDC22.playground 首场主题直播，回顾 CarPlay、iPad 多任务、跨设备协作、Passkeys、SwiftUI、AR 期待、设计奖作品及独立开发者经营经验。
+  description: 整理少数派发布的 WWDC22.playground 首场主题直播圆桌：汇聚老麦、王巍（喵神）等多位开发者、设计师与创作者，围绕 iOS 16 锁屏、下一代 CarPlay、iPad 多任务、跨设备协作、Passkeys、SwiftUI、设计奖作品及独立开发者持续经营展开多视角讨论。
   noindex: false
 ---
 

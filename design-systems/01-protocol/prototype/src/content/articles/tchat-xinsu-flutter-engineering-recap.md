@@ -36,7 +36,7 @@ featured: false
 draft: false
 seo:
   title: 新宿与宗心谈闲鱼 Flutter 工程实践｜T Chat 回顾
-  description: 梳理第 2 期约 85 分钟分享与对谈，覆盖 PowerImage 的双渲染方案、缓存、动图与接入，以及 Flutter 选型、核心业务迁移、开源贡献、团队能力和构建提效。
+  description: 梳理 2022 年 T Chat 第 2 期新宿与闲鱼客户端负责人宗心约 85 分钟分享与对谈：详解图片库 PowerImage 的外接纹理与 FFI 双渲染方案、ImageCache 缓存协作、动图与富文本实践，并探讨 Flutter 选型、核心链路迁移、多引擎探索、开源与团队成长。
   noindex: false
 ---
 
