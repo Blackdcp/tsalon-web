@@ -9,7 +9,7 @@ topics:
   - AI
   - Agent
   - Engineering
-cover: /images/articles/model-price-cut-agent-cost-evaluation-cover.png
+cover: /images/articles/model-price-cut-agent-cost-evaluation-cover-v2.png
 coverAlt: 模型降价，Agent 成本还看什么？
 draft: false
 allowSingleLocale: true

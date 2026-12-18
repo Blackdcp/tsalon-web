@@ -10,7 +10,7 @@ topics:
   - AI
   - Agent
   - Engineering
-cover: /images/articles/open-source-agent-memory-ownership-decision-cover.png
+cover: /images/articles/open-source-agent-memory-ownership-decision-cover-v2.png
 coverAlt: Open-source agent memory architecture and operational ownership decision
 draft: false
 allowSingleLocale: true

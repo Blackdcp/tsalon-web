@@ -8,7 +8,7 @@ author: editorial-team
 topics:
   - AI
   - Agent
-cover: /images/articles/dreaming-ai-memory-cover.jpg
+cover: /images/articles/dreaming-ai-memory-cover-v2.jpg
 coverAlt: ChatGPT Dreaming and long-term memory management
 citations:
   - label: OpenAI — ChatGPT memory dreaming

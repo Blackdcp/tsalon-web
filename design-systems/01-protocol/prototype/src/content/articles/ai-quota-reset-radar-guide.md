@@ -10,7 +10,7 @@ topics:
   - AI
   - Engineering
   - Agent
-cover: /images/articles/ai-quota-reset-radar-guide-cover.png
+cover: /images/articles/ai-quota-reset-radar-guide-cover-v2.png
 coverAlt: T Salon AI 配额重置雷达实操指南与额度规划手册
 featured: true
 draft: false

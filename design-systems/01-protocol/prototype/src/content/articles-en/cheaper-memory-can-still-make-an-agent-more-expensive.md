@@ -10,7 +10,7 @@ topics:
   - AI
   - Agent
   - Engineering
-cover: /images/articles/cheaper-memory-more-expensive-agent-cover.png
+cover: /images/articles/cheaper-memory-more-expensive-agent-cover-v2.png
 coverAlt: 'Evaluating agent memory costs: why cheaper memory can make agents more expensive'
 draft: false
 allowSingleLocale: true

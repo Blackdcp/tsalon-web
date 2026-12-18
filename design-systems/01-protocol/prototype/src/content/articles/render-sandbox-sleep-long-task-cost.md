@@ -9,7 +9,7 @@ topics:
   - AI
   - Agent
   - Engineering
-cover: /images/articles/render-sandbox-sleep-long-task-cost-cover.png
+cover: /images/articles/render-sandbox-sleep-long-task-cost-cover-v2.png
 coverAlt: 'Render 让沙箱按需休眠，长任务怎样算成本？'
 draft: false
 allowSingleLocale: true

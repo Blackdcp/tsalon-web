@@ -10,7 +10,7 @@ topics:
   - Agent
   - Security
   - Engineering
-cover: /images/articles/ai-agent-authorization-identity-boundary-cover.png
+cover: /images/articles/ai-agent-authorization-identity-boundary-cover-v2.png
 coverAlt: AI Agent 替人办事，谁来授权？
 draft: false
 allowSingleLocale: true

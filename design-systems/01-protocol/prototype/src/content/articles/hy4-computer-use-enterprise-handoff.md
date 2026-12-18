@@ -9,7 +9,7 @@ topics:
   - AI
   - Agent
   - Engineering
-cover: /images/articles/hy4-computer-use-enterprise-handoff-cover.png
+cover: /images/articles/hy4-computer-use-enterprise-handoff-cover-v2.png
 coverAlt: 'Hy4 会操作电脑，企业怎样交接操作权？'
 draft: false
 allowSingleLocale: true

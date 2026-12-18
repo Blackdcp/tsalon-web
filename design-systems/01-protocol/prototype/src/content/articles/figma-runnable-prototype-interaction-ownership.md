@@ -9,7 +9,7 @@ topics:
   - AI
   - Agent
   - Engineering
-cover: /images/articles/figma-runnable-prototype-interaction-ownership-cover.png
+cover: /images/articles/figma-runnable-prototype-interaction-ownership-cover-v2.png
 coverAlt: 'Figma 让原型跑起来，谁为交互结果负责？'
 draft: false
 allowSingleLocale: true

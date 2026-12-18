@@ -9,7 +9,7 @@ topics:
   - AI
   - Agent
   - Engineering
-cover: /images/articles/memos-async-write-task-id-verification-cover.png
+cover: /images/articles/memos-async-write-task-id-verification-cover-v2.png
 coverAlt: 'MemOS 异步写入如何验收：从 task_id 查到下一次回答'
 draft: false
 allowSingleLocale: true
