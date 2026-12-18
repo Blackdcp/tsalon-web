@@ -10,7 +10,7 @@ topics:
   - Agent
   - Memory
   - Engineering
-cover: /images/articles/open-source-agent-memory-ownership-decision-cover.png
+cover: /images/articles/next-shift-needs-more-than-ai-handoff-summary-cover.png
 coverAlt: Cross-shift AI agent handoff verification, carrier receipt check, and scoped memory diagram
 draft: false
 allowSingleLocale: true

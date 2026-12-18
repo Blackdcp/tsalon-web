@@ -10,7 +10,7 @@ topics:
   - Agent
   - Engineering
   - AI
-cover: /images/articles/ai-quota-reset-radar-guide-en-cover.png
+cover: /images/articles/long-horizon-agent-refactoring-within-5-hour-limit-en-cover.png
 coverAlt: Playbook for running long-horizon AI agent refactoring within 5-hour rolling limits
 featured: false
 draft: false

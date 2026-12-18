@@ -10,7 +10,7 @@ topics:
   - AI
   - Engineering
   - Agent
-cover: /images/articles/ai-quota-reset-radar-guide-en-cover.png
+cover: /images/articles/prompt-caching-cost-and-quota-guide-en-cover.png
 coverAlt: Quantitative breakdown of prompt caching costs and AI coding subscription break-even points
 featured: false
 draft: false

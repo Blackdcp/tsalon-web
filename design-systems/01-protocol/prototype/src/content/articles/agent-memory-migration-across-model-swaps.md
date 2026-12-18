@@ -10,7 +10,7 @@ topics:
   - Agent
   - Memory
   - Engineering
-cover: /images/articles/memos-async-write-task-id-verification-cover.png
+cover: /images/articles/agent-memory-migration-across-model-swaps-cover.png
 coverAlt: Agent 切换生成、抽取与嵌入模型时的记忆迁移与影子写核对示意图
 draft: false
 allowSingleLocale: true

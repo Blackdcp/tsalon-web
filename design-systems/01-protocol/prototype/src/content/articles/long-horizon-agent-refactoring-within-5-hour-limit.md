@@ -10,7 +10,7 @@ topics:
   - Agent
   - Engineering
   - AI
-cover: /images/articles/ai-quota-reset-radar-guide-cover.png
+cover: /images/articles/long-horizon-agent-refactoring-within-5-hour-limit-cover.png
 coverAlt: 长链路 Agent 重构防 5 小时限流与预算控制实战手册
 featured: false
 draft: false

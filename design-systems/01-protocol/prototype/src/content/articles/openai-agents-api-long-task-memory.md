@@ -9,7 +9,7 @@ topics:
   - AI
   - Agent
   - Engineering
-cover: /images/articles/openai-agents-api-long-task-memory.jpg
+cover: /images/articles/openai-agents-api-long-task-memory-cover.png
 coverAlt: OpenAI 发布 Agents API 之后长任务 Agent 的记忆管理
 draft: false
 allowSingleLocale: true

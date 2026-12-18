@@ -10,7 +10,7 @@ topics:
   - Agent
   - Memory
   - Engineering
-cover: /images/articles/memos-async-write-task-id-verification-cover.png
+cover: /images/articles/booking-agent-wrong-slot-longer-context-worth-it-cover.png
 coverAlt: AI 预约助手上下文窗口、记忆检索与提交回执排查示意图
 draft: false
 allowSingleLocale: true

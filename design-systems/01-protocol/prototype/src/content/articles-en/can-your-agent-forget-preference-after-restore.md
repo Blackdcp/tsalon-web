@@ -10,7 +10,7 @@ topics:
   - Agent
   - Memory
   - Engineering
-cover: /images/articles/open-source-agent-memory-ownership-decision-cover.png
+cover: /images/articles/can-your-agent-forget-preference-after-restore-cover.png
 coverAlt: AI agent memory deletion persistence, snapshot restore replay, and workflow reopening diagram
 draft: false
 allowSingleLocale: true

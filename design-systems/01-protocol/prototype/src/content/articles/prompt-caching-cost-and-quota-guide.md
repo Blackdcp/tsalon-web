@@ -10,7 +10,7 @@ topics:
   - AI
   - Engineering
   - Agent
-cover: /images/articles/ai-quota-reset-radar-guide-cover.png
+cover: /images/articles/prompt-caching-cost-and-quota-guide-cover.png
 coverAlt: Prompt Caching 成本结构与 AI 编程订阅盈亏平衡拆解
 featured: false
 draft: false

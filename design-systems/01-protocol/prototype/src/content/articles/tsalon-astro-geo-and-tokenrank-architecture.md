@@ -10,7 +10,7 @@ topics:
   - Engineering
   - AI
   - Open Source
-cover: /images/articles/agent-security-runtime-governance.png
+cover: /images/articles/tsalon-astro-geo-and-tokenrank-architecture-cover.png
 coverAlt: T Salon Astro 与 Vercel 混合架构与 GEO 工程复盘
 featured: false
 draft: false
