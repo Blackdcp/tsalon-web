@@ -420,7 +420,7 @@ if(directory) {
   const params = new URLSearchParams(location.search)
   const cards = [...directory.querySelectorAll('.tool-card')].map(card=>{
     const details = card.querySelector('details')
-    const heading = [card.dataset.label,card.querySelector('.tool-main').textContent,card.querySelector('small').textContent].join(' ').toLowerCase()
+    const heading = [card.dataset.label,card.dataset.search,card.querySelector('.tool-main').textContent,card.querySelector('small')?.textContent].filter(Boolean).join(' ').toLowerCase()
     return {card, details, heading, index:heading+' '+(details?.textContent.toLowerCase() || '')}
   })
   let category = buttons.find(b=>b.dataset.category===params.get('category'))?.dataset.category || 'all'
@@ -514,6 +514,20 @@ if (submitForm) {
   const recipient = submitForm.dataset.recipient || 'a342332978@gmail.com'
   const feedback = submitForm.querySelector('.submit-feedback')
   const copyBtn = submitForm.querySelector('[data-submit-copy]')
+  const emailInput = submitForm.querySelector('[name="email"]')
+  const emailReq = submitForm.querySelector('[data-email-req]')
+  const emailOpt = submitForm.querySelector('[data-email-opt]')
+  const roleInputs = [...submitForm.querySelectorAll('input[name="submitterRole"]')]
+  const syncRole = () => {
+    const role = submitForm.querySelector('input[name="submitterRole"]:checked')?.value || 'maker'
+    const isUser = role === 'user'
+    if (emailInput) emailInput.required = !isUser
+    if (emailReq) emailReq.hidden = isUser
+    if (emailOpt) emailOpt.hidden = !isUser
+  }
+  roleInputs.forEach(input => input.addEventListener('change', syncRole))
+  syncRole()
+
   const showStatus = (message, kind='info') => {
     feedback.hidden = false
     feedback.dataset.kind = kind
@@ -521,20 +535,39 @@ if (submitForm) {
   }
   const collect = () => {
     const fd = new FormData(submitForm)
+    const submitterRole = String(fd.get('submitterRole') || 'maker').trim() === 'user' ? 'user' : 'maker'
     const data = {
+      submitterRole,
       name: String(fd.get('name') || '').trim(),
       url: String(fd.get('url') || '').trim(),
+      repoUrl: String(fd.get('repoUrl') || '').trim(),
       tagline: String(fd.get('tagline') || '').trim(),
+      taglineEn: String(fd.get('taglineEn') || '').trim(),
       category: String(fd.get('category') || '').trim(),
       categoryLabel: submitForm.querySelector('[name="category"]')?.selectedOptions?.[0]?.textContent?.trim() || '',
+      pricing: String(fd.get('pricing') || '').trim(),
+      pricingLabel: submitForm.querySelector('[name="pricing"]')?.selectedOptions?.[0]?.textContent?.trim() || '',
+      differentiation: String(fd.get('differentiation') || '').trim(),
+      alternatives: String(fd.get('alternatives') || '').trim(),
+      platforms: String(fd.get('platforms') || '').trim(),
+      installCommand: String(fd.get('installCommand') || '').trim(),
+      communityPerk: String(fd.get('communityPerk') || '').trim(),
       email: String(fd.get('email') || '').trim(),
       notes: String(fd.get('notes') || '').trim(),
     }
     if (!data.name) return { error: t('请填写产品或工具名称。','Please enter the tool or project name.'), field: 'name' }
-    if (!data.url || !/^https?:\/\/.+\..+/.test(data.url)) return { error: t('请填写以 https:// 开头的有效官网或仓库链接。','Please enter a valid website or repository URL starting with https://.'), field: 'url' }
-    if (!data.tagline) return { error: t('请填写一句话介绍。','Please add a one-line description.'), field: 'tagline' }
+    if (!data.url || !/^https?:\/\/.+\..+/.test(data.url)) return { error: t('请填写以 https:// 开头的有效官网链接。','Please enter a valid website URL starting with https://.'), field: 'url' }
+    if (data.repoUrl && !/^https?:\/\/.+\..+/.test(data.repoUrl)) return { error: t('开源仓库链接请以 https:// 开头。','Repository URL must start with https://.'), field: 'repoUrl' }
     if (!data.category) return { error: t('请选择一个工具分类。','Please choose a category.'), field: 'category' }
-    if (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return { error: t('请填写有效的联系邮箱。','Please enter a valid contact email.'), field: 'email' }
+    if (!data.pricing) return { error: t('请选择开源或定价模式。','Please select an access or pricing model.'), field: 'pricing' }
+    if (!data.tagline) return { error: t('请填写一句话介绍。','Please add a one-line description.'), field: 'tagline' }
+    if (!data.differentiation) return { error: t('请说明它相比同类方案的核心差异或适用场景。','Please describe what sets it apart or where it shines.'), field: 'differentiation' }
+    if (submitterRole === 'maker' && (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))) {
+      return { error: t('开发者自荐请填写有效的联系邮箱。','Please enter a valid contact email for maker submissions.'), field: 'email' }
+    }
+    if (submitterRole === 'user' && data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      return { error: t('请填写有效的联系邮箱或留空。','Please enter a valid contact email or leave it blank.'), field: 'email' }
+    }
     return { data }
   }
   const buildEmail = d => {
@@ -542,19 +575,31 @@ if (submitForm) {
     const lines = [
       t('【T Salon 开发者工具提交】','[T Salon Developer Tool Submission]'),
       '',
+      `${t('提交身份','Role')}: ${d.submitterRole === 'user' ? t('用户推荐','User recommendation') : t('开发者/维护者','Maker / maintainer')}`,
       `${t('工具名称','Tool Name')}: ${d.name}`,
-      `${t('官网 / 仓库','Website / Repo')}: ${d.url}`,
+      `${t('官网链接','Official URL')}: ${d.url}`,
+      ...(d.repoUrl ? [`${t('开源仓库','Repository')}: ${d.repoUrl}`] : []),
       `${t('工具分类','Category')}: ${d.categoryLabel || d.category}`,
+      `${t('开源 / 定价','Access / Pricing')}: ${d.pricingLabel || d.pricing}`,
       `${t('一句话介绍','One-line Description')}: ${d.tagline}`,
-      `${t('联系邮箱','Contact Email')}: ${d.email}`,
-      ...(d.notes ? ['', `${t('补充说明','Additional Context')}:`, d.notes] : []),
+      ...(d.taglineEn ? [`${t('英文简介','English Summary')}: ${d.taglineEn}`] : []),
+      `${t('核心差异与场景','Differentiation & Use Case')}: ${d.differentiation}`,
+      ...(d.alternatives ? [`${t('可替代 / 对标','Alternatives')}: ${d.alternatives}`] : []),
+      ...(d.platforms ? [`${t('运行平台','Platforms')}: ${d.platforms}`] : []),
+      ...(d.installCommand ? [`${t('安装命令 / MCP','Install / MCP')}: ${d.installCommand}`] : []),
+      ...(d.communityPerk ? [`${t('社区福利','Reader Perk')}: ${d.communityPerk}`] : []),
+      ...(d.email ? [`${t('联系邮箱','Contact Email')}: ${d.email}`] : []),
+      ...(d.notes ? ['', `${t('补充说明','Additional Notes')}:`, d.notes] : []),
       '',
       `${t('提交来源','Submitted from')}: ${location.href}`
     ]
     return { subject, body: lines.join('\n') }
   }
+  const submitBtn = submitForm.querySelector('button[type="submit"]')
+  let submitting = false
   submitForm.addEventListener('submit', async event => {
     event.preventDefault()
+    if (submitting) return
     const res = collect()
     if (res.error) {
       showStatus(res.error, 'error')
@@ -564,32 +609,41 @@ if (submitForm) {
     const { subject, body } = buildEmail(res.data)
     const endpoint = submitForm.dataset.endpoint
     if (endpoint) {
+      submitting = true
+      const prevLabel = submitBtn?.textContent
+      if (submitBtn) {
+        submitBtn.disabled = true
+        submitBtn.textContent = t('正在提交…', 'Submitting…')
+      }
       try {
-        const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...res.data, locale: english ? 'en' : 'zh', website: String(new FormData(submitForm).get('website') || '') }) })
+        const r = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...res.data,
+            locale: english ? 'en' : 'zh',
+            website: String(new FormData(submitForm).get('website') || '')
+          })
+        })
         const payload = await r.json().catch(() => ({}))
         if (r.ok && payload.ok) {
-          showStatus(payload.message || t('已收到你的工具提交并进入审核队列，通过后将自动上架并通知你。','Submission received and queued for review. We will follow up by email once listed.'), 'ok')
-          const badgeBox = document.querySelector('[data-submit-badge]')
-          if (badgeBox) {
-            badgeBox.hidden = false
-            const slug = payload.slug || ''
-            if (slug) {
-              const target = 'https://www.tsalon.tech' + (english ? '/en' : '') + '/tools/' + slug + '/'
-              const snippet = `<a href="${target}" target="_blank" rel="noopener"><img src="https://www.tsalon.tech/tools/badge.svg" alt="Featured on T Salon" width="168" height="36" /></a>`
-              const pre = badgeBox.querySelector('code')
-              const copyBadge = badgeBox.querySelector('[data-copy]')
-              if (pre) pre.textContent = snippet
-              if (copyBadge) copyBadge.dataset.copy = snippet
-            }
-          }
+          showStatus(payload.message || t('已收到你的工具提交并进入人工精选审核队列，通过后将自动生成中英文双语档案页。','Submission received and queued for editorial review. Approved tools receive a bilingual profile page.'), 'ok')
           submitForm.reset()
+          syncRole()
           return
         }
-        if (r.status === 400 || r.status === 429) {
+        if (r.status === 400 || r.status === 422 || r.status === 429) {
           showStatus(payload.error || t('提交失败，请检查内容后重试。','Could not submit. Please check your details and try again.'), 'error')
           return
         }
       } catch {}
+      finally {
+        submitting = false
+        if (submitBtn) {
+          submitBtn.disabled = false
+          if (prevLabel) submitBtn.textContent = prevLabel
+        }
+      }
     }
     const mailto = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     submitForm.dataset.lastMailto = mailto

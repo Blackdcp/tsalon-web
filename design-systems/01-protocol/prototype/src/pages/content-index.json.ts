@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
+import { fetchApprovedCommunityTools } from '../lib/feishu-bitable';
 
 export const GET: APIRoute = async ({ site }) => {
   const origin = site?.origin ?? 'https://www.tsalon.tech';
@@ -9,6 +10,7 @@ export const GET: APIRoute = async ({ site }) => {
   const talks = await getCollection('talks');
   const recordings = await getCollection('recordings');
   const articles = await getCollection('articles', ({ data }) => !data.draft);
+  const communityTools = await fetchApprovedCommunityTools();
   const latestUpdate = [
     ...articles.map((entry) => entry.data.updatedAt ?? entry.data.publishedAt),
     ...archiveEvents.map((entry) => entry.data.startDate),
@@ -35,6 +37,10 @@ export const GET: APIRoute = async ({ site }) => {
       whenresetGrok: `${origin}/whenreset/grok/`,
       calculator: `${origin}/calculator/`,
       errors: `${origin}/errors/`,
+      tools: `${origin}/tools/`,
+      submit: `${origin}/submit/`,
+      toolsCatalogJson: `${origin}/tools/catalog.json`,
+      toolsSubmitApi: `${origin}/api/submit/`,
     },
     preparationTopics: [
       { id: 'ai', name: 'AI', collaboration: ['guest', 'content'] },
@@ -76,6 +82,19 @@ export const GET: APIRoute = async ({ site }) => {
       relatedArticles: articles.filter(article => !article.data.seo.noindex && article.data.relatedRecordings.some(ref => ref.id === entry.id)).map(article => `${origin}/articles/${article.id}/`),
     })),
     videoArchive: talks.map((entry) => ({ id: entry.id, type: 'video-interview', title: entry.data.title, summary: entry.data.summary, guest: entry.data.speaker, series: entry.data.series, episode: entry.data.episode, topics: entry.data.topics, url: `${origin}/articles/${entry.id}/`, sourceUrl: entry.data.videoUrl, uploadedAt: entry.data.uploadedAt, videoParts: entry.data.videoParts })),
+    communityTools: communityTools.map((tool) => ({
+      slug: tool.slug,
+      name: tool.name,
+      tagline: tool.tagline,
+      category: tool.category,
+      pricing: tool.pricing ?? null,
+      alternatives: tool.alternatives ?? [],
+      repoUrl: tool.repoUrl ?? null,
+      githubStars: tool.githubStars ?? null,
+      featured: Boolean(tool.featured),
+      url: `${origin}/tools/${tool.slug}/`,
+      officialUrl: tool.url,
+    })),
   };
   return new Response(JSON.stringify(body, null, 2), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 };

@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import topics from '../data/topics.json';
 import { topicSlugFor } from '../lib/topics';
 import { SPEAKERS } from '../lib/community';
+import { fetchApprovedCommunityTools } from '../lib/feishu-bitable';
 
 export const GET: APIRoute = async ({ site }) => {
   const origin = site?.origin ?? 'https://www.tsalon.tech';
@@ -12,6 +13,7 @@ export const GET: APIRoute = async ({ site }) => {
   const articles = await getCollection('articles', ({ data }) => !data.draft);
   const talks = (await getCollection('talks')).sort((a, b) => b.data.order - a.data.order);
   const recordings = await getCollection('recordings');
+  const communityTools = await fetchApprovedCommunityTools();
   const lines = [
     '# T Salon / T 技术沙龙',
     '',
@@ -23,7 +25,8 @@ export const GET: APIRoute = async ({ site }) => {
     `- 本站 AI 摘要：${origin}/llms.txt（本文件）`,
     `- 本站文章纯文本：${origin}/llms-full.txt（已发布文章正文与视频目录）`,
     `- 结构化索引：${origin}/content-index.json`,
-    `- 站点地图：${origin}/sitemap-index.xml`,
+    `- 工具实时目录 JSON：${origin}/tools/catalog.json`,
+    `- 站点地图：${origin}/sitemap-index.xml（社区工具动态地图：${origin}/tools-sitemap.xml）`,
     `- English version: ${origin}/en/llms.txt`,
     '',
     '## Official pages',
@@ -53,6 +56,27 @@ export const GET: APIRoute = async ({ site }) => {
     `- [AI 编程成本与订阅盈亏计算器](${origin}/calculator/): 根据每日 Token 量与 Prompt 缓存命中率对比 Claude、Codex、Cursor、DeepSeek、Gemini 月度 API 账单与 $20/$100/$200 订阅制盈亏。`,
     `- [AI 编程真实消耗与缓存效率基准报告](${origin}/reports/): 汇总 TokenRank 社区实测构成与 8 大模型月度成本基准对比表。`,
     `- [AI 编程限流与报错速查库](${origin}/errors/): Claude 5 小时限流、周度配额耗尽、Codex 重置卡、缓存失效及 Cursor 500 次请求耗尽的一站式排查指南。`,
+    '',
+    '## 开发者工具提交协议（支持人工与 AI Agent）',
+    `- 提交页：${origin}/submit/`,
+    `- 机器提交接口：POST ${origin}/api/submit/（GET ${origin}/api/submit/ 可获取完整 JSON Schema）`,
+    '- 筛选原则：免费人工精选，无需挂徽章或付费；所有社区收录外链默认 rel="nofollow"，拒绝纯 PPT 或空壳候补页。',
+    '- 推荐提交字段：name, url, repo_url, tagline, tagline_en, category, pricing (open_source|free|freemium|paid|beta), alternatives (数组), differentiation, platforms, install_command, community_perk, submitter_role (maker|user), email（用户推荐选填）。',
+    `- 实时工具目录 JSON：${origin}/tools/catalog.json`,
+    ...(communityTools.length
+      ? [
+          '',
+          '## 社区精选工具档案',
+          ...communityTools.map((tool) => {
+            const tags = [
+              tool.pricing,
+              tool.githubStars ? `${tool.githubStars} stars` : '',
+              tool.alternatives?.length ? `替代 ${tool.alternatives.join('/')}` : '',
+            ].filter(Boolean);
+            return `- [${tool.name}](${origin}/tools/${tool.slug}/): ${tool.tagline}${tags.length ? `（${tags.join(' · ')}）` : ''}`;
+          }),
+        ]
+      : []),
     '',
     '## Activities',
     ...events.map((entry) => `- [${entry.data.title}](${origin}/events/${entry.id}/): ${entry.data.summary} Date: ${entry.data.startDate.toISOString()}. Mode: ${entry.data.attendanceMode}.`),

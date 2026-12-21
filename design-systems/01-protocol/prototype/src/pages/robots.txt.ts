@@ -32,12 +32,14 @@ export const GET: APIRoute = ({ site }) => {
     'Sitemap: ' + origin + '/sitemap.xml',
     'Sitemap: ' + origin + '/sitemap-0.xml',
     'Sitemap: ' + origin + '/sitemap-index.xml',
+    'Sitemap: ' + origin + '/tools-sitemap.xml',
     '',
     '# Machine-readable content for AI retrieval',
     '# ' + origin + '/llms.txt',
     '# ' + origin + '/llms-full.txt',
     '# ' + origin + '/en/llms.txt',
     '# ' + origin + '/en/llms-full.txt',
+    '# ' + origin + '/tools/catalog.json',
     '',
   ];
   return new Response(lines.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

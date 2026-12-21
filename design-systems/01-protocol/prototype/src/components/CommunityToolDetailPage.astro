@@ -1,9 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { toolIconSvg, type Locale } from '../lib/community';
+import { BUILTIN_TOOLS, toolIconSvg, type Locale } from '../lib/community';
 import type { CommunityToolItem } from '../lib/feishu-bitable';
 import { localizedPath } from '../lib/i18n';
-import { badgeEmbeds } from '../pages/tools/badge.svg.ts';
 
 interface Props {
   locale: Locale;
@@ -16,24 +15,95 @@ const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 const origin = 'https://www.tsalon.tech';
 const pageUrl = `${origin}${url(`/tools/${tool.slug}/`)}`;
-const localText = (value?: string) => en && /\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim();
+const localText = (value?: string) => (en && /\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim() || '');
+
 const displayName = (localText(tool.name) || tool.slug).replace(/[.。]+$/, '');
 const maker = localText(tool.maker);
 const notes = localText(tool.notes);
-const desc = en ? localText(tool.taglineEn) || localText(tool.tagline) || 'A developer tool shared by the T Salon community.' : tool.tagline;
-const badges = badgeEmbeds(pageUrl);
+const differentiation = localText(tool.differentiation);
+const editorialNote = en ? localText(tool.editorialNoteEn) || localText(tool.editorialNote) : tool.editorialNote?.trim() || '';
+const communityPerk = localText(tool.communityPerk);
+const desc = en
+  ? localText(tool.taglineEn) || localText(tool.tagline) || 'A curated developer tool in T Salon Tools.'
+  : tool.tagline;
+
+const categoryLabels: Record<string, [string, string]> = {
+  coding: ['编程与效率工具', 'Coding & productivity'],
+  agents: ['Agent 接入与工作流', 'Agent & MCP workflows'],
+  quota: ['额度与成本监控', 'Quota & cost'],
+  models: ['模型评测与排障', 'Models & debugging'],
+  opensource: ['开源项目与框架', 'Open-source projects'],
+  other: ['实用工程工具', 'Developer tools'],
+};
+const [catZh, catEn] = categoryLabels[tool.category] ?? categoryLabels.other;
+const categoryLabel = en ? catEn : catZh;
+
+const pricingLabels: Record<string, [string, string]> = {
+  open_source: ['开源免费', 'Open source & free'],
+  free: ['完全免费', 'Free'],
+  freemium: ['有免费层', 'Freemium'],
+  paid: ['付费工具', 'Paid'],
+  beta: ['公测中', 'Beta'],
+};
+const pricingLabel = tool.pricing ? (en ? pricingLabels[tool.pricing]?.[1] : pricingLabels[tool.pricing]?.[0]) : '';
+
+const outboundRel = tool.dofollow ? 'noopener noreferrer' : 'nofollow noopener noreferrer';
+const formatStars = (n?: number) => {
+  if (typeof n !== 'number' || n <= 0) return '';
+  return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n);
+};
+const starsLabel = formatStars(tool.githubStars);
+
+// Map category to relevant built-in T Salon guides/tools for clean internal SEO cluster linking.
+const relatedPathsByCategory: Record<string, string[]> = {
+  quota: ['/whenreset/', '/calculator/', '/reports/'],
+  models: ['/compare/', '/errors/', '/tokenrank/'],
+  agents: ['/mcp/', '/templates/', '/whenreset/'],
+  coding: ['/tokenrank/', '/compare/', '/templates/'],
+  opensource: ['/tokenrank/', '/mcp/', '/compare/'],
+  other: ['/whenreset/', '/tokenrank/', '/calculator/'],
+};
+const relatedPaths = relatedPathsByCategory[tool.category] ?? relatedPathsByCategory.other;
+const relatedBuiltins = relatedPaths
+  .map((path) => BUILTIN_TOOLS.find((item) => item.path === path))
+  .filter((item): item is (typeof BUILTIN_TOOLS)[number] => Boolean(item));
+
+const visibleAlternatives = (tool.alternatives ?? []).map((item) => localText(item)).filter(Boolean);
+const visiblePlatforms = (tool.platforms ?? []).map((item) => localText(item)).filter(Boolean);
+const visibleLicense = localText(tool.license);
+const visibleLanguage = localText(tool.language);
+const hasSeparateRepo = Boolean(tool.repoUrl && tool.repoUrl !== tool.url);
+const urlIsGithubRepo = Boolean(tool.repoUrl && tool.repoUrl === tool.url);
+
+const isFree = tool.pricing === 'open_source' || tool.pricing === 'free';
+const hasFreeTier = isFree || tool.pricing === 'freemium';
+const keywords = [
+  categoryLabel,
+  ...visibleAlternatives,
+  ...visiblePlatforms,
+  visibleLanguage,
+  visibleLicense,
+].filter(Boolean);
+
+const softwareSchema: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: displayName,
+  description: differentiation ? `${desc} ${differentiation}` : desc,
+  url: tool.url,
+  mainEntityOfPage: pageUrl,
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: tool.platforms?.length ? tool.platforms.join(', ') : 'Web',
+  inLanguage: en ? 'en' : 'zh-CN',
+  ...(hasFreeTier ? { isAccessibleForFree: true } : {}),
+  ...(isFree ? { offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } } : {}),
+  ...(tool.repoUrl ? { codeRepository: tool.repoUrl } : {}),
+  ...(maker ? { author: { '@type': 'Organization', name: maker } } : {}),
+  ...(keywords.length ? { keywords: keywords.join(', ') } : {}),
+};
 
 const jsonLd = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: displayName,
-    description: desc,
-    url: tool.url,
-    applicationCategory: 'DeveloperApplication',
-    operatingSystem: 'Web',
-    ...(maker ? { author: { '@type': 'Organization', name: maker } } : {}),
-  },
+  softwareSchema,
   {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -47,7 +117,7 @@ const jsonLd = [
 ---
 <BaseLayout
   locale={locale}
-  title={`${displayName} · ${t('社区工具', 'Community Tools')} · T Salon`}
+  title={`${displayName} · ${categoryLabel} · T Salon`}
   description={desc}
   alternatePath={en ? `/tools/${tool.slug}/` : `/en/tools/${tool.slug}/`}
   jsonLd={jsonLd}
@@ -55,91 +125,211 @@ const jsonLd = [
   <main class="v2-main instruments guide-lab">
     <div class="guide-shell">
       <article class="lab-page">
-      <section class="theatre instrument-stage" data-dark>
-      <div class="wrap">
-        <header class="tool-head">
-          <nav class="lab-breadcrumb" aria-label={t('面包屑', 'Breadcrumb')}>
-            <a href={url('/tools/')}>{t('工具', 'Tools')}</a>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{displayName}</span>
-          </nav>
-          <div class="lab-heading">
-            <Fragment set:html={toolIconSvg('code')} />
-            <div class="lab-heading-copy">
-              <h1>{displayName}</h1>
-              <p>{desc}</p>
-              <div class="lab-status">
-                <span>{t('社区收录工具', 'Community listed')}</span>
-                {maker && <span>{maker}</span>}
-                {tool.publishedAt && <span>{tool.publishedAt}</span>}
-              </div>
-            </div>
-            <a class="pill lab-cta" href={tool.url} target="_blank" rel="noopener noreferrer">
-              {t('访问工具官网', 'Visit tool')}
-            </a>
-          </div>
-        </header>
-      </div>
-    </section>
-    <div class="fade-out"></div>
-    <div class="wrap studio">
-
-        <div class="lab-layout">
-          <div class="lab-workbench">
-            <section class="lab-pane">
-              <h2>{t('工具简介', 'Overview')}</h2>
-              <p>{desc}</p>
-              {notes && <p style="margin-top:14px;color:var(--muted);">{notes}</p>}
-            </section>
-            <section class="lab-pane">
-              <h2>{t('社区徽章', 'Community badge')}</h2>
-              <p>{t('将徽章添加到官网或 GitHub README，访客就能直接打开这个工具的收录页。', 'Add the badge to your website or GitHub README to link directly to this listing.')}</p>
-              <div class="submit-badge-picker">
-                <div class="submit-badge-toolbar">
-                  <div class="submit-badge-tabs lab-client-tabs" role="tablist" aria-label={t('徽章主题', 'Badge theme')}>
-                    {badges.map(({ theme }) => (
-                      <button
-                        type="button" role="tab" data-theme={theme}
-                        id={`badge-tab-${theme}`} aria-controls={`badge-${theme}`}
-                        aria-selected={theme === 'dark'} tabindex={theme === 'dark' ? 0 : -1}
-                      >
-                        {theme === 'dark' ? t('暗色徽章', 'Dark') : t('浅色徽章', 'Light')}
-                      </button>
-                    ))}
+        <section class="theatre instrument-stage" data-dark>
+          <div class="wrap">
+            <header class="tool-head">
+              <nav class="lab-breadcrumb" aria-label={t('面包屑', 'Breadcrumb')}>
+                <a href={url('/tools/')}>{t('工具', 'Tools')}</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{displayName}</span>
+              </nav>
+              <div class="lab-heading">
+                <Fragment set:html={toolIconSvg('code')} />
+                <div class="lab-heading-copy">
+                  <h1>{displayName}</h1>
+                  <p>{desc}</p>
+                  <div class="lab-status">
+                    {tool.featured && <span class="tool-status-highlight">{t('编辑精选', 'Editor’s pick')}</span>}
+                    <span>{categoryLabel}</span>
+                    {pricingLabel && <span>{pricingLabel}</span>}
+                    {starsLabel && <span>★ {starsLabel}</span>}
+                    {tool.license && <span>{tool.license}</span>}
+                    {maker && <span>{maker}</span>}
+                    {tool.publishedAt && <span>{tool.publishedAt}</span>}
                   </div>
-                  <span>216 × 52 px</span>
                 </div>
-                {badges.map(({ theme, src, html, markdown }) => (
-                  <div role="tabpanel" id={`badge-${theme}`} aria-labelledby={`badge-tab-${theme}`} hidden={theme !== 'dark'}>
-                    <div class="submit-badge-preview" data-theme={theme}>
-                      <img src={src} alt="Featured on T Salon" width="216" height="52" />
-                    </div>
-                    <div class="submit-badge-actions">
-                      <button type="button" data-copy={html}>{t('复制 HTML', 'Copy HTML')}</button>
-                      <button type="button" data-copy={markdown}>{t('复制 Markdown', 'Copy Markdown')}</button>
-                    </div>
-                  </div>
-                ))}
+                <div class="tool-head-actions">
+                  <a class="pill lab-cta" href={tool.url} target="_blank" rel={outboundRel}>
+                    {urlIsGithubRepo ? t('访问开源仓库', 'Visit repository') : t('访问官网', 'Visit website')}
+                  </a>
+                  {hasSeparateRepo && (
+                    <a class="pill outline lab-cta-secondary" href={tool.repoUrl} target="_blank" rel={outboundRel}>
+                      {t('查看源码', 'Source repo')}
+                    </a>
+                  )}
+                </div>
               </div>
-            </section>
+            </header>
           </div>
-
-          <aside class="lab-sidebar">
-            <div class="lab-sidebar-inner">
-              <section>
-                <h2>{t('直达链接', 'Links')}</h2>
-                <p><a class="lab-link" href={tool.url} target="_blank" rel="noopener noreferrer">{tool.url}</a></p>
+        </section>
+        <div class="fade-out"></div>
+        <div class="wrap studio">
+          <div class="lab-layout">
+            <div class="lab-workbench">
+              <section class="lab-pane">
+                <h2>{t('工具定位与核心能力', 'Overview & engineering fit')}</h2>
+                <p>{desc}</p>
+                {differentiation && (
+                  <div class="tool-diff-block">
+                    <h3>{t('核心差异与适用场景', 'How it differs & best use case')}</h3>
+                    <p>{differentiation}</p>
+                  </div>
+                )}
+                {notes && <p class="tool-extra-notes">{notes}</p>}
               </section>
-              <section>
-                <h2>{t('也在做开发者工具？', 'Building a developer tool?')}</h2>
-                <p>{t('欢迎免费提交到 T Salon 工具目录，让更多一线工程师看到。', 'Submit your tool to T Salon Tools for free review and listing.')}</p>
-                <a class="lab-link" href={url('/submit/')}>{t('提交你的工具', 'Submit a tool')}</a>
+
+              {visibleAlternatives.length > 0 && (
+                <section class="lab-pane">
+                  <h2>{t('可替代与对标方案', 'Alternatives & comparison context')}</h2>
+                  <p>
+                    {t(
+                      `在选型评估时，工程师通常会将 ${displayName} 与以下同类工具进行对比或作为替代方案：`,
+                      `Engineers typically evaluate ${displayName} alongside or as an alternative to:`,
+                    )}
+                  </p>
+                  <ul class="tool-alt-tags">
+                    {visibleAlternatives.map((alt) => (
+                      <li>{alt}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {(tool.installCommand || tool.mcpEndpoint || visiblePlatforms.length > 0) && (
+                <section class="lab-pane">
+                  <h2>{t('运行形态与快速上手', 'Platforms & quick start')}</h2>
+                  {visiblePlatforms.length > 0 && (
+                    <div class="tool-meta-chips">
+                      {visiblePlatforms.map((platform) => (
+                        <span>{platform}</span>
+                      ))}
+                    </div>
+                  )}
+                  {tool.installCommand && (
+                    <div class="tool-quickstart-box">
+                      <div class="tool-quickstart-head">
+                        <span>{t('安装或运行命令', 'Install / run command')}</span>
+                        <button type="button" class="tool-copy-mini" data-copy={tool.installCommand}>
+                          {t('复制命令', 'Copy')}
+                        </button>
+                      </div>
+                      <pre class="tool-quickstart-code"><code>{tool.installCommand}</code></pre>
+                    </div>
+                  )}
+                  {tool.mcpEndpoint && (
+                    <div class="tool-quickstart-box">
+                      <div class="tool-quickstart-head">
+                        <span>{t('MCP 端点', 'MCP endpoint')}</span>
+                        <button type="button" class="tool-copy-mini" data-copy={tool.mcpEndpoint}>
+                          {t('复制端点', 'Copy')}
+                        </button>
+                      </div>
+                      <pre class="tool-quickstart-code"><code>{tool.mcpEndpoint}</code></pre>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {editorialNote && (
+                <section class="lab-pane tool-editorial-note">
+                  <h2>{t('T Salon 编辑短评', 'T Salon editorial takeaway')}</h2>
+                  <p>{editorialNote}</p>
+                </section>
+              )}
+
+              {communityPerk && (
+                <section class="lab-pane tool-perk-box">
+                  <h2>{t('社区读者体验福利', 'T Salon reader perk')}</h2>
+                  <p>{communityPerk}</p>
+                </section>
+              )}
+
+              <section class="lab-pane">
+                <h2>{t('站内关联工具与工程指南', 'Related T Salon tools & guides')}</h2>
+                <div class="tool-related-grid">
+                  {relatedBuiltins.map((item) => (
+                    <a class="tool-related-card" href={url(item.path)}>
+                      <strong>{en ? item.nameEn : item.nameZh}</strong>
+                      <span>{en ? item.descEn : item.descZh}</span>
+                    </a>
+                  ))}
+                </div>
               </section>
             </div>
-          </aside>
+
+            <aside class="lab-sidebar">
+              <div class="lab-sidebar-inner">
+                <section>
+                  <h2>{t('档案速览', 'Quick facts')}</h2>
+                  <dl class="tool-facts-list">
+                    <div>
+                      <dt>{t('分类', 'Category')}</dt>
+                      <dd>{categoryLabel}</dd>
+                    </div>
+                    {pricingLabel && (
+                      <div>
+                        <dt>{t('模式', 'Access')}</dt>
+                        <dd>{pricingLabel}</dd>
+                      </div>
+                    )}
+                    {visibleLicense && (
+                      <div>
+                        <dt>{t('开源协议', 'License')}</dt>
+                        <dd>{visibleLicense}</dd>
+                      </div>
+                    )}
+                    {visibleLanguage && (
+                      <div>
+                        <dt>{t('主要语言', 'Language')}</dt>
+                        <dd>{visibleLanguage}</dd>
+                      </div>
+                    )}
+                    {starsLabel && (
+                      <div>
+                        <dt>GitHub Stars</dt>
+                        <dd>★ {starsLabel}</dd>
+                      </div>
+                    )}
+                    {maker && (
+                      <div>
+                        <dt>{t('作者 / 团队', 'Maintainer')}</dt>
+                        <dd>{maker}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </section>
+
+                <section>
+                  <h2>{t('直达链接', 'Links')}</h2>
+                  <p>
+                    <a class="lab-link" href={tool.url} target="_blank" rel={outboundRel}>
+                      {tool.url}
+                    </a>
+                  </p>
+                  {tool.repoUrl && tool.repoUrl !== tool.url && (
+                    <p style="margin-top:8px;">
+                      <a class="lab-link" href={tool.repoUrl} target="_blank" rel={outboundRel}>
+                        {tool.repoUrl}
+                      </a>
+                    </p>
+                  )}
+                </section>
+
+                <section>
+                  <h2>{t('发现更多好工具？', 'Know another sharp tool?')}</h2>
+                  <p>
+                    {t(
+                      '欢迎向 T Salon 免费推荐真正省时间的工程工具或开源项目，无需挂徽章。',
+                      'Recommend an open-source project or practical developer tool to T Salon Tools—free and badge-free.',
+                    )}
+                  </p>
+                  <a class="lab-link" href={url('/submit/')}>{t('推荐或提交工具', 'Recommend a tool')}</a>
+                </section>
+              </div>
+            </aside>
+          </div>
         </div>
-        </div>
-    </article>
+      </article>
     </div>
   </main>
 </BaseLayout>

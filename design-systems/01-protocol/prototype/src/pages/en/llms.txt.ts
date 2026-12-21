@@ -4,6 +4,9 @@ import { archiveEn, talkSpeakerEn, talkTitleEn } from '../../data/en';
 import topics from '../../data/topics.json';
 import { topicSlugFor } from '../../lib/topics';
 import { SPEAKERS } from '../../lib/community';
+import { fetchApprovedCommunityTools } from '../../lib/feishu-bitable';
+
+const enText = (value?: string) => (/\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim() || '');
 
 export const GET: APIRoute = async ({ site }) => {
   const origin = site?.origin ?? 'https://www.tsalon.tech';
@@ -11,6 +14,7 @@ export const GET: APIRoute = async ({ site }) => {
   const events = (await getCollection('eventsEn', ({ data }) => !data.draft)).sort((a, b) => b.data.startDate.getTime() - a.data.startDate.getTime());
   const archive = (await getCollection('activityArchive')).sort((a, b) => a.data.order - b.data.order);
   const talks = (await getCollection('talks')).sort((a, b) => b.data.order - a.data.order);
+  const communityTools = await fetchApprovedCommunityTools();
   const lines = [
     '# T Salon',
     '',
@@ -22,7 +26,8 @@ export const GET: APIRoute = async ({ site }) => {
     `- Site summary for AI: ${origin}/en/llms.txt (this file)`,
     `- Article plain text: ${origin}/en/llms-full.txt (published articles and a video directory)`,
     `- Structured index: ${origin}/en/content-index.json`,
-    `- Sitemap: ${origin}/sitemap-index.xml`,
+    `- Live developer tools catalog JSON: ${origin}/tools/catalog.json`,
+    `- Sitemap: ${origin}/sitemap-index.xml (community tools sitemap: ${origin}/tools-sitemap.xml)`,
     `- Chinese version: ${origin}/llms.txt`,
     '',
     '## Primary pages',
@@ -51,6 +56,30 @@ export const GET: APIRoute = async ({ site }) => {
     `- [AI Coding Cost & Subscription Calculator](${origin}/en/calculator/): Estimate monthly API-equivalent bills across Claude, Codex, Cursor, DeepSeek, and Gemini from daily token volume and cache hit rate vs $20/$100/$200 flat-rate plans.`,
     `- [2026 AI Coding Token & Cache Benchmark Report](${origin}/en/reports/): First-party telemetry and 8-model standardized cost benchmark report from T Salon TokenRank.`,
     `- [AI Coding Rate-Limit & Cost Error Wiki](${origin}/en/errors/): Troubleshooting guides for Claude 5-hour limits, weekly caps, Codex reset cards, cache misses, and Cursor fast requests.`,
+    '',
+    '## Developer tool submission API (for maintainers & AI agents)',
+    `- Web form: ${origin}/en/submit/`,
+    `- Machine-readable endpoint: POST ${origin}/api/submit/ (GET ${origin}/api/submit/ returns the JSON schema)`,
+    '- Editorial policy: Free, merit-based curation with no badges or paid placements. Outbound links on community tool pages default to rel="nofollow".',
+    '- Recommended JSON fields: name, url, repo_url, tagline, tagline_en, category, pricing (open_source|free|freemium|paid|beta), alternatives (array), differentiation, platforms, install_command, community_perk, submitter_role (maker|user), email (optional for user tips).',
+    `- Live tools catalog feed: ${origin}/tools/catalog.json`,
+    ...(communityTools.length
+      ? [
+          '',
+          '## Curated community developer tools',
+          ...communityTools.map((tool) => {
+            const label = enText(tool.name) || tool.slug;
+            const summary = enText(tool.taglineEn) || enText(tool.tagline) || 'Curated developer tool';
+            const alts = (tool.alternatives ?? []).map((a) => enText(a)).filter(Boolean);
+            const tags = [
+              tool.pricing,
+              tool.githubStars ? `${tool.githubStars} stars` : '',
+              alts.length ? `alternatives: ${alts.join(', ')}` : '',
+            ].filter(Boolean);
+            return `- [${label}](${origin}/en/tools/${tool.slug}/): ${summary}${tags.length ? ` (${tags.join(' | ')})` : ''}`;
+          }),
+        ]
+      : []),
     '',
     '## Published events',
     ...events.map((entry) => `- [${entry.data.title}](${origin}/en/events/${entry.id}/): ${entry.data.summary}`),

@@ -14,13 +14,30 @@ const en = locale === 'en';
 const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 
-const localText = (value?: string) => en && /\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim();
+const localText = (value?: string) => (en && /\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim());
 const heading = t('工具', 'Tools');
 const intro = t(
   '社区与同行开发者做的实用小工具，开源、免费、随手可用。',
   'Free, open-source tools shared by the community and fellow engineers—ready to use out of the box.',
 );
-const searchLabel = t('搜索工具或关键词', 'Search tools');
+const searchLabel = t('搜索工具、场景或替代品', 'Search tools, use cases, or alternatives');
+
+const pricingBadgeText = (pricing?: CommunityToolItem['pricing']) => {
+  if (!pricing) return '';
+  const map: Record<string, [string, string]> = {
+    open_source: ['开源免费', 'Open source'],
+    free: ['免费', 'Free'],
+    freemium: ['有免费层', 'Freemium'],
+    paid: ['付费', 'Paid'],
+    beta: ['公测中', 'Beta'],
+  };
+  return en ? map[pricing]?.[1] ?? '' : map[pricing]?.[0] ?? '';
+};
+
+const formatStars = (n?: number) => {
+  if (typeof n !== 'number' || n <= 0) return '';
+  return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n);
+};
 
 const visibleCategories = communityTools.length > 0 ? TOOL_CATEGORIES : TOOL_CATEGORIES.slice(0, 3);
 
@@ -130,23 +147,57 @@ const jsonLd = {
             </article>
           );
         })}
-
       </div>
+
       {communityTools.length > 0 && (
         <div class="catalog-grid makers">
-          <h2>{t('同行作品', 'Community makers')}</h2>
-          {communityTools.map((tool) => (
-            <article class="tool-card" data-category="3" data-label={t('社区推荐工具', 'Community tools')}>
-              <a class="tool-main" href={url(`/tools/${tool.slug}/`)}>
-                <h2>
-                  <Fragment set:html={toolIconSvg('code')} />
-                  {(localText(tool.name) || tool.slug).replace(/[.。]+$/, '')}
-                </h2>
-                <p>{en ? localText(tool.taglineEn) || localText(tool.tagline) || 'View this community tool' : tool.tagline}</p>
-              </a>
-              <small>{localText(tool.maker) || t('社区开发者提交', 'Community maker')}</small>
-            </article>
-          ))}
+          <h2>{t('同行作品与社区精选', 'Community makers & curated picks')}</h2>
+          {communityTools.map((tool) => {
+            const pText = pricingBadgeText(tool.pricing);
+            const stars = formatStars(tool.githubStars);
+            const visibleAlts = (tool.alternatives ?? []).map((a) => localText(a)).filter(Boolean);
+            const searchMeta = [
+              tool.category,
+              tool.pricing,
+              pText,
+              localText(tool.license),
+              localText(tool.language),
+              ...visibleAlts,
+              ...(tool.platforms ?? []).map((p) => localText(p)),
+              localText(tool.differentiation),
+            ]
+              .filter(Boolean)
+              .join(' ');
+            return (
+              <article
+                class="tool-card"
+                data-category="3"
+                data-label={t('社区推荐工具', 'Community tools')}
+                data-search={searchMeta}
+              >
+                <a class="tool-main" href={url(`/tools/${tool.slug}/`)}>
+                  <h2>
+                    <Fragment set:html={toolIconSvg('code')} />
+                    {(localText(tool.name) || tool.slug).replace(/[.。]+$/, '')}
+                  </h2>
+                  <p>{en ? localText(tool.taglineEn) || localText(tool.tagline) || 'View this community tool' : tool.tagline}</p>
+                </a>
+                <div class="maker-card-foot">
+                  <small>
+                    {localText(tool.maker) ||
+                      (visibleAlts.length
+                        ? t(`可替代 ${visibleAlts.slice(0, 2).join(' / ')}`, `Alt to ${visibleAlts.slice(0, 2).join(' / ')}`)
+                        : t('社区精选推荐', 'Community pick'))}
+                  </small>
+                  <div class="maker-card-meta">
+                    {tool.featured && <span class="maker-tag is-pick">{t('精选', 'Pick')}</span>}
+                    {pText && <span class="maker-tag">{pText}</span>}
+                    {stars && <span class="maker-tag">★ {stars}</span>}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 

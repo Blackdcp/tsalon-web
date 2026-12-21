@@ -1,12 +1,16 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { archiveEn } from '../../data/en';
+import { fetchApprovedCommunityTools } from '../../lib/feishu-bitable';
+
+const enText = (value?: string) => (/\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim() || '');
 
 export const GET: APIRoute = async ({ site }) => {
   const origin = site?.origin ?? 'https://www.tsalon.tech';
   const articles = await getCollection('articlesEn', ({ data }) => !data.draft);
   const events = await getCollection('eventsEn', ({ data }) => !data.draft);
   const archive = await getCollection('activityArchive');
+  const communityTools = await fetchApprovedCommunityTools();
   const body = {
     language: 'en',
     generatedAt: new Date().toISOString(),
@@ -21,12 +25,29 @@ export const GET: APIRoute = async ({ site }) => {
       whenresetGrok: `${origin}/en/whenreset/grok/`,
       calculator: `${origin}/en/calculator/`,
       errors: `${origin}/en/errors/`,
+      directory: `${origin}/en/tools/`,
+      submit: `${origin}/en/submit/`,
+      catalogJson: `${origin}/tools/catalog.json`,
+      submitApi: `${origin}/api/submit/`,
     },
     events: [
       ...events.map((entry) => ({ id: entry.id, title: entry.data.title, summary: entry.data.summary, startDate: entry.data.startDate.toISOString(), url: `${origin}/en/events/${entry.id}/`, alternateLanguageUrl: `${origin}/events/${entry.data.translationOf}/` })),
       ...archive.map((entry) => ({ id: entry.id, title: archiveEn[entry.id].title, summary: archiveEn[entry.id].summary, startDate: entry.data.startDate.toISOString(), url: `${origin}/en/events/archive/${entry.id}/`, alternateLanguageUrl: `${origin}/events/archive/${entry.id}/` })),
     ],
     stories: articles.map((entry) => ({ id: entry.id, type: entry.data.type, title: entry.data.title, summary: entry.data.summary, topics: entry.data.topics, publishedAt: entry.data.publishedAt.toISOString(), updatedAt: (entry.data.updatedAt ?? entry.data.publishedAt).toISOString(), url: `${origin}/en/articles/${entry.id}/`, alternateLanguageUrl: entry.data.translationOf ? `${origin}/articles/${entry.data.translationOf}/` : undefined })),
+    communityTools: communityTools.map((tool) => ({
+      slug: tool.slug,
+      name: enText(tool.name) || tool.slug,
+      tagline: enText(tool.taglineEn) || enText(tool.tagline) || 'Curated developer tool',
+      category: tool.category,
+      pricing: tool.pricing ?? null,
+      alternatives: (tool.alternatives ?? []).map((a) => enText(a)).filter(Boolean),
+      repoUrl: tool.repoUrl ?? null,
+      githubStars: tool.githubStars ?? null,
+      featured: Boolean(tool.featured),
+      url: `${origin}/en/tools/${tool.slug}/`,
+      officialUrl: tool.url,
+    })),
   };
   return new Response(JSON.stringify(body, null, 2), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 };
