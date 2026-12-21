@@ -1509,29 +1509,30 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   font-size: 14px;
   font-weight: 620;
   color: var(--ink);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 .submit-role-group {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  padding: 5px;
-  border: 1px solid #ececf1;
-  border-radius: 16px;
-  background: var(--mist);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .submit-role-option {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 11px;
-  padding: 11px 13px;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 18px;
   border: 1px solid transparent;
-  border-radius: 12px;
-  background: transparent;
+  border-radius: 100px;
+  background: var(--mist);
+  font-size: 14px;
+  font-weight: 570;
+  line-height: 1.4;
   color: var(--muted);
   cursor: pointer;
-  transition: background-color .22s var(--ease), border-color .22s var(--ease), color .22s var(--ease), box-shadow .22s var(--ease);
+  transition: background-color .22s var(--ease), border-color .22s var(--ease), color .22s var(--ease), transform .25s var(--ease);
 }
 .submit-role-option input[type="radio"] {
   position: absolute;
@@ -1542,65 +1543,19 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   margin: 0;
   cursor: pointer;
 }
-.submit-role-icon {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  background: rgb(29 31 35 / .055);
-  color: var(--muted);
-  transition: background-color .22s var(--ease), color .22s var(--ease);
-}
-.submit-role-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  text-align: left;
-}
-.submit-role-title {
-  font-size: 13.5px;
-  font-weight: 640;
-  line-height: 1.3;
-  letter-spacing: -.01em;
-  color: var(--muted);
-  transition: color .2s var(--ease);
-}
-.submit-role-desc {
-  font-size: 11.5px;
-  font-weight: 450;
-  line-height: 1.35;
-  color: #7c808a;
-  transition: color .2s var(--ease);
-}
 .submit-role-option:hover:not(:has(input:checked)) {
-  background: rgb(255 255 255 / .58);
-}
-.submit-role-option:hover:not(:has(input:checked)) .submit-role-title,
-.submit-role-option:hover:not(:has(input:checked)) .submit-role-icon {
   color: var(--ink);
+  border-color: #d2d4dc;
+  transform: translateY(-1px);
 }
 .submit-role-option:has(input:checked) {
-  border-color: rgb(29 31 35 / .08);
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgb(29 31 35 / .06), 0 6px 16px rgb(29 31 35 / .06);
-}
-.submit-role-option:has(input:checked) .submit-role-icon {
   background: var(--ink);
+  border-color: var(--ink);
   color: #fff;
-}
-.submit-role-option:has(input:checked) .submit-role-title {
-  color: var(--ink);
-}
-.submit-role-option:has(input:checked) .submit-role-desc {
-  color: var(--muted);
 }
 .submit-role-option:has(input:focus-visible) {
   outline: 2px solid var(--red);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 .submit-row-2 {
   display: grid;
@@ -1608,10 +1563,10 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   gap: 14px;
 }
 .submit-more-details {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fafafb;
-  padding: 12px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--mist);
+  padding: 14px 18px;
 }
 .submit-more-details summary {
   font-size: 13px;
@@ -1628,10 +1583,10 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 }
 .submit-agent-box {
   margin-top: 24px;
-  padding: clamp(16px, 2vw, 22px);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: #fff;
+  padding: clamp(18px, 2.2vw, 24px);
+  border: 0;
+  border-radius: 22px;
+  background: var(--mist);
 }
 .instruments .submit-agent-box h3 {
   font-size: 17px;
@@ -1653,9 +1608,9 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   color: var(--ink);
 }
 .submit-agent-endpoints code {
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: var(--mist);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
   font: 12px/1.4 var(--mono);
 }
 .submit-agent-endpoints a {
@@ -1849,7 +1804,6 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   border-color: #c9e6d8;
 }
 @media (max-width: 720px) {
-  .submit-role-group,
   .submit-row-2,
   .tool-related-grid {
     grid-template-columns: minmax(0, 1fr);

@@ -180,29 +180,11 @@ const jsonLd = [
                   <div class="submit-role-group" role="radiogroup">
                     <label class="submit-role-option">
                       <input type="radio" name="submitterRole" value="maker" checked />
-                      <span class="submit-role-icon" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                          <polyline points="8 7 3 12 8 17" />
-                          <polyline points="16 7 21 12 16 17" />
-                          <line x1="14" y1="5" x2="10" y2="19" />
-                        </svg>
-                      </span>
-                      <span class="submit-role-copy">
-                        <strong class="submit-role-title">{t('开发者自荐', 'Maker / Maintainer')}</strong>
-                        <span class="submit-role-desc">{t('自己开发或维护的工具', 'You built or maintain it')}</span>
-                      </span>
+                      <span>{t('开发者自荐', 'Maker / Maintainer')}</span>
                     </label>
                     <label class="submit-role-option">
                       <input type="radio" name="submitterRole" value="user" />
-                      <span class="submit-role-icon" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M12 3.5l2.55 5.17 5.7.83-4.13 4.02.98 5.68L12 16.52 6.9 19.2l.98-5.68-4.13-4.02 5.7-.83L12 3.5z" />
-                        </svg>
-                      </span>
-                      <span class="submit-role-copy">
-                        <strong class="submit-role-title">{t('用户推荐', 'User Recommendation')}</strong>
-                        <span class="submit-role-desc">{t('分享好工具，可不填邮箱', 'Email optional')}</span>
-                      </span>
+                      <span>{t('用户推荐', 'User recommendation')}</span>
                     </label>
                   </div>
                 </fieldset>
