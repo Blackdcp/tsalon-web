@@ -60,7 +60,7 @@ export const GET: APIRoute = async ({ site }) => {
     '## Developer tool submission API (for maintainers & AI agents)',
     `- Web form: ${origin}/en/submit/`,
     `- Machine-readable endpoint: POST ${origin}/api/submit/ (GET ${origin}/api/submit/ returns the JSON schema)`,
-    '- Editorial policy: Free, merit-based curation with no badges or paid placements. Outbound links on community tool pages default to rel="nofollow".',
+    '- Editorial policy: Free, merit-based curation for practical developer tools and open-source projects. Outbound links on community tool pages default to rel="nofollow".',
     '- Recommended JSON fields: name, url, repo_url, tagline, tagline_en, category, pricing (open_source|free|freemium|paid|beta), alternatives (array), differentiation, platforms, install_command, community_perk, submitter_role (maker|user), email (optional for user tips).',
     `- Live tools catalog feed: ${origin}/tools/catalog.json`,
     ...(communityTools.length

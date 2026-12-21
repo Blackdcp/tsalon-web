@@ -13,7 +13,6 @@ const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 
 const endpoint = 'https://www.tsalon.tech/api/reset/mcp/';
-const config = JSON.stringify({ mcpServers: { 'tsalon-whenreset': { type: 'http', url: endpoint } } }, null, 2);
 const cursorConfig = JSON.stringify({ mcpServers: { 'tsalon-whenreset': { url: endpoint } } }, null, 2);
 const codexConfig = `[mcp_servers.tsalon-whenreset]\nurl = "${endpoint}"`;
 const initPayload = {

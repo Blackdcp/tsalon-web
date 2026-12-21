@@ -56,7 +56,7 @@ export const GET: APIRoute = async () => {
         name: 'tsalon-whenreset-mcp',
         version: '1.1.0',
         protocol: 'mcp-streamable-http',
-        endpoint: 'https://www.tsalon.tech/api/reset/mcp',
+        endpoint: 'https://www.tsalon.tech/api/reset/mcp/',
         documentation: 'https://www.tsalon.tech/whenreset/',
         attribution: 'Data: T Salon WhenReset Radar (https://www.tsalon.tech/whenreset/) & WhenReset.dev',
         tools: TOOLS,
@@ -64,7 +64,7 @@ export const GET: APIRoute = async () => {
           mcpServers: {
             'tsalon-whenreset': {
               type: 'http',
-              url: 'https://www.tsalon.tech/api/reset/mcp',
+              url: 'https://www.tsalon.tech/api/reset/mcp/',
             },
           },
         },

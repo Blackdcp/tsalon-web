@@ -21,7 +21,7 @@ export const GET: APIRoute = async () => {
       JSON.stringify({
         ...data,
         source: 'https://www.tsalon.tech/whenreset/',
-        mcpEndpoint: 'https://www.tsalon.tech/api/reset/mcp',
+        mcpEndpoint: 'https://www.tsalon.tech/api/reset/mcp/',
       }),
       {
         status: 200,

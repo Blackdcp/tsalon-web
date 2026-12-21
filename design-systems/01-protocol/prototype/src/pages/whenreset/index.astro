@@ -30,7 +30,7 @@ const faqItems = [
   },
   {
     "q": "Claude 或 Codex 额度重置时怎么收到实时通知？",
-    "a": "本页支持 4 种免登录实时通知方式：① 订阅标准 RSS 2.0（<code>/whenreset/rss.xml</code>）；② 一键开启本设备浏览器桌面弹窗通知；③ 通过 <code>/api/reset/data</code> 接入飞书、企微、钉钉或 Slack 群机器人；④ 在 Claude Code / Cursor 中配置 <code>/api/reset/mcp</code> 直接查询。"
+    "a": "本页支持 4 种免登录实时通知方式：① 订阅标准 RSS 2.0（<code>/whenreset/rss.xml</code>）；② 一键开启本设备浏览器桌面弹窗通知；③ 通过 <code>/api/reset/data/</code> 接入飞书、企微、钉钉或 Slack 群机器人；④ 在 Claude Code / Cursor 中配置 <code>/api/reset/mcp/</code> 直接查询。"
   },
   {
     "q": "提示将提前耗尽周限额（on pace to hit your weekly limit early）时如何使用每周规划器？",
@@ -647,7 +647,7 @@ const jsonLd = [
                 <span class="hub-tag">自动化群告警</span>
               </div>
             </div>
-            <p class="hub-desc">通过 GitHub Actions 定时轮询我们开放的 <code>/api/reset/data</code> 接口，出现最新重置事件时自动通知团队群。</p>
+            <p class="hub-desc">通过 GitHub Actions 定时轮询我们开放的 <code>/api/reset/data/</code> 接口，出现最新重置事件时自动通知团队群。</p>
             <div class="hub-action">
               <a href="https://github.com/Blackdcp/tsalon-web#whenreset-api" target="_blank" rel="noreferrer" class="pill outline full-width">查看接口文档与 Actions 脚本</a>
             </div>
@@ -675,8 +675,8 @@ const jsonLd = [
             </div>
             <p class="hub-desc">将我们的免鉴权 MCP Server 填入 <code>.mcp.json</code>，即可在 IDE 或终端里直接让 Agent 查询最新重置预测与 5 小时恢复时间。</p>
             <div class="hub-action">
-              <input type="text" readonly value="https://www.tsalon.tech/api/reset/mcp" class="hub-input" id="mcp-link-input" />
-              <button type="button" class="pill outline" onclick="navigator.clipboard?.writeText('https://www.tsalon.tech/api/reset/mcp'); this.textContent='已复制 ✓';">复制 MCP</button>
+              <input type="text" readonly value="https://www.tsalon.tech/api/reset/mcp/" class="hub-input" id="mcp-link-input" />
+              <button type="button" class="pill outline" id="copy-mcp-btn" data-copy="https://www.tsalon.tech/api/reset/mcp/">复制 MCP</button>
             </div>
           </div>
         </div>

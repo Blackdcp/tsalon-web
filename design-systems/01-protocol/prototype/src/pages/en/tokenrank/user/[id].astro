@@ -231,7 +231,6 @@ const formatAmountStr = (num: number, metric: string = metricFilter) => {
 const periodTokensObj = formatAmountObj(periodRawTokens, 'total');
 const freshTokensObj = formatAmountObj(freshTokens, 'norm');
 
-const timeLabel = timeFilter === 'today' ? 'Today' : timeFilter === 'yesterday' ? 'Yesterday' : timeFilter === 'all' ? 'All-time' : `Last ${days} days`;
 const aiUnit = aiTimeMinutes >= 60 ? 'h' : 'm';
 const joinDate = (userData.createdAt || '').substring(0, 10) || '—';
 

@@ -60,7 +60,7 @@ export const GET: APIRoute = async ({ site }) => {
     '## 开发者工具提交协议（支持人工与 AI Agent）',
     `- 提交页：${origin}/submit/`,
     `- 机器提交接口：POST ${origin}/api/submit/（GET ${origin}/api/submit/ 可获取完整 JSON Schema）`,
-    '- 筛选原则：免费人工精选，无需挂徽章或付费；所有社区收录外链默认 rel="nofollow"，拒绝纯 PPT 或空壳候补页。',
+    '- 筛选原则：免费人工精选，聚焦真实可用的工程工具与开源项目；社区收录外链默认 rel="nofollow"。',
     '- 推荐提交字段：name, url, repo_url, tagline, tagline_en, category, pricing (open_source|free|freemium|paid|beta), alternatives (数组), differentiation, platforms, install_command, community_perk, submitter_role (maker|user), email（用户推荐选填）。',
     `- 实时工具目录 JSON：${origin}/tools/catalog.json`,
     ...(communityTools.length

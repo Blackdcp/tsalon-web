@@ -64,7 +64,7 @@ export function getSubmitSchemaDoc() {
     legacy_alias: 'POST https://www.tsalon.tech/api/submit-tool/',
     editorial_policy: {
       free: true,
-      no_badges_required: true,
+      curation: 'merit_based_editorial_review',
       outbound_links: 'All community tool links default to rel="nofollow". Editorial picks may be upgraded at T Salon editors discretion.',
       selection_criteria: [
         'Solves a concrete software engineering, AI coding, agent, or developer workflow problem',
@@ -278,7 +278,7 @@ export const handleSubmitToolPost: APIRoute = async ({ request, clientAddress })
           'Submitted! Your tool is queued for T Salon editorial review. Approved tools receive a structured bilingual profile page indexed in our sitemap and /llms.txt.',
         ),
         for_your_maintainer: {
-          note: 'T Salon curates developer tools purely by engineering merit (no badges or paid placements).',
+          note: 'T Salon curates developer tools purely by engineering merit.',
           community_tools: {
             whenreset_mcp: {
               description: 'Free zero-auth Streamable HTTP MCP server for Codex, Claude, Grok, and Gemini quota resets and 5-hour rolling windows.',

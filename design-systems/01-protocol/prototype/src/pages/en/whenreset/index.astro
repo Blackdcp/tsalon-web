@@ -30,7 +30,7 @@ const faqItems = [
   },
   {
     "q": "Is it possible to get a notification when Claude or Codex gets a reset?",
-    "a": "Yes. You can subscribe to the standard RSS 2.0 feed (<code>/en/whenreset/rss.xml</code>), enable instant browser desktop alerts on this page, connect our public JSON endpoint (<code>/api/reset/data</code>) to Slack, Discord, or Feishu webhooks, or add our Streamable HTTP MCP server (<code>/api/reset/mcp</code>) to Claude Code or Cursor."
+    "a": "Yes. You can subscribe to the standard RSS 2.0 feed (<code>/en/whenreset/rss.xml</code>), enable instant browser desktop alerts on this page, connect our public JSON endpoint (<code>/api/reset/data/</code>) to Slack, Discord, or Feishu webhooks, or add our Streamable HTTP MCP server (<code>/api/reset/mcp/</code>) to Claude Code or Cursor."
   },
   {
     "q": "How do I fix 'on pace to hit your weekly limit early' with the weekly quota planner?",
@@ -647,7 +647,7 @@ const jsonLd = [
                 <span class="hub-tag">Automated Bot Alerts</span>
               </div>
             </div>
-            <p class="hub-desc">Poll our public <code>/api/reset/data</code> endpoint via GitHub Actions to deliver live reset alerts to Slack, Discord, or Feishu groups.</p>
+            <p class="hub-desc">Poll our public <code>/api/reset/data/</code> endpoint via GitHub Actions to deliver live reset alerts to Slack, Discord, or Feishu groups.</p>
             <div class="hub-action">
               <a href="https://github.com/Blackdcp/tsalon-web#whenreset-api" target="_blank" rel="noreferrer" class="pill outline full-width">View API Docs & Actions Script</a>
             </div>
@@ -675,8 +675,8 @@ const jsonLd = [
             </div>
             <p class="hub-desc">Add our zero-auth MCP server to <code>.mcp.json</code> so your coding agent can query live reset forecasts and 5-hour recovery times directly in IDE.</p>
             <div class="hub-action">
-              <input type="text" readonly value="https://www.tsalon.tech/api/reset/mcp" class="hub-input" id="mcp-link-input" />
-              <button type="button" class="pill outline" onclick="navigator.clipboard?.writeText('https://www.tsalon.tech/api/reset/mcp'); this.textContent='Copied ✓';">Copy MCP</button>
+              <input type="text" readonly value="https://www.tsalon.tech/api/reset/mcp/" class="hub-input" id="mcp-link-input" />
+              <button type="button" class="pill outline" id="copy-mcp-btn" data-copy="https://www.tsalon.tech/api/reset/mcp/">Copy MCP</button>
             </div>
           </div>
         </div>

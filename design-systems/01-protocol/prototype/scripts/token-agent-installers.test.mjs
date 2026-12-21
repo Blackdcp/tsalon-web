@@ -285,13 +285,13 @@ test('connect-page bootstrap commands pin token-agent schema version 9', () => {
   }
 });
 
-test('connect pages describe login sync plus one daily 09:17 sync', () => {
+test('connect pages describe optional login sync plus one daily 09:17 sync', () => {
   const chinese = fs.readFileSync('src/pages/tokenrank/connect.astro', 'utf8');
-  assert.match(chinese, /登录即同步 \+ 每天 09:17/);
+  assert.match(chinese, /每天 09:17 及开机登录时自动同步/);
   assert.doesNotMatch(chinese, /每 30 分钟/);
 
   const english = fs.readFileSync('src/pages/en/tokenrank/connect.astro', 'utf8');
-  assert.match(english, /at login \+ daily at 09:17/);
+  assert.match(english, /daily 09:17 \+ login background sync/);
   assert.doesNotMatch(english, /every 30 min/);
 });
 

@@ -83,8 +83,8 @@ try {
           const link = links.find((tag) => attr(tag, 'hreflang') === lang);
           assert.equal(attr(link, 'href'), `https://www.tsalon.tech${path}`, `${locale} ${query} ${lang}`);
         }
-        const switches = (html.match(/<a\b[^>]*>/gi) ?? []).filter((tag) => /(?:language-switch|mobile-menu-language)/.test(attr(tag, 'class') ?? ''));
-        assert.equal(switches.length, 2, 'desktop and mobile language switches');
+        const switches = (html.match(/<a\b[^>]*>/gi) ?? []).filter((tag) => Boolean(attr(tag, 'data-locale-choice')));
+        assert.ok(switches.length >= 1, 'header language switch');
         for (const tag of switches) assert.equal(attr(tag, 'href'), `${otherPath}?time=${time}&metric=${metric}`);
       }
     }

@@ -226,7 +226,7 @@ test('structured metadata round-trips through Feishu notes while stripping inter
 
 test('submit API enforces honeypot, differentiation gate, maker vs user email rules, and exposes agent schema', async () => {
   const schema = getSubmitSchemaDoc();
-  assert.equal(schema.editorial_policy.no_badges_required, true);
+  assert.equal(schema.editorial_policy.curation, 'merit_based_editorial_review');
   assert.equal(schema.endpoint, 'POST https://www.tsalon.tech/api/submit/');
 
   const makePost = (payload, ip) =>
@@ -302,13 +302,13 @@ test('submit API enforces honeypot, differentiation gate, maker vs user email ru
 
 test('submit and tool detail pages have no badge UI, protect outbound links with nofollow by default, and expose SEO/GEO feeds', () => {
   const submitPage = readFileSync(resolve(root, 'src/components/SubmitToolPage.astro'), 'utf8');
-  assert.doesNotMatch(submitPage, /submit-badge-box|badgeEmbeds|FEATURED ON/i);
+  assert.doesNotMatch(submitPage, /submit-badge-box|submit-free-tag|badgeEmbeds|FEATURED ON|无需徽章|无需挂徽章|badge-free/i);
   assert.match(submitPage, /submitterRole/);
   assert.match(submitPage, /differentiation/);
   assert.match(submitPage, /POST \/api\/submit\//);
 
   const detailPage = readFileSync(resolve(root, 'src/components/CommunityToolDetailPage.astro'), 'utf8');
-  assert.doesNotMatch(detailPage, /submit-badge-picker|badgeEmbeds|FEATURED ON/i);
+  assert.doesNotMatch(detailPage, /submit-badge-picker|badgeEmbeds|FEATURED ON|无需挂徽章|badge-free/i);
   assert.match(detailPage, /nofollow noopener noreferrer/);
   assert.match(detailPage, /SoftwareApplication/);
   assert.match(detailPage, /codeRepository/);
@@ -375,7 +375,7 @@ test('regression: multi-line differentiation, oversized notes, unclosed meta, Ch
     },
     {
       lookup: async () => [{ address: '93.184.216.34', family: 4 }],
-      fetcher: async (u, init) => {
+      fetcher: async (_u, init) => {
         if (init?.method === 'HEAD') return new Response(null, { status: 404 });
         return new Response('<html><head><title>Soon</title></head><body><h1>敬请期待，预约内测中</h1></body></html>', {
           status: 200,

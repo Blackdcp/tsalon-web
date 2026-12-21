@@ -14,14 +14,12 @@ const url = (path: string) => localizedPath(path, locale);
 
 const title = t('提交开发者工具', 'Submit a developer tool');
 const description = t(
-  '向 T Salon 社区免费推荐或提交真正好用的开发者工具与开源项目。无需挂徽章或付费，审核通过后自动生成中英文双语结构化档案页并纳入社区搜索与 llms.txt 索引。',
-  'Recommend or submit a genuinely useful developer tool or open-source project to T Salon Tools for free. No badges or paid placements; approved tools get a structured bilingual profile indexed in our sitemap and llms.txt.',
+  '向 T Salon 社区免费推荐或提交真正好用的开发者工具与开源项目，审核通过后将获得独立的中英文工具档案页。',
+  'Recommend or submit a practical developer tool or open-source project to T Salon Tools for free. Approved tools receive a dedicated bilingual listing page.',
 );
 
 const checkSvg =
   '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4.5 10.5 3.6 3.6L15.5 6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const mailSvg =
-  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const submitCategories = [
   ['coding', t('编程与效率工具', 'Coding & developer productivity')],
@@ -104,8 +102,8 @@ const jsonLd = [
               <h1>{t('推荐一个值得工程师花时间的工具', 'Recommend a tool worth an engineer’s time')}</h1>
               <p class="submit-lead">
                 {t(
-                  '无论是你自己开源打磨的作品，还是日常真正在用的提效神器，都可以提交到这里。无需挂徽章，也不接受付费买榜；通过编辑精选后，我们会生成结构化的中英文双语工具档案页，并同步纳入站内检索与 llms.txt 索引。',
-                  'Whether you maintain it or rely on it daily, submit it here. No badge exchange or paid placements—curated tools receive a structured bilingual profile page indexed in our sitemap and llms.txt.',
+                  '无论是你自己打磨的开源作品，还是日常真正在用的提效工具，都可以分享到这里。通过审核后，我们会为它生成独立的中英文工具档案页，收录进 T Salon 工具目录。',
+                  'Whether you built it yourself or rely on it daily, share it here. Approved tools receive a dedicated bilingual profile page in T Salon Tools.',
                 )}
               </p>
             </header>
@@ -116,43 +114,45 @@ const jsonLd = [
           <div class="submit-layout">
             <div class="submit-intro">
               <div class="submit-criteria">
-                <h2>{t('我们按工程价值筛选', 'How we curate submissions')}</h2>
+                <h2>{t('我们优先收录', 'What we look for')}</h2>
                 <ul>
                   <li>
                     <Fragment set:html={checkSvg} />
-                    <span>{t('解决具体开发、AI 编程、Agent 或协作痛点，且相比常见替代品有清晰差异', 'Solves a concrete engineering or AI workflow problem with clear differentiation against alternatives')}</span>
+                    <span>{t('解决真实的开发、AI 工程或协作痛点，相比常见方案优势清晰', 'Solves a concrete engineering or AI workflow problem with clear advantages')}</span>
                   </li>
                   <li>
                     <Fragment set:html={checkSvg} />
-                    <span>{t('产品已可公开体验，或具备活跃的开源代码仓库（暂不收录纯 PPT 或空白候补页）', 'Live, accessible product or active public repository (no empty waitlist-only shells)')}</span>
+                    <span>{t('提供可公开访问的产品页面、在线 Demo 或开源代码仓库', 'An accessible live product, demo, or public code repository')}</span>
                   </li>
                   <li>
                     <Fragment set:html={checkSvg} />
-                    <span>{t('支持作者自荐，也欢迎真实用户零门槛随手推荐日常好工具', 'Open to both tool maintainers and working engineers recommending tools they use')}</span>
+                    <span>{t('作者自荐或日常使用后的真实推荐均欢迎提交', 'Open to both tool makers and engineers recommending tools they use')}</span>
                   </li>
                 </ul>
               </div>
 
               <div class="submit-agent-box">
-                <h3>{t('支持开发者与 AI Agent 结构化提交', 'Machine-readable submission API')}</h3>
+                <h3>{t('通过 API 自动化提交', 'Submit via API')}</h3>
                 <p>
                   {t(
-                    '如果你使用 Claude Code、Codex 或自动化工作流提交工具，可直接调用开放 JSON 接口，一次性提供中英文简介、开源仓库、替代品清单与安装命令，大幅提升审核与建档效率。',
-                    'Using Claude Code, Codex, or a release workflow? Submit structured bilingual metadata directly via our JSON API so your profile launches with complete technical facts.',
+                    '也支持在发版脚本或 Coding Agent 中直接提交结构化 JSON。',
+                    'You can also submit structured JSON directly from release scripts or coding agents.',
                   )}
                 </p>
                 <div class="submit-agent-endpoints">
                   <span><code>POST /api/submit/</code></span>
-                  <span><code>GET /api/submit/</code> ({t('查看字段规范', 'schema')})</span>
-                  <a href={url('/llms.txt')}>{t('查看 llms.txt', 'Read llms.txt')}</a>
+                  <span><code>GET /api/submit/</code> ({t('字段说明', 'schema')})</span>
                 </div>
-                <pre class="submit-agent-pre"><code>{agentExampleJson}</code></pre>
+                <details class="submit-agent-details">
+                  <summary>{t('查看请求示例', 'View JSON example')}</summary>
+                  <pre class="submit-agent-pre"><code>{agentExampleJson}</code></pre>
+                </details>
               </div>
 
               <p class="submit-disclaimer">
                 {t(
-                  '提交完全免费。为避免垃圾外链滥用，社区收录页出站链接默认带 rel="nofollow"，仅由编辑按真实质量决定精选推荐。提交不保证必然收录。',
-                  'Submission is completely free. To keep the directory spam-free, outbound links on community listings default to rel="nofollow". Inclusion is strictly editorial.',
+                  '我们会在收录前人工体验并核对工具可用性，审核通过后上线展示并邮件通知你。',
+                  'We manually review each tool for usability and accuracy, then notify you by email once your listing goes live.',
                 )}
               </p>
             </div>
@@ -160,18 +160,8 @@ const jsonLd = [
             <div class="submit-card">
               <div class="submit-card-head">
                 <h2>{t('提交或推荐工具', 'Submit or recommend a tool')}</h2>
-                <span class="submit-free-tag">{t('免费 · 无需徽章', 'Free · No badge required')}</span>
               </div>
-              <p class="submit-required-note">{t('带 * 为必填项；用户自发推荐可不填邮箱。', 'Fields marked * are required; email is optional for user recommendations.')}</p>
-              <div class="submit-mail-banner">
-                <Fragment set:html={mailSvg} />
-                <span>
-                  {t(
-                    '提交后系统会自动补充 GitHub 活跃度等公开信号并进入人工精选队列；如遇网络异常也可一键复制邮件发送至 a342332978@gmail.com。',
-                    'Submissions enter our editorial review queue with automatic public repo/site checks. You can also copy the formatted email to a342332978@gmail.com if needed.',
-                  )}
-                </span>
-              </div>
+              <p class="submit-required-note">{t('带 * 为必填项；用户推荐可不填邮箱。', 'Fields marked * are required; email is optional for user recommendations.')}</p>
 
               <form
                 class="submit-form"
@@ -318,7 +308,7 @@ const jsonLd = [
                 </div>
 
                 <details class="submit-more-details">
-                  <summary>{t('更多结构化信息（选填，助你生成更完整的双语工具档案页）', 'Optional structured details (helps build a richer bilingual profile)')}</summary>
+                  <summary>{t('更多补充信息（选填，助你生成更完整的双语介绍页）', 'More optional details (for a richer bilingual listing)')}</summary>
                   <div class="submit-more-body">
                     <div class="submit-field">
                       <label for="tool-tagline-en">

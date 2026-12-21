@@ -113,7 +113,7 @@ const templates = [
   "mcpServers": {
     "tsalon-whenreset": {
       "type": "http",
-      "url": "https://www.tsalon.tech/api/reset/mcp"
+      "url": "https://www.tsalon.tech/api/reset/mcp/"
     }
   }
 }`,
@@ -132,7 +132,7 @@ const faqs = isZh
       },
       {
         q: '配置 .mcp.json 接入 tsalon-whenreset 后可以调用哪些工具？',
-        a: '支持调用 `get_reset_radar`（查询 Claude / Codex / Gemini / Grok 实时重置状态与 2x 促销活动）、`get_google_daily_reset`（查询距离北京时间 15:00/16:00 太平洋午夜重置的精确秒数）以及 `calculate_weekly_burn`（计算 7 天滚动窗口剩余安全消耗速率）。',
+        a: '支持调用 `get_reset_forecast`（查询 OpenAI Codex、Anthropic Claude、xAI Grok 与 Google Gemini 已核实重置记录、重置卡、历史间隔参考与 30 天统计）以及 `calculate_5h_window`（根据已知首条消息时间推算 5 小时滚动窗口的北京时间恢复时刻）。',
       },
     ]
   : [
@@ -146,7 +146,7 @@ const faqs = isZh
       },
       {
         q: 'What tools does the tsalon-whenreset MCP server expose?',
-        a: 'It exposes `get_reset_radar` (live status of Claude, Codex, Google Gemini/Antigravity, and Grok resets & 2x promos), `get_google_daily_reset` (exact countdown to Midnight Pacific Time daily RPD reset), and `calculate_weekly_burn` (safe burn-rate calculator for 7-day rolling caps).',
+        a: 'It exposes `get_reset_forecast` (verified quota reset events, bonus reset cards, historical cadence reference points, and 30-day stats for OpenAI Codex, Anthropic Claude, xAI Grok, and Google Gemini) and `calculate_5h_window` (5-hour rolling window recovery timestamp calculation in UTC+8 / ISO-8601).',
       },
     ];
 
