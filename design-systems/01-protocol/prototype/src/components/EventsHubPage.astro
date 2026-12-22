@@ -195,10 +195,20 @@ const desc =
   pageDescription ??
   (recordingOnly
     ? t('按上传时间回看社区录播，每段均可直达原片。', 'Browse community recordings by upload date. Each chapter links to the original video.')
-    : t(
-        '从周末的线下沙龙到一对一的 T Chat，回看工程师们的演示、追问与讨论。',
-        'Revisit live demos, Q&As, and candid conversations from weekend meetups and one-on-one T Chat interviews.',
-      ));
+    : initialView === 'gallery'
+      ? t(
+          '记录 2016 年以来 T Salon 在上海、北京、深圳等五城的线下沙龙合影与现场瞬间。',
+          'Photos from T Salon in-person developer salons across Shanghai, Beijing, Shenzhen, and five cities since 2016.',
+        )
+      : initialView === 'chat'
+        ? t(
+            '17 期 T Chat 工程师深度对谈：半场一线架构实战，半场 1v1 问答，覆盖编译、移动端、前端与开源。',
+            '17 episodes of T Chat one-on-one engineering interviews covering compilers, mobile architecture, frontend tooling, and open source.',
+          )
+        : t(
+            '从周末的线下沙龙到一对一的 T Chat，回看工程师们的演示、追问与讨论。',
+            'Revisit live demos, Q&As, and candid conversations from weekend meetups and one-on-one T Chat interviews.',
+          ));
 
 const jsonLd = {
   '@context': 'https://schema.org',

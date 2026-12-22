@@ -61,6 +61,7 @@ const clients = [
 
 const llmsUrl = `https://www.tsalon.tech${url('/llms.txt')}`;
 const title = 'MCP & llms.txt';
+const pageTitle = t('MCP 接入与 llms.txt 索引', 'MCP & llms.txt');
 const desc = t(
   '通过 WhenReset 的远程 MCP 端点查询公开配额重置记录，或通过 llms.txt 索引读取 T Salon 社区工程文章。',
   'Query live quota reset events over remote MCP, or use llms.txt to let agents index T Salon engineering articles.',
@@ -90,7 +91,7 @@ const jsonLd = [
 ---
 <BaseLayout
   locale={locale}
-  title={`${title} · T Salon`}
+  title={`${pageTitle} · T Salon`}
   description={desc}
   alternatePath={en ? '/mcp/' : '/en/mcp/'}
   jsonLd={jsonLd}

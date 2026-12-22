@@ -66,8 +66,11 @@ let sessionUserId: string | null = null;
 // matching by name would wrongly collapse or hide them.
 const userMatchesSession = (u: any) => !!sessionUserId && String(u.userId) === sessionUserId;
 
+const rawCookie = Astro.request.headers.get('cookie') || '';
+const hasAuthCookie = /(?:__Secure-)?(?:authjs|next-auth)\.session-token=/.test(rawCookie);
+
 try {
-  session = await getSession(Astro.request);
+  session = hasAuthCookie ? await getSession(Astro.request) : null;
   if (session?.user) {
     sessionUserId = String(session.user.id);
     // Prefer the highest-total matching profile as "the" current user (the
@@ -95,6 +98,13 @@ try {
     }
   }
 } catch(e) {}
+
+if (hasAuthCookie || session) {
+  Astro.response.headers.set('Cache-Control', 'private, no-store');
+} else {
+  Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+  Astro.response.headers.set('Vary', 'Cookie');
+}
 
 const tokenRankUrl = new URL('/tokenrank/', Astro.site).toString();
 const seoJsonLd = [

@@ -38,7 +38,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- [MCP & llms.txt](${origin}/mcp/): 远程 MCP 接入指南与机器可读全文索引`,
     `- [Speakers](${origin}/people/): 35 位分享者名录与主题档案`,
     `- [About](${origin}/about/): 社区介绍、十年历程、合作伙伴与发起人`,
-    `- [Community archive](${origin}/history/): 2016 年以来的活动现场与社区历史`,
+    `- [Community archive](${origin}/about/#history): 2016 年以来的活动现场与社区历史`,
     `- [Join & Collaborate](${origin}/about/#join): 参加活动、成为嘉宾、联合主办与内容共创`,
     '',
     '## 社区工具',
@@ -100,7 +100,7 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     '## T Chat video interviews',
     ...talks.flatMap((entry) => [
-      `- [第 ${entry.data.episode} 期：${entry.data.title}](${origin}/articles/${entry.id}/) — 嘉宾：${entry.data.speaker}。`,
+      `- [第 ${entry.data.episode} 期：${entry.data.title}](${origin}/talks/${entry.id}/) — 嘉宾：${entry.data.speaker}。`,
       ...entry.data.videoParts.map((part) => `  - [${part.title}](${part.url}) · 上传于 ${part.uploadedAt.slice(0, 10)} · ${part.durationSeconds} 秒`),
     ]),
     '',

@@ -59,6 +59,24 @@
       ]
     },
     {
+      "source": "/(en/)?(llms|llms-full)\\.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(en/)?(content-index|search)\\.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
       "source": "/rss.xml",
       "headers": [
         {
@@ -190,7 +208,22 @@
     },
     {
       "source": "/en/articles/tchat-6{/}?",
-      "destination": "/articles/tchat-6/",
+      "destination": "/talks/tchat-6/",
+      "permanent": true
+    },
+    {
+      "source": "/articles/tchat-:id(\\d+){/}?",
+      "destination": "/talks/tchat-:id/",
+      "permanent": true
+    },
+    {
+      "source": "/history{/}?",
+      "destination": "/about/#history",
+      "permanent": true
+    },
+    {
+      "source": "/en/history{/}?",
+      "destination": "/en/about/#history",
       "permanent": true
     }
   ]

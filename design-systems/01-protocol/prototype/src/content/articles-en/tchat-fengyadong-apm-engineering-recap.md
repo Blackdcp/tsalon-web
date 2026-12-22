@@ -191,4 +191,4 @@ Feng thought better individual judgment and skill could improve designs, speed, 
 
 The host added a practical constraint: a business team may have to accept a cost-and-benefit compromise, while a shared platform team may be justified in investing more deeply in common capabilities. Depth of investigation is valuable, but every task does not require the same level of effort.
 
-The [episode 5 page](/articles/tchat-5/) links to all three full videos and their segments.
+The [episode 5 page](/en/talks/tchat-5/) links to all three full videos and their segments.

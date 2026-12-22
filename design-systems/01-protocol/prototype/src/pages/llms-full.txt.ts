@@ -67,7 +67,7 @@ export const GET: APIRoute = async ({ site }) => {
     lines.push(
       `### 第 ${talk.data.episode} 期：${talk.data.title}`,
       '',
-      `- 网址：${origin}/articles/${talk.id}/`,
+      `- 网址：${origin}/talks/${talk.id}/`,
       `- 嘉宾：${talk.data.speaker}`,
       `- 话题：${talk.data.topics.join('、')}`,
       `- 视频：${talk.data.videoUrl}`,
@@ -104,10 +104,18 @@ export const GET: APIRoute = async ({ site }) => {
     '## 社区工具',
     '',
     `- TokenRank：${origin}/tokenrank/ — 社区参与者上报的 AI 编程用量。统计口径与局限：${origin}/tokenrank/methodology/。机器可读聚合接口：${origin}/tokenrank/stats.json。`,
-    `- WhenReset：${origin}/whenreset/ — 汇集 Codex、Claude 与 Grok 的额度重置安排、公告与时间估算；个人额度状态以产品内显示为准。`,
+    `- WhenReset：${origin}/whenreset/ — 汇集 Codex、Claude、Grok 与 Google Gemini 的额度重置安排、公告与时间估算；个人额度状态以产品内显示为准。`,
     `  - OpenAI Codex 额度重置雷达：${origin}/whenreset/codex/`,
     `  - Anthropic Claude 额度重置雷达：${origin}/whenreset/claude/`,
     `  - xAI Grok 额度重置雷达：${origin}/whenreset/grok/`,
+    `  - Google Gemini / Antigravity 额度重置雷达：${origin}/whenreset/google/`,
+    `  - 2026 AI 编程订阅额度与重置规则总表：${origin}/whenreset/quotas/`,
+    `- AI 编程工具横评中心：${origin}/compare/`,
+    `- AI 编程成本与订阅盈亏计算器：${origin}/calculator/`,
+    `- AI 编程真实消耗与缓存效率基准报告：${origin}/reports/`,
+    `- AI 编程省 Token 配置模板库（CLAUDE.md / AGENTS.md / .cursorrules / MCP）：${origin}/templates/`,
+    `- AI 编程 429 限流与报错速查库：${origin}/errors/`,
+    `- 工具目录与社区工具提交：${origin}/tools/ · ${origin}/submit/`,
     '',
   );
 

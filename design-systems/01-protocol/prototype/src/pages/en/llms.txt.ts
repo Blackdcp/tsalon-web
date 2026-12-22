@@ -39,7 +39,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- [MCP & llms.txt](${origin}/en/mcp/): Remote MCP setup and machine-readable full-text index`,
     `- [Speakers](${origin}/en/people/): Directory of 35 frontline engineering speakers`,
     `- [About](${origin}/en/about/): History, partners, and co-founders`,
-    `- [Community archive](${origin}/en/history/): A visual archive of the community since 2016`,
+    `- [Community archive](${origin}/en/about/#history): A visual archive of the community since 2016`,
     '',
     '## Community tools',
     `- [TokenRank](${origin}/en/tokenrank/): AI coding usage reported by community contributors through an open-source client, with rankings by total tokens, tokens excluding cache, and estimated cost. Read the [methodology and limitations](${origin}/en/tokenrank/methodology/) when citing the data; machine-readable aggregate stats: ${origin}/tokenrank/stats.json.`,
@@ -98,7 +98,7 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     '## T Chat video interviews (recorded in Chinese)',
     ...talks.flatMap((entry) => [
-      `- [Episode ${entry.data.episode}: ${talkTitleEn[entry.id]}](${origin}/articles/${entry.id}/) — Guest: ${talkSpeakerEn[entry.id]}.`,
+      `- [Episode ${entry.data.episode}: ${talkTitleEn[entry.id]}](${origin}/en/talks/${entry.id}/) — Guest: ${talkSpeakerEn[entry.id]}.`,
       ...entry.data.videoParts.map((part, index) => `  - [Video part ${index + 1} (Chinese)](${part.url}) · Uploaded ${part.uploadedAt.slice(0, 10)} · ${part.durationSeconds} seconds`),
     ]),
     '',

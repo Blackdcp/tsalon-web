@@ -16,12 +16,12 @@ export const archiveEn: Record<string, { title: string; summary: string; city: s
   },
   'hdx-1703870201300': {
     title: 'WWDC Night — Beijing',
-    summary: 'A local developer gathering to watch Apple’s Worldwide Developers Conference and discuss what the new technologies mean in practice.',
+    summary: 'Beijing developer watch party for Apple’s Worldwide Developers Conference, featuring hands-on discussion of new Apple platform APIs.',
     city: 'Beijing',
   },
   'hdx-4704118639500': {
     title: 'WWDC Night — Shenzhen',
-    summary: 'A local developer gathering to watch Apple’s Worldwide Developers Conference and discuss what the new technologies mean in practice.',
+    summary: 'Shenzhen developer watch party for Apple’s Worldwide Developers Conference, exploring practical takeaways from the keynote and developer sessions.',
     city: 'Shenzhen',
   },
   'hdx-8699104705200': {

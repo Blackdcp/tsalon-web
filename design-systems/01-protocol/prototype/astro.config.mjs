@@ -48,7 +48,6 @@ try {
   for (const talk of talks) {
     const d = talk.uploadedAt ? new Date(talk.uploadedAt) : latestZhArticleDate;
     if (!Number.isNaN(d.getTime())) {
-      lastmodBySlug.set(`/articles/${talk.id}/`, d);
       lastmodBySlug.set(`/talks/${talk.id}/`, d);
       lastmodBySlug.set(`/en/talks/${talk.id}/`, d);
     }
@@ -90,10 +89,10 @@ try {
 } catch {}
 
 const todayUtc = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z');
-for (const p of ['/', '/articles/', '/events/', '/events/series/t-chat/', '/talks/', '/gallery/', '/people/', '/history/', '/about/', '/contact/', '/privacy/', '/terms/']) {
+for (const p of ['/', '/articles/', '/events/', '/events/series/t-chat/', '/talks/', '/gallery/', '/people/', '/about/', '/contact/', '/privacy/', '/terms/']) {
   lastmodBySlug.set(p, latestZhArticleDate);
 }
-for (const p of ['/en/', '/en/articles/', '/en/events/', '/en/events/series/t-chat/', '/en/talks/', '/en/gallery/', '/en/people/', '/en/history/', '/en/about/', '/en/contact/', '/en/privacy/', '/en/terms/']) {
+for (const p of ['/en/', '/en/articles/', '/en/events/', '/en/events/series/t-chat/', '/en/talks/', '/en/gallery/', '/en/people/', '/en/about/', '/en/contact/', '/en/privacy/', '/en/terms/']) {
   lastmodBySlug.set(p, latestEnArticleDate);
 }
 for (const p of [

@@ -178,4 +178,4 @@ For mobile candidates, Kabi first valued the willingness to investigate and the 
 
 He also valued deep care about one kind of work. A UI developer might have early code that looks rough but has carefully worked through interaction details. Judging only the surface of the code can miss the result the person achieved. Curiosity goes beyond following documentation: why was an API designed this way, and how does its implementation work? Finally, ownership means continuing to drive an accepted task until it is complete and taking responsibility for the delivered result. All of these criteria echo the talk's main claim: architecture earns its value through real use, change, and collaboration.
 
-The [episode 3 page](/articles/tchat-3/) links to all three full videos and their segments.
+The [episode 3 page](/en/talks/tchat-3/) links to all three full videos and their segments.

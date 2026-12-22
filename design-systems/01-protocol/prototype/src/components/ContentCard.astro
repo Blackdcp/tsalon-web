@@ -24,7 +24,7 @@ const type = talk ? '人物访谈 · 视频' : `${articleTypeLabels[article!.dat
 const extra = talk ? `T CHAT ${String(talk.data.episode).padStart(2, '0')} · ${talk.data.speaker}` : article!.data.publishedAt.toISOString().slice(0, 10).replaceAll('-', '.');
 const id = talk?.id ?? article!.id;
 ---
-<a class="content-card" href={`/articles/${id}/`} data-content-type={talk ? 'interview' : article!.data.type}>
+<a class="content-card" href={talk ? `/talks/${id}/` : `/articles/${id}/`} data-content-type={talk ? 'interview' : article!.data.type}>
   <div class="content-card-media"><img src={cover} alt={coverAlt} loading={priority ? 'eager' : 'lazy'} /><span class="mono">{type}</span></div>
   <div class="content-card-body"><p class="mono muted">{extra}</p><h3>{title}</h3><p>{summary}</p><div class="content-card-foot"><div class="tag-list">{topics.slice(0, 2).map((topic) => <span class="tag">{topic}</span>)}</div><span>阅读 / 观看 →</span></div></div>
 </a>

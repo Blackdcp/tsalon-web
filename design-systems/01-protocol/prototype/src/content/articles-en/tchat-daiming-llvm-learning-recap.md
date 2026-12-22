@@ -179,4 +179,4 @@ Dai described a desktop tool for publishing sites and subscriptions locally, tog
 
 Closer to daily engineering, Dai wanted results from compilation and performance analysis to appear naturally in the editor developers already use, with less switching to separate web dashboards. That connects the first half's compilation analysis and shorter feedback loops to an entire development experience. He was also interested in emulators and virtual machines, including how older games can run in new environments. At the time he expected to keep working around the Apple ecosystem, whose languages, tools, clients, and products intersected with those interests, while leaving room for a better environment in the future.
 
-The [episode 6 page](/articles/tchat-6/) links to both full videos and their segments.
+The [episode 6 page](/en/talks/tchat-6/) links to both full videos and their segments.

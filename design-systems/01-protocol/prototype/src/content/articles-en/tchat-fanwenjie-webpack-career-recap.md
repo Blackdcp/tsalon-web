@@ -162,4 +162,4 @@ After someone joined, his attention moved to actual delivery. Given the goal and
 
 Fan said there was an important work problem in a field he knew well that affected the business, but its specifics were not appropriate to discuss publicly. He wanted to continue making progress on it, keep a moderate level of community writing and occasional sharing, and build a stronger team. When the host asked for more detail, he shifted to his general method: name a career aim, reason backwards about the necessary projects and abilities, set milestones, and execute. He did not describe an unfinished project as a completed result. Community activity was another line of growth, not a replacement for the core problem at work.
 
-The [episode 11 page](/articles/tchat-11/) links to both full videos and their segments.
+The [episode 11 page](/en/talks/tchat-11/) links to both full videos and their segments.

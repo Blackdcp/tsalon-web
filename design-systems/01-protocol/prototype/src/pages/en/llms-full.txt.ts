@@ -67,7 +67,7 @@ export const GET: APIRoute = async ({ site }) => {
     lines.push(
       `### Episode ${talk.data.episode}: ${talkTitleEn[talk.id]}`,
       '',
-      `- URL: ${origin}/articles/${talk.id}/`,
+      `- URL: ${origin}/en/talks/${talk.id}/`,
       `- Guest: ${talkSpeakerEn[talk.id]}`,
       `- Video: ${talk.data.videoUrl}`,
       ...talk.data.videoParts.map((part, index) => `- [Video part ${index + 1} (Chinese)](${part.url}) · Uploaded ${part.uploadedAt.slice(0, 10)} · ${part.durationSeconds} seconds`),
@@ -81,10 +81,18 @@ export const GET: APIRoute = async ({ site }) => {
     '## Community tools',
     '',
     `- TokenRank: ${origin}/en/tokenrank/ — AI coding usage reported by community contributors. Methodology and limitations: ${origin}/en/tokenrank/methodology/. Machine-readable stats: ${origin}/tokenrank/stats.json.`,
-    `- WhenReset: ${origin}/en/whenreset/ — Collected Codex, Claude, and Grok quota reset schedules, notices and time estimates; check the product for your account's quota status.`,
+    `- WhenReset: ${origin}/en/whenreset/ — Collected Codex, Claude, Grok, and Google Gemini quota reset schedules, notices and time estimates; check the product for your account's quota status.`,
     `  - OpenAI Codex Quota Reset Radar: ${origin}/en/whenreset/codex/`,
     `  - Anthropic Claude Quota Reset Radar: ${origin}/en/whenreset/claude/`,
     `  - xAI Grok Quota Reset Radar: ${origin}/en/whenreset/grok/`,
+    `  - Google Gemini & Antigravity Quota Reset Radar: ${origin}/en/whenreset/google/`,
+    `  - 2026 AI Coding Subscription Quotas & Reset Cheat Sheet: ${origin}/en/whenreset/quotas/`,
+    `- AI Coding Tools Comparison Hub: ${origin}/en/compare/`,
+    `- AI Coding Cost & Subscription Calculator: ${origin}/en/calculator/`,
+    `- AI Coding Token & Cache Benchmark Report: ${origin}/en/reports/`,
+    `- Token-Saving Config Templates (CLAUDE.md / AGENTS.md / .cursorrules / MCP): ${origin}/en/templates/`,
+    `- AI Coding Rate-Limit & Error Wiki: ${origin}/en/errors/`,
+    `- Developer Tools Directory & Submissions: ${origin}/en/tools/ · ${origin}/en/submit/`,
     '',
   );
 

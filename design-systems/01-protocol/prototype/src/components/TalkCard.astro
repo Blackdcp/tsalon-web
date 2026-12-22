@@ -3,7 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 interface Props { talk: CollectionEntry<'talks'>; size?: 'large' | 'normal'; }
 const { talk, size = 'normal' } = Astro.props;
 ---
-<a class:list={['talk-card', { 'talk-card-large': size === 'large' }]} href={`/articles/${talk.id}/`}>
+<a class:list={['talk-card', { 'talk-card-large': size === 'large' }]} href={`/talks/${talk.id}/`}>
   <div class="talk-card-media">
     <img src={talk.data.cover} alt={talk.data.coverAlt} loading={size === 'large' ? 'eager' : 'lazy'} />
   </div>

@@ -57,11 +57,10 @@ const enUrl = locale === 'en' ? canonical : alternate;
 const ga4MeasurementId = 'G-E2TDGW26H0';
 const cleanDesc = (description || '').trim();
 const metaDescription =
-  cleanDesc.length < 115
-    ? locale === 'zh'
-      ? `${cleanDesc.replace(/[。.\s]+$/, '')}。在 T Salon（tsalon.tech）探索一线开发者工程实践、AI 编程配额重置雷达（WhenReset）、Token 成本与缓存计算器、常见报错速查库及 TokenRank 开源消耗排行榜。`
-      : `${cleanDesc.replace(/[.\s]+$/, '')}. Explore T Salon (tsalon.tech) for hands-on engineering guides, Codex & Claude quota reset radar, AI token cost calculator, error troubleshooting wiki, and TokenRank benchmarks.`
-    : cleanDesc;
+  cleanDesc ||
+  (locale === 'zh'
+    ? 'T Salon（tsalon.tech）是始于 2016 年的一线开发者社区，持续分享真实工程实践与开源开发者工具。'
+    : 'T Salon (tsalon.tech) is an independent developer community since 2016 sharing hands-on engineering practice and open developer tools.');
 
 const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---

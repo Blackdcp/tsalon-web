@@ -2,6 +2,7 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
+  BUILTIN_TOOLS,
   DOMAINS,
   SPEAKERS,
   domainForArticle,
@@ -61,9 +62,46 @@ const primaryEventHref = relEvents[0]
       : null;
 
 const dateISO = article.data.publishedAt.toISOString().slice(0, 10);
+const updatedISO =
+  article.data.updatedAt && article.data.updatedAt.toISOString().slice(0, 10) !== dateISO
+    ? article.data.updatedAt.toISOString().slice(0, 10)
+    : null;
 const pageUrl = `${origin}${url(`/articles/${article.id}/`)}`;
 const hasCustomCover = Boolean(article.data.cover && article.data.cover !== '/images/default-cover.svg' && article.data.cover !== '/images/share-logo.jpg');
 const cover = article.data.cover && article.data.cover !== '/images/default-cover.svg' ? article.data.cover : '/images/share-logo.jpg';
+
+// Contextual Topic-Cluster links from articles to the most relevant built-in tools
+const topicHay = `${article.data.title} ${article.data.topics.join(' ')} ${article.id}`.toLowerCase();
+const relatedToolPaths: string[] = [];
+if (/(reset|quota|limit|429|window|配额|额度|重置|限流|5 小时)/.test(topicHay)) {
+  relatedToolPaths.push('/whenreset/', '/errors/');
+}
+if (/(cost|price|pricing|token|cache|bill|billing|成本|定价|降价|缓存|账单|订阅|对比|选型)/.test(topicHay)) {
+  relatedToolPaths.push('/calculator/', '/compare/', '/tokenrank/');
+}
+if (/(mcp|agent|claude|codex|cursor|memory|workflow|refactor|智能体|记忆|工作流|模型)/.test(topicHay)) {
+  relatedToolPaths.push('/templates/', '/mcp/', '/tokenrank/');
+}
+if (relatedToolPaths.length === 0) {
+  relatedToolPaths.push(dom === 'ai' ? '/tokenrank/' : '/tools/', '/whenreset/');
+}
+const relatedTools = [...new Set(relatedToolPaths)]
+  .map((path) => BUILTIN_TOOLS.find((item) => item.path === path))
+  .filter((item): item is (typeof BUILTIN_TOOLS)[number] => Boolean(item))
+  .slice(0, 3);
+
+const authorSchema =
+  linkedSpeakers.length > 0
+    ? [
+        { '@type': 'Organization', name: 'T Salon', url: `${origin}${url('/about/')}` },
+        ...linkedSpeakers.slice(0, 6).map((p) => ({
+          '@type': 'Person',
+          name: speakerName(p, locale),
+          url: `${origin}${url(`/people/${p.slug}/`)}`,
+          jobTitle: speakerRole(p, locale),
+        })),
+      ]
+    : { '@type': 'Organization', name: 'T Salon', url: `${origin}${url('/about/')}` };
 
 const copyIcon =
   '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M12.5 5V4.75A1.75 1.75 0 0 0 10.75 3H4.75A1.75 1.75 0 0 0 3 4.75v6c0 .97.78 1.75 1.75 1.75H5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
@@ -85,7 +123,7 @@ const jsonLd: Record<string, unknown>[] = [
     articleSection: domainName(dom, locale),
     keywords: article.data.topics,
     mainEntityOfPage: pageUrl,
-    author: { '@type': 'Organization', name: 'T Salon', url: `${origin}${url('/about/')}` },
+    author: authorSchema,
     publisher: { '@type': 'Organization', name: 'T Salon', url: origin, logo: `${origin}/images/logo-dark.png` },
   },
   {
@@ -138,7 +176,11 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
         <h1>{cleanHeading}</h1>
         <p class="wr-deck">{article.data.summary}</p>
         <div class="wr-byline">
-          <span>{t('T Salon 编辑部', 'T Salon Editors')} · <time datetime={dateISO}>{dateISO.replaceAll('-', '.')}</time> · {article.data.readingMinutes} {t('分钟', 'min read')}</span>
+          <span>
+            {t('T Salon 编辑部', 'T Salon Editors')} · <time datetime={dateISO}>{dateISO.replaceAll('-', '.')}</time>
+            {updatedISO && <> · {t('更新于', 'Updated')} <time datetime={updatedISO}>{updatedISO.replaceAll('-', '.')}</time></>}
+            {' '}· {article.data.readingMinutes} {t('分钟', 'min read')}
+          </span>
           <button type="button" class="wr-copy" data-copy={agentPayload}>
             <Fragment set:html={copyIcon} />{t('复制给 Agent 阅读', 'Copy for AI agent')}
           </button>
@@ -162,6 +204,16 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
         {linkedSpeakers.slice(0, 3).map((person) => (
           <a href={url(`/people/${person.slug}/`)}>{speakerName(person, locale)}</a>
         ))}
+        {relatedTools.length > 0 && (
+          <>
+            <b style="margin-top:20px">{t('关联工具', 'Related tools')}</b>
+            <nav aria-label={t('关联工具', 'Related tools')}>
+              {relatedTools.map((tool) => (
+                <a href={url(tool.path)}>{en ? tool.nameEn : tool.nameZh}</a>
+              ))}
+            </nav>
+          </>
+        )}
       </aside>
       <article class="wr-article">
         {(primaryEventHref || linkedSpeakers.length > 0) && (
@@ -260,7 +312,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
               return (
                 <a href={url(`/articles/${id}/`)}>
                   <div class="wr-frame" data-art={custom ? undefined : dom} aria-hidden="true">
-                    {custom ? <img src={data.cover} alt="" loading="lazy" /> : <span>T / {date.slice(0, 4)}</span>}
+                    {custom ? <img src={data.cover} alt="" width="640" height="360" loading="lazy" decoding="async" /> : <span>T / {date.slice(0, 4)}</span>}
                   </div>
                   <time datetime={date}>{date.replaceAll('-', '.')}</time>
                   <h3>{data.title.trim().replace(/[。.．]+$/, '')}</h3>

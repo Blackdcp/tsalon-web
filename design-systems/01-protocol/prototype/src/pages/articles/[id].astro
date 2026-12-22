@@ -1,37 +1,26 @@
 ---
 import { getCollection, type CollectionEntry } from 'astro:content';
 import ArticleDetailPage from '../../components/ArticleDetailPage.astro';
-import EventDetailPage from '../../components/EventDetailPage.astro';
 
 export async function getStaticPaths() {
   const articles = await getCollection('articles', ({ data }) => !data.draft);
   const articlesEn = await getCollection('articlesEn', ({ data }) => !data.draft);
   const enSet = new Set(articlesEn.map((a) => a.id));
-  const talks = await getCollection('talks');
-  return [
-    ...articles.map((article) => ({
-      params: { id: article.id },
-      props: { kind: 'article' as const, article, hasEn: enSet.has(article.id) },
-    })),
-    ...talks.map((talk) => ({
-      params: { id: talk.id },
-      props: { kind: 'talk' as const, talk, hasEn: true },
-    })),
-  ];
+  return articles.map((article) => ({
+    params: { id: article.id },
+    props: { article, hasEn: enSet.has(article.id) },
+  }));
 }
 
-type Props =
-  | { kind: 'article'; article: CollectionEntry<'articles'>; hasEn: boolean }
-  | { kind: 'talk'; talk: CollectionEntry<'talks'>; hasEn: boolean };
+interface Props {
+  article: CollectionEntry<'articles'>;
+  hasEn: boolean;
+}
 
-const props = Astro.props as Props;
+const { article, hasEn } = Astro.props;
 ---
-{props.kind === 'talk' ? (
-  <EventDetailPage locale="zh" kind="talk" talk={props.talk} alternatePath={`/en/talks/${props.talk.id}/`} />
-) : (
-  <ArticleDetailPage
-    locale="zh"
-    article={props.article}
-    alternatePath={props.hasEn ? `/en/articles/${props.article.id}/` : null}
-  />
-)}
+<ArticleDetailPage
+  locale="zh"
+  article={article}
+  alternatePath={hasEn ? `/en/articles/${article.id}/` : null}
+/>

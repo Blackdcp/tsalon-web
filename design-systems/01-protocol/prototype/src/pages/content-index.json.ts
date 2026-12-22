@@ -26,7 +26,7 @@ export const GET: APIRoute = async ({ site }) => {
       content: `${origin}/articles/`,
       recordings: `${origin}/recordings/`,
       about: `${origin}/about/`,
-      history: `${origin}/history/`,
+      history: `${origin}/about/#history`,
       join: `${origin}/about/#join`,
       tokenrank: `${origin}/tokenrank/`,
       tokenrankMethodology: `${origin}/tokenrank/methodology/`,
@@ -81,7 +81,7 @@ export const GET: APIRoute = async ({ site }) => {
       url: `${origin}/recordings/${entry.id}/`, videoParts: entry.data.videoParts,
       relatedArticles: articles.filter(article => !article.data.seo.noindex && article.data.relatedRecordings.some(ref => ref.id === entry.id)).map(article => `${origin}/articles/${article.id}/`),
     })),
-    videoArchive: talks.map((entry) => ({ id: entry.id, type: 'video-interview', title: entry.data.title, summary: entry.data.summary, guest: entry.data.speaker, series: entry.data.series, episode: entry.data.episode, topics: entry.data.topics, url: `${origin}/articles/${entry.id}/`, sourceUrl: entry.data.videoUrl, uploadedAt: entry.data.uploadedAt, videoParts: entry.data.videoParts })),
+    videoArchive: talks.map((entry) => ({ id: entry.id, type: 'video-interview', title: entry.data.title, summary: entry.data.summary, guest: entry.data.speaker, series: entry.data.series, episode: entry.data.episode, topics: entry.data.topics, url: `${origin}/talks/${entry.id}/`, sourceUrl: entry.data.videoUrl, uploadedAt: entry.data.uploadedAt, videoParts: entry.data.videoParts })),
     communityTools: communityTools.map((tool) => ({
       slug: tool.slug,
       name: tool.name,

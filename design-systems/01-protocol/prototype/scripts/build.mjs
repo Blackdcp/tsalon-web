@@ -29,6 +29,7 @@ run('scripts/content-i18n-check.mjs');
 run('node_modules/astro/bin/astro.mjs', 'check');
 run('node_modules/astro/bin/astro.mjs', 'build');
 run('scripts/postbuild-sitemap.mjs');
+run('scripts/postbuild-image-dims.mjs');
 run('scripts/site-locale-check.mjs');
 run('scripts/site-heading-check.mjs');
 run('scripts/site-markdown-check.mjs');
