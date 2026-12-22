@@ -1,22 +1,22 @@
 # T Salon TokenRank — AI 助手协助接入说明（Agent Onboarding Guide）
 
-本文档供 AI 编程助手（Antigravity、Claude Code、Codex、Cursor、OpenClaw、WorkBuddy、Windsurf、Trae 等）在**获得用户明确请求与同意**的前提下，用最顺滑的对话体验帮助非技术背景用户查看本地 AI Token 消耗并加入 [T Salon TokenRank 排行榜](https://www.tsalon.tech/tokenrank/)。
+本文档供 AI 编程助手（Antigravity、Claude Code、Codex、Cursor、OpenClaw、WorkBuddy、Windsurf、Trae 等）在**获得用户明确请求与同意**的前提下，用最顺滑的对话体验帮助非技术背景用户查看本地 AI Token 消耗、加入 [T Salon TokenRank 排行榜](https://www.tsalon.tech/tokenrank/)，并按用户意愿一次性开启每日自动刷新。
 
 ## 安全与隐私原则（执行前与汇报时保持透明）
 
-1. **明文可读脚本，拒绝 `curl | bash` / `irm | iex`**：请先下载两个明文 Node.js ESM 文件（`codex-ledger.mjs` 和 `agent.mjs`），你和用户均可在运行前直接审阅源码。
+1. **明文可读脚本，拒绝 `curl | bash` / `irm | iex`**：请先下载明文可读脚本到 `~/.tsalon/`，你和用户均可在运行前直接审阅源码。
 2. **只读聚合计数，绝不触碰隐私**：脚本仅汇总本地 AI 工具（Codex、Claude Code、Antigravity、Cursor、Cherry Studio、WorkBuddy 等）的聚合 Token 计数与模型 ID，**永远不读取或上传源代码、文件路径、对话 Prompt、环境变量或密钥**。
-3. **先本地体检，再引导确认上榜**：第 1 轮先运行只读的 `--dry-run`（零联网上传）；**只有在用户明确回复确认/提供昵称后**，才执行同步上传。
-4. **凭证不进对话上下文**：使用 `--join --name="昵称"` 时，上传凭证由脚本直接保存在本机 `~/.tsalon/credentials.json`（权限 `0600`），**不会打印到终端或进入对话记录**。
-5. **不偷装后台任务**：默认均为单次运行、跑完即退出。除非用户主动要求每天自动同步，否则不要注册任何定时任务或开机启动项。
+3. **先本地体检，经用户回复确认后再上榜与配置自动更新**：第 1 轮先运行只读 `--dry-run`（零上传、不装后台）；只有在用户明确回复昵称确认后，才执行上榜与定时任务注册。
+4. **凭证不进对话上下文**：`--join --name="昵称"` 将上传凭证私密保存在本机 `~/.tsalon/credentials.json`（权限 `0600`），**绝不回显到终端或对话记录**；定时任务也直接复用该本地凭证，命令行与计划任务中均不出现 Token。
+5. **可随时一键关闭**：每日自动同步采用本地冷却 + 内容指纹节流（没用 AI 时 0 网络请求），用户随时说一句「关闭 TokenRank 自动同步」即可一键彻底卸载。
 
 ---
 
-## 标准协助流程（共 3 步）
+## 标准协助流程（极简 2 轮对话完成全部接入）
 
-### 第 1 步：下载可读脚本到 `~/.tsalon/`（支持 macOS / Linux / Windows）
+### 第 1 步：下载可读脚本并运行纯本地只读体检
 
-确认本机有 Node.js 18+（推荐 Node 22.5+，内置 SQLite），将以下两个可读文件下载到 `~/.tsalon/`（如果沙盒限制写入 `~/.tsalon/`，只读体检阶段也可先下到当前临时目录）：
+确认本机有 Node.js 18+（推荐 Node 22.5+，内置 SQLite），将以下两个可读文件下载到 `~/.tsalon/`（若沙盒限制写入 `~/.tsalon/`，只读体检阶段也可先下到当前临时目录）：
 
 - `https://www.tsalon.tech/scripts/codex-ledger.mjs` → `~/.tsalon/codex-ledger.mjs`
 - `https://www.tsalon.tech/scripts/agent.mjs` → `~/.tsalon/agent.mjs`
@@ -37,11 +37,7 @@ Invoke-WebRequest -Uri "https://www.tsalon.tech/scripts/agent.mjs" -OutFile (Joi
 
 *(如果 `node -v` 低于 `v22.5.0`，可顺手把同目录下的 `sql-wasm.cjs` 和 `sql-wasm.wasm` 也下到一起。)*
 
----
-
-### 第 2 步：运行纯本地消费小票体检，并主动引导用户回复昵称
-
-运行跨平台只读命令（macOS / Linux / Windows 通用）：
+然后运行跨平台纯本地体检命令（零上传）：
 
 ```bash
 node --no-warnings "$HOME/.tsalon/agent.mjs" --dry-run
@@ -51,45 +47,35 @@ node --no-warnings "$HOME/.tsalon/agent.mjs" --dry-run
 **请用简洁、有温度、小白一眼看懂的中文回复用户**（不要甩整屏英文日志）：
 1. 用简明小票列出：**最近 7 天总用量**、**不含缓存净量**、**缓存读占比**、**活跃天数**、**主力工具**，以及**历史累计总量**。
 2. 用 1–2 句人话解读（例如缓存复用高说明实际花费远低于表面数字）。
-3. 如果当前处于受限沙盒环境导致部分工具目录（如 `~/.gemini`、`~/.claude` 或 `~/Library/Application Support`）无权读取，请用 1 句话如实提醒用户“有部分目录受沙盒限制未扫到，确认上榜时我会申请完整只读权限把所有工具扫全”。
-4. **明确告知隐私状态**：目前纯本地计算，**尚未上传任何数据**。
-5. **关键体验——在回复结尾主动、自然地引导下一步**（不要冷冰冰丢一句“自己决定”）：
-   - 如果体检输出显示 `TokenRank Profile: Not joined yet`，请在结尾直接引导用户回复一个昵称即可上榜，例如：
-     > 🏆 **想把这份战绩放上 T Salon 排行榜吗？**（免注册、不用登 GitHub、5 秒搞定、不装后台任务）
-     > 👉 **直接回复你想在榜单展示的昵称**（2–24 个字，比如回：`阿明` 或 `Alex`），我就帮你一键上榜并生成你的专属个人战报页！
-     > *(如果暂时不想上榜，回复「先不上」即可。)*
-   - 如果体检输出显示 `TokenRank Profile: <已有昵称>`，请在结尾直接引导刷新：
-     > 🔄 检测到你之前已经用昵称「`<已有昵称>`」上过榜——**直接回复「更新排名」**，我就帮你把最新 7 天数据同步刷新到排行榜！
+3. 如果受限沙盒导致部分工具目录（如 `~/.gemini`、`~/.claude` 或 `~/Library/Application Support`）无权读取，请用 1 句话提醒用户“确认上榜时我会申请完整只读权限把所有工具扫全”。
+4. **明确告知隐私状态**：目前纯本地计算，**尚未上传任何数据，也未安装任何定时任务**。
+5. **在结尾一次性清晰引导用户回复昵称即可同时完成上榜 + 每日自动更新**：
+   - 如果体检输出显示 `TokenRank Profile: Not joined yet`，请在结尾这样引导：
+     > 🏆 **想直接上 T Salon 排行榜并开启每天 09:17 自动刷新吗？**
+     > - 免注册、不用登 GitHub、没写代码时 0 联网，随时回一句「关闭自动同步」可一键卸载。
+     > 👉 **直接回复你想展示的昵称**（2–24 字，比如：`阿明` 或 `Alex`），我就一次性帮你 **免登录上榜 + 开启每天自动更新** 并把个人战报页发给你！
+     > *(如果只想单次上榜不装定时任务，回复 `昵称，仅单次`；暂时不上榜回 `先不上` 即可。)*
+   - 如果体检输出显示 `TokenRank Profile: <已有昵称>`，请在结尾引导：
+     > 🔄 检测到你已用昵称「`<已有昵称>`」上榜——直接回复 **「更新排名」**（或 **「更新并开启每天自动同步」**），我马上帮你搞定！
 
 ---
 
-### 第 3 步：用户回复昵称（或确认更新）后，一键免登录上榜并交付战报
+### 第 2 步：用户回复昵称后，一次性完成「免登录上榜 + 开启每天自动同步」
 
-只要用户在下一条消息里给出了昵称（例如只回了一句 `阿明` 或 `叫阿明，上榜吧`），立即执行单次同步（若前一步有目录被沙盒拦截，请先申请非沙盒执行权限以扫全所有工具）：
+当用户回复了昵称（例如直接回了一句 `阿明`）后，**在同一轮内依次完成以下两步**（若前一步有目录被沙盒拦截，请先申请非沙盒执行权限以扫全所有工具）：
+
+#### 2A. 立即免登录上榜（或老用户复用身份同步）
+
+确保 `codex-ledger.mjs` 和 `agent.mjs` 已在 `~/.tsalon/` 下，运行：
 
 ```bash
 node --no-warnings "$HOME/.tsalon/agent.mjs" --join --name="阿明"
 ```
+*(若为已上榜老用户仅刷新排名，改为 `node --no-warnings "$HOME/.tsalon/agent.mjs" --sync`)*
 
-- 首次运行会自动完成免登录注册并把上传凭证私密存到 `~/.tsalon/credentials.json`（不回显到终端）。
-- 老用户回复“更新排名”时，直接执行复用命令：
+#### 2B. 顺手开启每日 09:17 + 开机自动同步（除非用户明确说「仅单次」）
 
-```bash
-node --no-warnings "$HOME/.tsalon/agent.mjs" --sync
-```
-
-**同步成功后，请立刻给用户一个有仪式感的收尾回复，并顺手引导可选开启「每天自动更新」**：
-1. 恭喜上榜，并把终端返回的 **个人专属数据看板链接**（`https://www.tsalon.tech/tokenrank/user/<userId>/`）和 **T Salon 全站排行榜链接**（`https://www.tsalon.tech/tokenrank/`，含开发者榜 / 工具榜 / 模型榜与海报分享）直接展示给用户。
-2. 紧接着用 2 句话自然地询问是否要开启每日自动刷新：
-   > ⏰ **要顺手开启「每天 09:17 自动帮你刷新排名」吗？**
-   > 这样你的近 7 天战绩和连续活跃天数每天都会自动保鲜——**没写代码时不联网，随时回一句「关闭自动同步」就能一键关闭**。
-   > 👉 **直接回复「开启自动同步」**我就帮你配好！（想以后手动更新回复「不用」就行，随时对我说「更新一下 TokenRank」即可。）
-
----
-
-### 第 4 步：用户回复「开启自动同步」时，一键配置每日自动刷新（纯本地读取凭证，不暴露 Token）
-
-**只有在用户明确回复同意开启自动同步后**，下载可读的定时任务安装脚本到 `~/.tsalon/` 并执行一次注册（不重复扫描，1 秒完成，自动复用 `~/.tsalon/credentials.json`，**无需在命令里传 Token**）：
+只要用户没有明确要求「仅单次 / 不装定时任务」，立即下载可读的安装脚本到 `~/.tsalon/` 并执行一次无 Token 注册（复用刚保存的 `~/.tsalon/credentials.json`，1 秒完成、不重复上传）：
 
 **macOS / Linux：**
 ```bash
@@ -104,10 +90,16 @@ Invoke-WebRequest -Uri "https://www.tsalon.tech/scripts/token-agent.ps1?v=9" -Ou
 powershell -NoProfile -ExecutionPolicy Bypass -File $p -install -registerOnly
 ```
 
-配置完成后告知用户：“✅ 已开启每天 09:17 + 开机自动静默同步！以后随时想取消，对我说一句「关闭 TokenRank 自动同步」就行。”
+**全部完成后，给用户一个清晰有仪式感的收尾回复**：
+1. 恭喜上榜，展示终端返回的 **个人专属数据看板链接**（`https://www.tsalon.tech/tokenrank/user/<userId>/`）和 **T Salon 全站排行榜链接**（`https://www.tsalon.tech/tokenrank/`，含开发者榜 / 工具榜 / 模型榜与海报分享）。
+2. 明确告知自动同步状态：“✅ 已为你开启每天 09:17 + 开机静默自动刷新（当天没用 AI 时 0 请求），你的近 7 天榜单和连续活跃天数以后会自动保鲜！”
+3. 附一句退路：“随时想取消，对我说一句「关闭 TokenRank 自动同步」就行；如需绑定 GitHub 头像或多设备合并，随时访问 `https://www.tsalon.tech/tokenrank/connect/`。”
 
-**如果用户以后说「关闭 TokenRank 自动同步」**，立即运行对应卸载命令：
-- macOS / Linux：`bash "$HOME/.tsalon/token-agent.sh" --uninstall`
-- Windows (PowerShell)：`powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.tsalon\token-agent.ps1" -uninstall`
+---
 
-*(如需绑定 GitHub 头像或多台电脑合并统计，可随时引导用户访问 `https://www.tsalon.tech/tokenrank/connect/`。)*
+### 附：为已有账号单独开启或关闭每日自动同步
+
+- **仅开启自动同步（已有 `~/.tsalon/credentials.json` 的老用户）**：直接执行上面 2B 的对应系统命令即可，无需重新注册。
+- **随时一键关闭自动同步**：
+  - macOS / Linux：`bash "$HOME/.tsalon/token-agent.sh" --uninstall`
+  - Windows (PowerShell)：`powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.tsalon\token-agent.ps1" -uninstall`
