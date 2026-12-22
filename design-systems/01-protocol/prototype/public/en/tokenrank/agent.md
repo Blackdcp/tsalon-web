@@ -1,14 +1,14 @@
 # T Salon TokenRank — AI Assistant Onboarding Guide
 
-This guide helps AI coding assistants (Antigravity, Claude Code, Codex, Cursor, OpenClaw, WorkBuddy, Windsurf, Trae, etc.) assist users in auditing their local AI coding token usage or joining the [T Salon TokenRank Leaderboard](https://www.tsalon.tech/en/tokenrank/) **with explicit user consent**.
+This guide helps AI coding assistants (Antigravity, Claude Code, Codex, Cursor, OpenClaw, WorkBuddy, Windsurf, Trae, etc.) give non-technical users a smooth, conversational way to audit their local AI token usage and join the [T Salon TokenRank Leaderboard](https://www.tsalon.tech/en/tokenrank/) **with explicit user consent**.
 
 ## Safety & Transparency Commitments
 
-1. **Inspectable files — no blind pipe-to-shell**: This guide avoids `curl | bash` and `irm | iex`. Download the two plain, readable Node.js ESM scripts into `~/.tsalon/` first so you or the user can inspect them before execution.
-2. **Aggregate counts only — zero source/prompt leakage**: The script reads only aggregate token counts and model IDs from local AI tools (Codex, Claude Code, Antigravity, Cursor, Cherry Studio, WorkBuddy, etc.). **Source code, file paths, conversation prompts, environment variables, and secrets never leave the device.**
-3. **Read-only local checkup first**: Always start with `--dry-run` (zero network upload). Only upload after the user explicitly confirms they want to appear on the leaderboard and provides a display nickname.
-4. **Credentials stay out of chat**: `--join --name="<nickname>"` saves the upload token privately to `~/.tsalon/credentials.json` (`0600`) and **never prints the token to stdout or chat logs**.
-5. **No silent background daemons**: Default commands are strictly one-shot and exit immediately. Do not install any scheduled tasks unless the user explicitly asks for automatic daily sync.
+1. **Readable files — no `curl | bash` or `irm | iex`**: Download the two plain Node.js ESM files (`codex-ledger.mjs`, `agent.mjs`) first so you and the user can inspect them freely.
+2. **Aggregate counts only — zero source/prompt leakage**: Only aggregate token counts and model IDs from local AI tools (Codex, Claude Code, Antigravity, Cursor, Cherry Studio, WorkBuddy, etc.) are read. **Source code, file paths, prompts, env vars, and secrets never leave the device.**
+3. **Local checkup first, guided consent second**: Always run read-only `--dry-run` first (zero upload). Only upload after the user replies with consent and a display nickname.
+4. **Credentials stay out of chat**: `--join --name="<nickname>"` saves the upload token privately to `~/.tsalon/credentials.json` (`0600`) and **never prints it to stdout or chat logs**.
+5. **No silent background daemons**: Default commands are strictly one-shot. Never install background scheduled tasks unless the user explicitly asks.
 
 ---
 
@@ -16,7 +16,7 @@ This guide helps AI coding assistants (Antigravity, Claude Code, Codex, Cursor, 
 
 ### Step 1: Download the readable scripts into `~/.tsalon/`
 
-Ensure Node.js 18+ is available (Node 22.5+ includes built-in `node:sqlite`). Download these two readable files into `~/.tsalon/`:
+Ensure Node.js 18+ is available (Node 22.5+ includes built-in `node:sqlite`), then download:
 
 - `https://www.tsalon.tech/scripts/codex-ledger.mjs` -> `~/.tsalon/codex-ledger.mjs`
 - `https://www.tsalon.tech/scripts/agent.mjs` -> `~/.tsalon/agent.mjs`
@@ -35,45 +35,46 @@ Invoke-WebRequest -Uri "https://www.tsalon.tech/scripts/codex-ledger.mjs" -OutFi
 Invoke-WebRequest -Uri "https://www.tsalon.tech/scripts/agent.mjs" -OutFile (Join-Path $d "agent.mjs") -UseBasicParsing
 ```
 
-*(Optional: on Node versions older than `v22.5.0`, also download `sql-wasm.cjs` and `sql-wasm.wasm` from `https://www.tsalon.tech/scripts/` into `~/.tsalon/`.)*
+*(Optional: on Node < `v22.5.0`, also download `sql-wasm.cjs` and `sql-wasm.wasm` from `https://www.tsalon.tech/scripts/`.)*
 
 ---
 
-### Step 2: Run a Read-Only Local Checkup (`--dry-run`)
+### Step 2: Run Read-Only Checkup & Proactively Guide the Next Step
 
 ```bash
 node --no-warnings "$HOME/.tsalon/agent.mjs" --dry-run
 ```
 *(In Windows PowerShell, replace `$HOME` with `$env:USERPROFILE`.)*
 
-Summarize the output in friendly, plain language for the user (avoid dumping raw logs):
-- Last 7 days total tokens, net tokens (excluding cache), cache read share, active days, and top tool;
-- Lifetime scanned total and detected tools;
-- Reassure the user that everything ran locally and nothing has been uploaded.
-- If you are running inside a restricted OS sandbox (where folders like `~/.gemini`, `~/.claude`, or `~/Library/Application Support` may be inaccessible), let the user know which tool directories could not be read under the sandbox so they can optionally re-run outside the sandbox for full coverage.
+Reply with a friendly, concise summary in plain English (avoid dumping raw terminal logs):
+1. Show a clean receipt: **Last 7 days total**, **Net tokens (no cache)**, **Cache read share**, **Active days**, **Top tool**, and **All-time scanned total**.
+2. Add 1–2 sentences of plain-language context (e.g., high cache read share means actual API cost is much lower than raw volume).
+3. If running inside a restricted OS sandbox where certain folders (e.g. `~/.gemini`, `~/.claude`, `~/Library/Application Support`) were inaccessible, mention it briefly and note you can request full local read permission when syncing.
+4. Reassure the user that **nothing has been uploaded yet**.
+5. **Proactively guide the next reply so joining feels effortless**:
+   - If the receipt shows `TokenRank Profile: Not joined yet`, close with an inviting prompt:
+     > 🏆 **Want to put these stats on the T Salon Leaderboard?** (No signup, no GitHub required, 5 seconds, no background daemon)
+     > 👉 **Just reply with the display nickname you'd like** (2–24 chars, e.g. `Alex`) and I'll publish your stats and send back your personal dashboard link! *(Or reply "skip" to keep it local.)*
+   - If the receipt shows `TokenRank Profile: <name>`, close with:
+     > 🔄 You're already on the board as **<name>** — just reply **"update"** and I'll refresh your latest stats!
 
 ---
 
-### Step 3: Zero-Login Join or Re-Sync (Only After User Consent)
+### Step 3: Publish on User Reply & Deliver Dashboard Link
 
-If the user has not yet confirmed joining or chosen a nickname, ask:
-> "Would you like to publish these aggregate numbers to the T Salon TokenRank leaderboard? What display nickname (2–24 characters) would you like to use?"
-
-Once confirmed, run:
+As soon as the user replies with a nickname (e.g. `Alex`), run:
 
 ```bash
 node --no-warnings "$HOME/.tsalon/agent.mjs" --join --name="Alex"
 ```
 
-- First run creates a zero-login profile and saves credentials privately in `~/.tsalon/credentials.json` without printing any token.
-- Subsequent runs automatically reuse the saved profile (no duplicate accounts), or you can run:
+For returning users who reply "update":
 
 ```bash
 node --no-warnings "$HOME/.tsalon/agent.mjs" --sync
 ```
 
-Share the printed **personal dashboard URL** (`https://www.tsalon.tech/en/tokenrank/user/<userId>/`) and **leaderboard URL** (`https://www.tsalon.tech/en/tokenrank/`) with the user.
-
-- Connect page & optional GitHub linking: `https://www.tsalon.tech/en/tokenrank/connect/`
-- Methodology & definitions: `https://www.tsalon.tech/en/tokenrank/methodology/`
-- Open JSON dataset (CC BY 4.0): `https://www.tsalon.tech/tokenrank/stats.json`
+Once uploaded, congratulate the user and share:
+1. Their clickable **personal dashboard URL** (`https://www.tsalon.tech/en/tokenrank/user/<userId>/`)
+2. The **full leaderboard URL** (`https://www.tsalon.tech/en/tokenrank/` — Developers, Tools, and Models boards + shareable poster)
+3. A brief closing note that they can say *"refresh my TokenRank"* anytime to update, or visit `https://www.tsalon.tech/en/tokenrank/connect/` later if they ever want to link GitHub across multiple machines.

@@ -1,11 +1,11 @@
 ---
 name: tsalon-tokenrank
-description: Audit local AI coding token usage (Codex, Claude Code, Antigravity, Cursor, Cherry Studio, WorkBuddy) locally with zero uploads, or optionally sync aggregate usage to the T Salon TokenRank leaderboard without GitHub login. Use when the user asks to check how many AI tokens they used, generate a local token receipt, join TokenRank, or refresh their TokenRank stats.
+description: Audit local AI coding token usage (Codex, Claude Code, Antigravity, Cursor, Cherry Studio, WorkBuddy) locally with zero uploads, guide the user to pick a nickname, and optionally sync aggregate usage to the T Salon TokenRank leaderboard without GitHub login. Use when the user asks to check how many AI tokens they used, generate a local token receipt, join TokenRank, or refresh their TokenRank stats.
 ---
 
 # T Salon TokenRank Skill
 
-Help users check their local AI coding token consumption privately or sync aggregate metrics to [T Salon TokenRank](https://www.tsalon.tech/tokenrank/) with zero terminal friction.
+Give users a smooth, conversational way to check their local AI coding token usage privately and join [T Salon TokenRank](https://www.tsalon.tech/tokenrank/) with zero terminal friction.
 
 ## Guardrails & User Consent
 
@@ -20,14 +20,17 @@ Help users check their local AI coding token consumption privately or sync aggre
 1. **Fetch readable scripts into `~/.tsalon/`** (refresh if missing or older than 24h):
    - `https://www.tsalon.tech/scripts/codex-ledger.mjs` -> `~/.tsalon/codex-ledger.mjs`
    - `https://www.tsalon.tech/scripts/agent.mjs` -> `~/.tsalon/agent.mjs`
-2. **Local checkup (default first step, zero network upload)**:
+2. **Local checkup & guided next step (zero network upload)**:
    - Run `node --no-warnings ~/.tsalon/agent.mjs --dry-run` (on Windows PowerShell use `$env:USERPROFILE\.tsalon\agent.mjs`).
    - Summarize 7-day total, net tokens, cache read rate, active days, top tool, and lifetime total in concise plain language matching the user's language.
-   - If running in a restricted sandbox that cannot read certain tool folders (such as `~/.gemini` or `~/Library/Application Support`), mention that transparently so the user knows why a tool might be omitted.
-3. **Join or re-sync (only when the user asks to publish/update on TokenRank)**:
-   - If the user already has `~/.tsalon/credentials.json` and asks to update, run `node --no-warnings ~/.tsalon/agent.mjs --sync`.
-   - For first-time join with user-chosen nickname `<name>`, run `node --no-warnings ~/.tsalon/agent.mjs --join --name="<name>"`.
-   - Return the printed personal dashboard URL and leaderboard URL (`https://www.tsalon.tech/tokenrank/`).
+   - If running in a restricted sandbox that cannot read certain tool folders (such as `~/.gemini` or `~/Library/Application Support`), mention that transparently.
+   - Reassure the user nothing has been uploaded yet, then **proactively prompt the user** at the end of your reply:
+     - If `TokenRank Profile: Not joined yet`: invite them to simply reply with a display nickname (2–24 chars) to join the leaderboard in 5 seconds (no GitHub login, no background daemon), or say "skip".
+     - If already joined (`TokenRank Profile: <name>`): invite them to reply "update" to refresh their rank.
+3. **Join or re-sync (when the user replies with a nickname or asks to update)**:
+   - First-time join with nickname `<name>`: run `node --no-warnings ~/.tsalon/agent.mjs --join --name="<name>"`.
+   - Returning user update: run `node --no-warnings ~/.tsalon/agent.mjs --sync`.
+   - Return the printed personal dashboard URL and leaderboard URL (`https://www.tsalon.tech/tokenrank/`), and remind them they can ask to refresh anytime.
 
 Full bilingual guide:
 - Chinese: `https://www.tsalon.tech/tokenrank/agent.md`

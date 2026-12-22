@@ -18,7 +18,7 @@ if (session?.user?.id) {
   await saveUserInfo(session.user.id, { name, login, image });
 }
 
-const aiPromptZh = '帮我阅读 https://www.tsalon.tech/tokenrank/agent.md ，先只在本机跑一次只读体检，用人话总结我最近 7 天和历史累计用了多少 AI Token；我看完确认后再决定要不要填昵称上 T Salon 排行榜。';
+const aiPromptZh = '帮我按 https://www.tsalon.tech/tokenrank/agent.md 查一下我最近 7 天用了多少 AI Token，看完后引导我填个昵称上 T Salon 排行榜。';
 const dryRunMac = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run`;
 const dryRunWin = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -dryRun"`;
 const macOneShot = uploadToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${uploadToken}"` : '';

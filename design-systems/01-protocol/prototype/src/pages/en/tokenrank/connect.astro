@@ -20,7 +20,7 @@ if (session?.user?.id) {
 }
 
 const displayToken = uploadToken || '';
-const aiPromptEn = 'Please read https://www.tsalon.tech/en/tokenrank/agent.md and run a read-only local checkup first, then summarize my last 7 days and lifetime AI token usage in plain English. Wait for my confirmation and display nickname before uploading anything to T Salon TokenRank.';
+const aiPromptEn = 'Check my last 7 days of AI token usage following https://www.tsalon.tech/en/tokenrank/agent.md, and then guide me to pick a nickname to join the T Salon TokenRank leaderboard.';
 const dryRunMac = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run`;
 const dryRunWin = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -dryRun"`;
 const macOneShot = displayToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${displayToken}"` : '';

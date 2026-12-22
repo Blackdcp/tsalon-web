@@ -1744,8 +1744,14 @@ async function main() {
     } else {
       console.log('  Last 7 Days Total  : 0 (no local AI coding logs detected yet)');
     }
+    const savedCred = readSavedCredential(home, host);
     console.log('------------------------------------------------');
     console.log(`  All-Time Scanned   : ${totalAll.toLocaleString()} (Cache Read ${lifetimeCachePct}%)`);
+    if (savedCred?.name) {
+      console.log(`  TokenRank Profile  : ${savedCred.name} (already joined; re-sync anytime with --sync)`);
+    } else {
+      console.log('  TokenRank Profile  : Not joined yet (zero-login join: --join --name="<nickname>")');
+    }
     console.log('------------------------------------------------');
     console.log('  🔒 Local-only checkup complete. Nothing was uploaded or installed.');
     console.log(`  👉 Join the leaderboard (no GitHub login required): ${host.replace(/\/$/, '')}/tokenrank/connect/`);
