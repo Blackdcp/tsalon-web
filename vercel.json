@@ -59,7 +59,7 @@
       ]
     },
     {
-      "source": "/(en/)?(llms|llms-full)\\.txt",
+      "source": "/(llms|llms-full)\\.txt",
       "headers": [
         {
           "key": "Cache-Control",
@@ -68,7 +68,25 @@
       ]
     },
     {
-      "source": "/(en/)?(content-index|search)\\.json",
+      "source": "/en/(llms|llms-full)\\.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(content-index|search)\\.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/en/(content-index|search)\\.json",
       "headers": [
         {
           "key": "Cache-Control",

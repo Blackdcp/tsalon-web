@@ -235,7 +235,17 @@
     "https://www.tsalon.tech/compare/sonnet-vs-codex-vs-deepseek-vs-gemini-coding-cost/",
     "https://www.tsalon.tech/compare/cursor-500-fast-requests-vs-claude-5-hour-window/",
     "https://www.tsalon.tech/calculator/",
-    "https://www.tsalon.tech/reports/"
+    "https://www.tsalon.tech/reports/",
+    "https://www.tsalon.tech/errors/",
+    "https://www.tsalon.tech/errors/claude-5-hour-limit-reached/",
+    "https://www.tsalon.tech/errors/claude-weekly-limit-exhausted/",
+    "https://www.tsalon.tech/errors/codex-usage-limit-and-reset-card/",
+    "https://www.tsalon.tech/errors/prompt-cache-miss-high-cost/",
+    "https://www.tsalon.tech/errors/cursor-fast-requests-exhausted/",
+    "https://www.tsalon.tech/errors/grok-supergrok-rate-limit/",
+    "https://www.tsalon.tech/errors/claude-code-context-window-full/",
+    "https://www.tsalon.tech/errors/openai-codex-sandbox-limit/",
+    "https://www.tsalon.tech/errors/gemini-cli-quota-exceeded-429/"
   ],
   "history": [
     {
@@ -653,6 +663,23 @@
         "https://www.tsalon.tech/compare/cursor-500-fast-requests-vs-claude-5-hour-window/",
         "https://www.tsalon.tech/calculator/",
         "https://www.tsalon.tech/reports/"
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "count": 10,
+      "remainAfter": 0,
+      "urls": [
+        "https://www.tsalon.tech/errors/",
+        "https://www.tsalon.tech/errors/claude-5-hour-limit-reached/",
+        "https://www.tsalon.tech/errors/claude-weekly-limit-exhausted/",
+        "https://www.tsalon.tech/errors/codex-usage-limit-and-reset-card/",
+        "https://www.tsalon.tech/errors/prompt-cache-miss-high-cost/",
+        "https://www.tsalon.tech/errors/cursor-fast-requests-exhausted/",
+        "https://www.tsalon.tech/errors/grok-supergrok-rate-limit/",
+        "https://www.tsalon.tech/errors/claude-code-context-window-full/",
+        "https://www.tsalon.tech/errors/openai-codex-sandbox-limit/",
+        "https://www.tsalon.tech/errors/gemini-cli-quota-exceeded-429/"
       ]
     }
   ]
