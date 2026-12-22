@@ -256,6 +256,10 @@ test('scheduled runs self-migrate old schedules exactly once before continuing t
   assert.match(windows, /Set-Content -LiteralPath \$scheduleVersionPath .*'4'/);
   assert.match(unix, /--uninstall/);
   assert.match(windows, /\[switch\]\$uninstall/);
+  assert.match(unix, /credentials\.json/);
+  assert.match(windows, /credentials\.json/);
+  assert.match(unix, /--register-only/);
+  assert.match(windows, /\[switch\]\$registerOnly/);
   assert.match(unix, /next-sync-after/);
   assert.match(windows, /next-sync-after/);
 });

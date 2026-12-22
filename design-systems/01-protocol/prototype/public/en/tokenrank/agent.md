@@ -77,4 +77,32 @@ node --no-warnings "$HOME/.tsalon/agent.mjs" --sync
 Once uploaded, congratulate the user and share:
 1. Their clickable **personal dashboard URL** (`https://www.tsalon.tech/en/tokenrank/user/<userId>/`)
 2. The **full leaderboard URL** (`https://www.tsalon.tech/en/tokenrank/` — Developers, Tools, and Models boards + shareable poster)
-3. A brief closing note that they can say *"refresh my TokenRank"* anytime to update, or visit `https://www.tsalon.tech/en/tokenrank/connect/` later if they ever want to link GitHub across multiple machines.
+3. Proactively offer optional daily auto-sync right at the end:
+   > ⏰ **Want to enable automatic daily rank updates at 09:17?**
+   > It keeps your 7-day board & active streak fresh automatically — **zero network requests on days you don't code, and removable anytime with one message**.
+   > 👉 **Reply "enable auto-sync"** to set it up now! *(Or reply "skip" to update manually anytime.)*
+
+---
+
+### Step 4: Enable Daily Auto-Sync (Only After Explicit User Confirmation)
+
+When the user replies to enable daily auto-sync, download the readable installer into `~/.tsalon/` and run registration (reuses `~/.tsalon/credentials.json` privately — **no token in CLI args or chat**):
+
+**macOS / Linux:**
+```bash
+curl -fsSL "https://www.tsalon.tech/scripts/token-agent.sh?v=9" -o "$HOME/.tsalon/token-agent.sh" && \
+bash "$HOME/.tsalon/token-agent.sh" --install --register-only
+```
+
+**Windows (PowerShell):**
+```powershell
+$p = Join-Path $env:USERPROFILE ".tsalon\token-agent.ps1"
+Invoke-WebRequest -Uri "https://www.tsalon.tech/scripts/token-agent.ps1?v=9" -OutFile $p -UseBasicParsing
+powershell -NoProfile -ExecutionPolicy Bypass -File $p -install -registerOnly
+```
+
+Confirm that daily 09:17 + login auto-sync is enabled, and mention they can say *"disable TokenRank auto-sync"* anytime to remove it cleanly:
+- macOS / Linux: `bash "$HOME/.tsalon/token-agent.sh" --uninstall`
+- Windows (PowerShell): `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.tsalon\token-agent.ps1" -uninstall`
+
+*(For GitHub avatar & multi-machine merging, users can visit `https://www.tsalon.tech/en/tokenrank/connect/` anytime.)*

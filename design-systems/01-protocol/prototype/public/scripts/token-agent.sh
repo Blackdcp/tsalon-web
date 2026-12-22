@@ -10,6 +10,7 @@ INSTALL=0
 UNINSTALL=0
 SCHEDULED_RUN=0
 DRY_RUN=0
+REGISTER_ONLY=0
 
 for arg in "$@"; do
   case "$arg" in
@@ -19,6 +20,7 @@ for arg in "$@"; do
     --uninstall) UNINSTALL=1 ;;
     --scheduled-run) SCHEDULED_RUN=1 ;;
     --dry-run|--local) DRY_RUN=1 ;;
+    --register-only) REGISTER_ONLY=1 ;;
   esac
 done
 
@@ -43,18 +45,23 @@ if [ "$UNINSTALL" -eq 1 ]; then
   exit 0
 fi
 
+HAS_SAVED_CREDS=0
+if [ -s "$TSALON_DIR/credentials.json" ]; then
+  HAS_SAVED_CREDS=1
+fi
+
 if [ "$DRY_RUN" -eq 1 ] && [ -z "$TOKEN" ]; then
   TOKEN="dry-run"
 fi
 
-if [ -z "$TOKEN" ]; then
-  echo "❌ Error: --token is required (or pass --dry-run for local checkup)."
+if [ -z "$TOKEN" ] && [ "$HAS_SAVED_CREDS" -eq 0 ]; then
+  echo "❌ Error: --token is required (or pass --dry-run for local checkup, or join first so ~/.tsalon/credentials.json exists)."
   exit 1
 fi
 
 # Values are embedded into a user-owned scheduler file. Restrict their syntax
 # so a copied/modified install command cannot inject shell or XML fragments.
-if ! printf '%s' "$TOKEN" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+if [ -n "$TOKEN" ] && ! printf '%s' "$TOKEN" | grep -Eq '^[A-Za-z0-9._-]+$'; then
   echo "❌ Error: invalid upload token format."
   exit 1
 fi
@@ -163,13 +170,17 @@ install_macos_launch_agent() {
     node_bin_dir="$(dirname "$detected_node")"
   fi
 
+  local token_arg=""
+  if [ -n "$TOKEN" ]; then
+    token_arg="--token='$TOKEN' "
+  fi
   mkdir -p "$launch_dir"
   cat > "$runner" <<EOF
 #!/bin/bash
 ${node_bin_dir:+export PATH="$node_bin_dir:\$PATH"}
 SCRIPT="\$(/usr/bin/curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')" || { echo "❌ Error: failed to download token-agent.sh in launchd."; exit 1; }
 [ -n "\$SCRIPT" ] || { echo "❌ Error: downloaded empty token-agent.sh in launchd."; exit 1; }
-exec /bin/bash -c "\$SCRIPT" -- --token='$TOKEN' --host='$HOST' --scheduled-run
+exec /bin/bash -c "\$SCRIPT" -- ${token_arg}--host='$HOST' --scheduled-run
 EOF
   chmod 700 "$runner"
 
@@ -223,9 +234,13 @@ EOF
 }
 
 install_linux_cron() {
+  local token_arg=""
+  if [ -n "$TOKEN" ]; then
+    token_arg="--token='$TOKEN' "
+  fi
   local reboot_line line
-  reboot_line="@reboot /bin/bash -c \"\$(curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')\" -- --token='$TOKEN' --host='$HOST' --scheduled-run >> '$TSALON_DIR/agent.log' 2>&1"
-  line="17 9 * * * /bin/bash -c \"\$(curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')\" -- --token='$TOKEN' --host='$HOST' --scheduled-run >> '$TSALON_DIR/agent.log' 2>&1"
+  reboot_line="@reboot /bin/bash -c \"\$(curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')\" -- ${token_arg}--host='$HOST' --scheduled-run >> '$TSALON_DIR/agent.log' 2>&1"
+  line="17 9 * * * /bin/bash -c \"\$(curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')\" -- ${token_arg}--host='$HOST' --scheduled-run >> '$TSALON_DIR/agent.log' 2>&1"
   (crontab -l 2>/dev/null | grep -v 'tsalon.tech/scripts/token-agent.sh'; printf '%s\n' "$reboot_line" "$line") | crontab -
   echo "✓ Linux background upload installed (at startup + daily at 09:17)."
 }
@@ -241,6 +256,9 @@ if [ "$SCHEDULED_RUN" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] && [ "$INSTALL" -eq 1 ]; t
   elif command -v crontab >/dev/null 2>&1; then
     install_linux_cron
     mark_schedule_v4
+    if [ "$REGISTER_ONLY" -eq 1 ]; then
+      exit 0
+    fi
   fi
 fi
 
@@ -339,8 +357,12 @@ fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
   "$NODE_CMD" "$TSALON_DIR/agent.mjs" --dry-run --host="$HOST"
-elif [ "$SCHEDULED_RUN" -eq 1 ]; then
+elif [ -n "$TOKEN" ] && [ "$SCHEDULED_RUN" -eq 1 ]; then
   "$NODE_CMD" "$TSALON_DIR/agent.mjs" --token="$TOKEN" --host="$HOST" --scheduled-run
-else
+elif [ -n "$TOKEN" ]; then
   "$NODE_CMD" "$TSALON_DIR/agent.mjs" --token="$TOKEN" --host="$HOST"
+elif [ "$SCHEDULED_RUN" -eq 1 ]; then
+  "$NODE_CMD" "$TSALON_DIR/agent.mjs" --sync --host="$HOST" --scheduled-run
+else
+  "$NODE_CMD" "$TSALON_DIR/agent.mjs" --sync --host="$HOST"
 fi

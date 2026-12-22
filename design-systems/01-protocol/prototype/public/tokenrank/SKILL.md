@@ -30,7 +30,11 @@ Give users a smooth, conversational way to check their local AI coding token usa
 3. **Join or re-sync (when the user replies with a nickname or asks to update)**:
    - First-time join with nickname `<name>`: run `node --no-warnings ~/.tsalon/agent.mjs --join --name="<name>"`.
    - Returning user update: run `node --no-warnings ~/.tsalon/agent.mjs --sync`.
-   - Return the printed personal dashboard URL and leaderboard URL (`https://www.tsalon.tech/tokenrank/`), and remind them they can ask to refresh anytime.
+   - Return the printed personal dashboard URL and leaderboard URL (`https://www.tsalon.tech/tokenrank/`), then **proactively offer optional daily 09:17 auto-sync** (mention zero requests when idle and one-sentence uninstall anytime).
+4. **Optional daily auto-sync & uninstall (only after explicit user confirmation)**:
+   - Enable (macOS/Linux): download `token-agent.sh?v=9` to `~/.tsalon/token-agent.sh` and run `bash "$HOME/.tsalon/token-agent.sh" --install --register-only`.
+   - Enable (Windows): download `token-agent.ps1?v=9` to `$env:USERPROFILE\.tsalon\token-agent.ps1` and run `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.tsalon\token-agent.ps1" -install -registerOnly`.
+   - Disable anytime: run the same script with `--uninstall` (macOS/Linux) or `-uninstall` (Windows).
 
 Full bilingual guide:
 - Chinese: `https://www.tsalon.tech/tokenrank/agent.md`

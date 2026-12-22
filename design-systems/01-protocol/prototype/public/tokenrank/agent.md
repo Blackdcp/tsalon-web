@@ -78,6 +78,36 @@ node --no-warnings "$HOME/.tsalon/agent.mjs" --join --name="阿明"
 node --no-warnings "$HOME/.tsalon/agent.mjs" --sync
 ```
 
-**同步成功后，请立刻给用户一个有仪式感的收尾回复**：
+**同步成功后，请立刻给用户一个有仪式感的收尾回复，并顺手引导可选开启「每天自动更新」**：
 1. 恭喜上榜，并把终端返回的 **个人专属数据看板链接**（`https://www.tsalon.tech/tokenrank/user/<userId>/`）和 **T Salon 全站排行榜链接**（`https://www.tsalon.tech/tokenrank/`，含开发者榜 / 工具榜 / 模型榜与海报分享）直接展示给用户。
-2. 顺手留一句：“以后随时想刷新排名，跟我说一句「更新一下 TokenRank」就行；如果要绑定 GitHub 头像或多设备合并，随时去 `https://www.tsalon.tech/tokenrank/connect/` 绑定。”
+2. 紧接着用 2 句话自然地询问是否要开启每日自动刷新：
+   > ⏰ **要顺手开启「每天 09:17 自动帮你刷新排名」吗？**
+   > 这样你的近 7 天战绩和连续活跃天数每天都会自动保鲜——**没写代码时不联网，随时回一句「关闭自动同步」就能一键关闭**。
+   > 👉 **直接回复「开启自动同步」**我就帮你配好！（想以后手动更新回复「不用」就行，随时对我说「更新一下 TokenRank」即可。）
+
+---
+
+### 第 4 步：用户回复「开启自动同步」时，一键配置每日自动刷新（纯本地读取凭证，不暴露 Token）
+
+**只有在用户明确回复同意开启自动同步后**，下载可读的定时任务安装脚本到 `~/.tsalon/` 并执行一次注册（不重复扫描，1 秒完成，自动复用 `~/.tsalon/credentials.json`，**无需在命令里传 Token**）：
+
+**macOS / Linux：**
+```bash
+curl -fsSL "https://www.tsalon.tech/scripts/token-agent.sh?v=9" -o "$HOME/.tsalon/token-agent.sh" && \
+bash "$HOME/.tsalon/token-agent.sh" --install --register-only
+```
+
+**Windows (PowerShell)：**
+```powershell
+$p = Join-Path $env:USERPROFILE ".tsalon\token-agent.ps1"
+Invoke-WebRequest -Uri "https://www.tsalon.tech/scripts/token-agent.ps1?v=9" -OutFile $p -UseBasicParsing
+powershell -NoProfile -ExecutionPolicy Bypass -File $p -install -registerOnly
+```
+
+配置完成后告知用户：“✅ 已开启每天 09:17 + 开机自动静默同步！以后随时想取消，对我说一句「关闭 TokenRank 自动同步」就行。”
+
+**如果用户以后说「关闭 TokenRank 自动同步」**，立即运行对应卸载命令：
+- macOS / Linux：`bash "$HOME/.tsalon/token-agent.sh" --uninstall`
+- Windows (PowerShell)：`powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.tsalon\token-agent.ps1" -uninstall`
+
+*(如需绑定 GitHub 头像或多台电脑合并统计，可随时引导用户访问 `https://www.tsalon.tech/tokenrank/connect/`。)*

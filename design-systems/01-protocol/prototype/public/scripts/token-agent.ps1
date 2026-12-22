@@ -7,7 +7,8 @@ param(
     [switch]$scheduledRun,
     [switch]$install,
     [switch]$uninstall,
-    [switch]$dryRun
+    [switch]$dryRun,
+    [switch]$registerOnly
 )
 
 # Windows PowerShell otherwise decodes Node's UTF-8 output through the active
@@ -43,10 +44,11 @@ if ($scheduledRun -and (Test-Path -LiteralPath $scheduleV4Path) -and (Test-Path 
     } catch {}
 }
 
-# token: prefer -token, then env (so the one-liner above works)
+# token: prefer -token, then env, then ~/.tsalon/credentials.json (saved by --join)
 if (-not $token) { $token = $env:TSALON_TOKEN }
-if (-not $token -and -not $dryRun) {
-    Write-Host "[ERROR] Missing token. Pass -token <TOKEN>, set `$env:TSALON_TOKEN, or pass -dryRun for local checkup." -ForegroundColor Red
+$hasSavedCreds = Test-Path -LiteralPath (Join-Path $tsalonDir "credentials.json")
+if (-not $token -and -not $dryRun -and -not $hasSavedCreds) {
+    Write-Host "[ERROR] Missing token. Pass -token <TOKEN>, set `$env:TSALON_TOKEN, run --join first, or pass -dryRun for local checkup." -ForegroundColor Red
     exit 1
 }
 
@@ -159,9 +161,13 @@ try {
 # One-shot runs and -dryRun never silently install a background task.
 if (-not $dryRun -and ($install -or ($scheduledRun -and -not (Test-ScheduleV4)))) {
     $taskName = "TSalonTokenAgent"
-    $safeToken = $token -replace "'", "''"
     $safeHost = $host_url -replace "'", "''"
-    $bootstrapCmd = "& ([ScriptBlock]::Create((irm '$safeHost/scripts/token-agent.ps1?v=9' -Headers @{ 'Cache-Control' = 'no-cache' }))) -token '$safeToken' -host_url '$safeHost' -scheduledRun"
+    if ($token) {
+        $safeToken = $token -replace "'", "''"
+        $bootstrapCmd = "& ([ScriptBlock]::Create((irm '$safeHost/scripts/token-agent.ps1?v=9' -Headers @{ 'Cache-Control' = 'no-cache' }))) -token '$safeToken' -host_url '$safeHost' -scheduledRun"
+    } else {
+        $bootstrapCmd = "& ([ScriptBlock]::Create((irm '$safeHost/scripts/token-agent.ps1?v=9' -Headers @{ 'Cache-Control' = 'no-cache' }))) -host_url '$safeHost' -scheduledRun"
+    }
     $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($bootstrapCmd))
     $runnerPath = Join-Path $tsalonDir 'run-agent-hidden.vbs'
     $vbsCommand = 'powershell.exe -NoProfile -NonInteractive -EncodedCommand ' + $encodedCommand
@@ -185,6 +191,11 @@ WScript.Quit exitCode
         Write-Host "[WARN] Could not register scheduled task: $_" -ForegroundColor Yellow
         Write-Host "   The scan will continue; re-run this command to retry auto-start setup." -ForegroundColor Yellow
     }
+}
+
+if ($registerOnly) {
+    Write-Host "[OK] Auto-sync registration complete (at login + daily at 09:17)." -ForegroundColor Green
+    exit 0
 }
 
 # ---------- run once, now (output shown in this window AND appended to a shared log) ----------
@@ -216,13 +227,23 @@ try {
             $logWriter.WriteLine($_)
             $_
         }
-    } elseif ($scheduledRun) {
+    } elseif ($token -and $scheduledRun) {
         & $nodeExe --no-warnings $agentPath --token=$token --host=$host_url --scheduled-run 2>&1 | ForEach-Object {
             $logWriter.WriteLine($_)
             $_
         }
-    } else {
+    } elseif ($token) {
         & $nodeExe --no-warnings $agentPath --token=$token --host=$host_url 2>&1 | ForEach-Object {
+            $logWriter.WriteLine($_)
+            $_
+        }
+    } elseif ($scheduledRun) {
+        & $nodeExe --no-warnings $agentPath --sync --host=$host_url --scheduled-run 2>&1 | ForEach-Object {
+            $logWriter.WriteLine($_)
+            $_
+        }
+    } else {
+        & $nodeExe --no-warnings $agentPath --sync --host=$host_url 2>&1 | ForEach-Object {
             $logWriter.WriteLine($_)
             $_
         }
