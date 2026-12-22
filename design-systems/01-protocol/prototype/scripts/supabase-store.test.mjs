@@ -510,3 +510,54 @@ test('SupabaseRestClient omits Authorization Bearer for sb_secret_ keys and incl
   assert.equal(seen[1].apikey, 'eyJhbGciOi.eyJyb2xlIjo.sig123');
   assert.equal(seen[1].Authorization, 'Bearer eyJhbGciOi.eyJyb2xlIjo.sig123');
 });
+
+test('multi-model Antigravity daily history splits into per-model events and populates 7d leaderboard model breakdown', async () => {
+  const { client, tables } = createFakeSupabase();
+  const today = beijingDateString();
+  const sig = 'c'.repeat(64);
+  await sbSaveUserInfo(client, 'guest_112233445566', { name: 'GuestTester', login: '', image: '/icon-512x512.png' });
+  await sbUpdateTokenUsage(client, 'guest_112233445566', 'GuestTester', '/icon-512x512.png', {
+    antigravity: {
+      total: 1_000_000,
+      raw_total: 1_000_000,
+      in: 950_000,
+      out: 50_000,
+      cache_read: 800_000,
+      cache_write: 0,
+      model: 'gemini-4-neon',
+      models: {
+        'gemini-4-neon': { total: 600_000, in: 570_000, out: 30_000, cache_read: 480_000, cache_write: 0 },
+        'gemini-4-carbon': { total: 400_000, in: 380_000, out: 20_000, cache_read: 320_000, cache_write: 0 },
+      },
+    },
+  }, 'win-dev-1', {
+    historyData: {
+      [today]: {
+        antigravity: {
+          total: 1_000_000,
+          raw_total: 1_000_000,
+          in: 950_000,
+          out: 50_000,
+          cache_read: 800_000,
+          cache_write: 0,
+          model: 'gemini-4-neon',
+          day_signature: sig,
+          models: {
+            'gemini-4-neon': { total: 600_000, in: 570_000, out: 30_000, cache_read: 480_000, cache_write: 0 },
+            'gemini-4-carbon': { total: 400_000, in: 380_000, out: 20_000, cache_read: 320_000, cache_write: 0 },
+          },
+        },
+      },
+    },
+    historyCompleteTools: ['antigravity'],
+  });
+
+  const agRows = tables.tr_daily_events.filter((r) => r.user_id === 'guest_112233445566' && r.tool === 'antigravity');
+  assert.equal(agRows.length, 2, 'must emit separate daily rows for gemini-4-neon and gemini-4-carbon');
+  const board7d = await sbGetLeaderboard(client, 10, '7d', 'total');
+  assert.equal(board7d.length, 1);
+  assert.equal(board7d[0].tokens.antigravity.total, 1_000_000);
+  assert.equal(board7d[0].tokens.antigravity.models['gemini-4-neon'].total, 600_000);
+  assert.equal(board7d[0].tokens.antigravity.models['gemini-4-carbon'].total, 400_000);
+  assert.equal(board7d[0].activeDays, 1);
+});

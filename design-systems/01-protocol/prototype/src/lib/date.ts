@@ -21,3 +21,8 @@ export function beijingDateString(d: Date = new Date()): string {
 export function beijingDateNDaysAgo(n: number, base: Date = new Date()): string {
   return new Date(base.getTime() + SITE_TZ_OFFSET_HOURS * MS_PER_HOUR - n * MS_PER_DAY).toISOString().split('T')[0];
 }
+
+/** Beijing-time date and minute (`YYYY-MM-DD HH:mm`) for display timestamps. */
+export function beijingDateTimeString(d: Date = new Date()): string {
+  return new Date(d.getTime() + SITE_TZ_OFFSET_HOURS * MS_PER_HOUR).toISOString().slice(0, 16).replace('T', ' ');
+}

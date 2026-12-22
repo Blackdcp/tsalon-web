@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getLeaderboard } from '../../lib/kv';
-import { resolveRankQuery } from '../../lib/tokenrank-domain.mjs';
+import { computeBoardBreakdowns, resolveRankQuery } from '../../lib/tokenrank-domain.mjs';
 import { PRICING_SNAPSHOT_DATE } from '../../lib/token-pricing.mjs';
 
 export const prerender = false;
@@ -58,6 +58,7 @@ export const GET: APIRoute = async ({ request, site }) => {
     estimatedCostUsd += Number(user.metrics?.cost) || 0;
   }
 
+  const breakdowns = computeBoardBreakdowns(leaderboard, metricFilter);
   const body = {
     name: 'T Salon TokenRank',
     description:
@@ -87,6 +88,14 @@ export const GET: APIRoute = async ({ request, site }) => {
         developers,
         tokensNormalized: Number(toolTokens[tool] || 0),
       })),
+    models: breakdowns.models.slice(0, 20).map((m: any) => ({
+      model: m.model,
+      developers: m.users,
+      tokensTotal: m.total,
+      tokensNormalized: m.norm,
+      estimatedCostUsd: Number((m.cost || 0).toFixed(2)),
+      sharePct: m.sharePct,
+    })),
     topDevelopers: leaderboard.slice(0, 10).map((user, index) => ({
       rank: index + 1,
       name: user.name,
@@ -106,7 +115,8 @@ export const GET: APIRoute = async ({ request, site }) => {
   return new Response(JSON.stringify(body, null, 2), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600',
+      'Cache-Control': 'public, max-age=60, must-revalidate',
+      'Vercel-CDN-Cache-Control': 'public, s-maxage=600, stale-while-revalidate=3600',
     },
   });
 };

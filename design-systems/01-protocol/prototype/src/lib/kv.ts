@@ -11,10 +11,11 @@ import {
 } from './codex-ledger.ts';
 import { cachedRankRows, RANK_DATA_REVISION_KEY } from './rank-cache.ts';
 import { beijingDateString, beijingDateNDaysAgo } from './date.ts';
-import { PRICING_SNAPSHOT_DATE } from './token-pricing.mjs';
+import { PRICING_SNAPSHOT_DATE, normalizeModelId } from './token-pricing.mjs';
 import {
   aggregateRankEvents,
   dedupSignaturesOverlap,
+  expandDailyHistoryEvents,
   normalizeDeviceUpload,
   normalizeToolTokens,
   rankMetricsFromTokens,
@@ -71,6 +72,7 @@ export interface UserRankData {
   image: string;
   tokens: Record<string, any>;
   metrics: Record<RankMetric, number>;
+  activeDays?: number;
   updatedAt: string;
   createdAt?: string;
 }
@@ -547,34 +549,38 @@ export async function updateTokenUsageWithRedis(
       }> = [];
       for (const [tool, rawVal] of Object.entries(toolsObj as Record<string, any>)) {
         if (!incomingTools.has(tool)) continue;
-        const normalized = normalizeToolTokens(tool, rawVal);
-        const hVal = Number(normalized.total) || 0;
-        const rawTokens = Number(normalized.raw_total ?? normalized.total) || 0;
-        const normTokens = Number.isFinite(Number(normalized.norm))
-          ? Number(normalized.norm)
-          : hVal;
+        const expanded = expandDailyHistoryEvents(tool, rawVal, modelFor(tool));
+        const daySum = expanded.reduce((s, item) => s + (Number(item.total) || 0), 0);
         // Drop zeros only. The ONLY safe rejection for a past-day history entry is
         // a CUMULATIVE-DUMP misreport (agent sent its lifetime total as a day:
         // hVal ≈ deviceTotal). We must NOT drop legitimately large days just for
         // exceeding a median-derived cap — that silently zeroed out busy days
         // (e.g. 2026-08-10 reported 2.33B but 3×median was only 1.34B, so the
         // whole day was discarded and the personal page showed 0).
-        const isCumulativeDump = completeHistoryTools.size === 0 && deviceTotal > 0 && hVal > 0.5 * deviceTotal;
-        if (hVal <= 0 || isCumulativeDump) continue;
-        outEvents.push({
-          tool,
-          tokens: hVal,
-          rawTokens,
-          normTokens,
-          inTokens: Number(normalized.in) || 0,
-          outTokens: Number(normalized.out) || 0,
-          cacheReadTokens: Number(normalized.cache_read) || 0,
-          cacheWriteTokens: Number(normalized.cache_write) || 0,
-          costUsd: Number(normalized.cost) || 0,
-          model: normalized.model || modelFor(tool),
-          pricingEstimated: Boolean(normalized.pricing_estimated),
-          ...(normalized.day_signature ? { daySignature: normalized.day_signature } : {}),
-        });
+        const isCumulativeDump = completeHistoryTools.size === 0 && deviceTotal > 0 && daySum > 0.5 * deviceTotal;
+        if (daySum <= 0 || isCumulativeDump) continue;
+        for (const normalized of expanded) {
+          const hVal = Number(normalized.total) || 0;
+          const rawTokens = Number(normalized.raw_total ?? normalized.total) || 0;
+          const normTokens = Number.isFinite(Number(normalized.norm))
+            ? Number(normalized.norm)
+            : hVal;
+          if (hVal <= 0) continue;
+          outEvents.push({
+            tool,
+            tokens: hVal,
+            rawTokens,
+            normTokens,
+            inTokens: Number(normalized.in) || 0,
+            outTokens: Number(normalized.out) || 0,
+            cacheReadTokens: Number(normalized.cache_read) || 0,
+            cacheWriteTokens: Number(normalized.cache_write) || 0,
+            costUsd: Number(normalized.cost) || 0,
+            model: normalized.model || modelFor(tool),
+            pricingEstimated: Boolean(normalized.pricing_estimated),
+            ...(normalized.day_signature ? { daySignature: normalized.day_signature } : {}),
+          });
+        }
       }
       // Write every event for the day. No DAY_CAP truncation: a real busy day can
       // legitimately exceed any statistical cap, and the cumulative-dump guard
@@ -869,17 +875,18 @@ export async function updateTokenUsageWithRedis(
     if (incomingModels.length > 0) {
       const incomingModelTotal = incomingModels.reduce((sum, [, m]: [string, any]) => sum + (Number(m?.total) || 0), 0);
       for (const [mKey, mVal] of incomingModels as Array<[string, any]>) {
-        if (!target.models[mKey]) target.models[mKey] = { total: 0, norm: 0, cost: 0 };
+        const canonicalKey = normalizeModelId(mKey || tool).id;
+        if (!target.models[canonicalKey]) target.models[canonicalKey] = { total: 0, norm: 0, cost: 0 };
         const mTotal = Number(mVal.total) || 0;
         const mNorm = Number(mVal.norm ?? mVal.total) || 0;
         const mCost = Number.isFinite(Number(mVal.cost))
           ? Number(mVal.cost)
           : (Number.isFinite(Number(mVal.out)) || Number.isFinite(Number(mVal.cache_read))
-            ? Number(normalizeToolTokens(mKey, { ...mVal, model: mKey }).cost) || 0
+            ? Number(normalizeToolTokens(canonicalKey, { ...mVal, model: canonicalKey }).cost) || 0
             : (incomingModelTotal > 0 ? cost * (mTotal / incomingModelTotal) : 0));
-        target.models[mKey].total += mTotal;
-        target.models[mKey].norm += mNorm;
-        target.models[mKey].cost += mCost;
+        target.models[canonicalKey].total += mTotal;
+        target.models[canonicalKey].norm += mNorm;
+        target.models[canonicalKey].cost += mCost;
       }
     } else if (total > 0) {
       const modelKey = value.model || 'unknown';
@@ -1154,7 +1161,7 @@ async function loadLeaderboardWithRedis(kv: any, time: string, date: Date): Prom
 
     const aggregate = aggregateRankEvents(userEvents);
     if (aggregate.metrics.total > 0) {
-      aggregatedList.push({ ...baseData, tokens: aggregate.tokens, metrics: aggregate.metrics });
+      aggregatedList.push({ ...baseData, tokens: aggregate.tokens, metrics: aggregate.metrics, activeDays: aggregate.activeDays });
     }
   }
 

@@ -240,8 +240,12 @@ test('scheduled runs self-migrate old schedules exactly once before continuing t
   assert.match(unix, /\[ "\$SCHEDULED_RUN" -eq 1 \].*SCHEDULE_VERSION_FILE/s);
   assert.match(unix, /install_macos_launch_agent|install_linux_cron/);
   assert.match(windows, /\$scheduleVersionPath\s*=\s*Join-Path \$tsalonDir "schedule-v4"/);
-  assert.match(windows, /\$scheduledRun\s+-or\s+-not \(Test-ScheduleV4\)/);
+  assert.match(windows, /\$install\s+-or\s+\(\$scheduledRun\s+-and\s+-not \(Test-ScheduleV4\)\)/);
   assert.match(windows, /Set-Content -LiteralPath \$scheduleVersionPath .*'4'/);
+  assert.match(unix, /--uninstall/);
+  assert.match(windows, /\[switch\]\$uninstall/);
+  assert.match(unix, /next-sync-after/);
+  assert.match(windows, /next-sync-after/);
 });
 
 test('installers contain no 30-minute polling schedules or copy', () => {

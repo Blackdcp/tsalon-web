@@ -381,7 +381,7 @@ test('Antigravity parser extracts exact protobuf counters, dedupes request_id ac
   const convDir = path.join(home, '.gemini', 'antigravity', 'conversations');
   fs.mkdirSync(convDir, { recursive: true });
 
-  const makeGenBlob = (reqId, netIn, out, cacheRead, stepIdx) => {
+  const makeGenBlob = (reqId, netIn, out, cacheRead, stepIdx, modelId = '') => {
     const usageMsg = Buffer.concat([
       encodeVarintField(1, 1427),
       encodeVarintField(2, netIn),
@@ -389,7 +389,9 @@ test('Antigravity parser extracts exact protobuf counters, dedupes request_id ac
       encodeVarintField(5, cacheRead),
       encodeBytesField(7, Buffer.from(reqId, 'utf8')),
     ]);
-    const f1Msg = encodeBytesField(4, usageMsg);
+    const f1Parts = [encodeBytesField(4, usageMsg)];
+    if (modelId) f1Parts.push(encodeBytesField(19, Buffer.from(modelId, 'utf8')));
+    const f1Msg = Buffer.concat(f1Parts);
     const f2Packed = encodeVarint(stepIdx);
     return Buffer.concat([encodeBytesField(1, f1Msg), encodeBytesField(2, f2Packed)]);
   };
@@ -406,16 +408,16 @@ test('Antigravity parser extracts exact protobuf counters, dedupes request_id ac
     const insGen = db.prepare('INSERT INTO gen_metadata VALUES (?, ?)');
     calls.forEach((c, idx) => {
       insStep.run(c.stepIdx, makeStepMeta(c.ts));
-      insGen.run(idx, makeGenBlob(c.reqId, c.netIn, c.out, c.cacheRead, c.stepIdx));
+      insGen.run(idx, makeGenBlob(c.reqId, c.netIn, c.out, c.cacheRead, c.stepIdx, c.modelId || ''));
     });
     db.close();
   };
 
-  // Call 1 on 2026-12-10 Beijing; Call 2 at 17:00 UTC = 2026-12-11 01:00 Beijing
+  // Call 1 on 2026-12-10 Beijing (gemini-4-neon); Call 2 at 17:00 UTC = 2026-12-11 01:00 Beijing (no model -> unknown)
   const tsDay1 = Math.floor(Date.parse('2026-12-10T04:00:00Z') / 1000);
   const tsDay2 = Math.floor(Date.parse('2026-12-10T17:00:00Z') / 1000);
   createConvDb('conv-a.db', [
-    { reqId: 'req-unique-1', netIn: 10_000, out: 1_000, cacheRead: 90_000, stepIdx: 1, ts: tsDay1 },
+    { reqId: 'req-unique-1', netIn: 10_000, out: 1_000, cacheRead: 90_000, stepIdx: 1, ts: tsDay1, modelId: 'gemini-4-neon' },
     { reqId: 'req-shared-2', netIn: 20_000, out: 2_000, cacheRead: 180_000, stepIdx: 2, ts: tsDay2 },
   ]);
   // Duplicate request_id in conv-b must be counted ONCE
@@ -430,14 +432,35 @@ test('Antigravity parser extracts exact protobuf counters, dedupes request_id ac
   assert.equal(first.antigravity.in, 300_000);
   assert.equal(first.antigravity.out, 3_000);
   assert.equal(first.antigravity.cache_read, 270_000);
+  assert.equal(first.antigravity.models['gemini-4-neon'].total, 101_000);
+  assert.equal(first.antigravity.models.unknown.total, 202_000);
+  assert.equal(first.antigravity.model, 'gemini-4-neon');
   assert.ok(first.antigravity.dedup?.signature);
   assert.equal(first.history['2026-12-10'].antigravity.total, 101_000);
+  assert.equal(first.history['2026-12-10'].antigravity.models['gemini-4-neon'].total, 101_000);
   assert.equal(first.history['2026-12-11'].antigravity.total, 202_000);
-  assert.ok(fs.existsSync(path.join(home, '.tsalon', 'antigravity-cache-v1.json')));
+  assert.ok(fs.existsSync(path.join(home, '.tsalon', 'antigravity-cache-v2.json')));
 
   // Warm cache run must return identical result
   const second = await getAntigravityTokens(home);
   assert.deepEqual(second, first);
+
+  // WAL invalidation: updating the .db-wal without touching main .db must invalidate cache!
+  const walDbPath = path.join(convDir, 'conv-a.db');
+  const mainStat = fs.statSync(walDbPath);
+  const walDb = new DatabaseSync(walDbPath);
+  walDb.exec('PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0;');
+  walDb.prepare('INSERT INTO steps VALUES (?, ?)').run(3, makeStepMeta(tsDay1));
+  walDb.prepare('INSERT INTO gen_metadata VALUES (?, ?)').run(
+    2,
+    makeGenBlob('req-wal-3', 5_000, 500, 45_000, 3, 'gemini-4-carbon'),
+  );
+  // Restore main .db mtime to simulate an active WAL where main .db mtime hasn't changed yet
+  fs.utimesSync(walDbPath, mainStat.atime, mainStat.mtime);
+  const afterWal = await getAntigravityTokens(home);
+  walDb.close();
+  assert.equal(afterWal.antigravity.total, 353_500, 'WAL changes must invalidate Antigravity SQLite cache');
+  assert.equal(afterWal.antigravity.models['gemini-4-carbon'].total, 50_500);
 });
 
 test('multi-device integrity: unique random device_id, partial-scan preservation, synced-store dedup, and watermark reset recovery', async (t) => {

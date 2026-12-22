@@ -15,17 +15,61 @@ import { sendUploadPayload, normalizeCodexUsage, normalizeCachedModelId, readOff
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const AGENT_VERSION = 10;
+const AGENT_VERSION = 11;
 const MAX_WASM_DB_BYTES = 256 * 1024 * 1024;
+const SCHEDULED_COOLDOWN_SECONDS = 6 * 3600;
+
+function hasInstalledScheduler(home = os.homedir()) {
+  const tsalonDir = path.join(home, '.tsalon');
+  for (const marker of ['schedule-v1', 'schedule-v2', 'schedule-v3', 'schedule-v4', 'run-agent.sh', 'run-agent-hidden.vbs']) {
+    if (fileExists(path.join(tsalonDir, marker))) return true;
+  }
+  if (fileExists(path.join(home, 'Library', 'LaunchAgents', 'tech.tsalon.token-agent.plist'))) return true;
+  return false;
+}
 
 function needsScheduleUpgrade(result, home = os.homedir()) {
   const version = Number(result?.required_schedule_version) || 0;
   if (version < 1) return false;
+  // Never silently install a background scheduler on one-shot runs; only
+  // upgrade machines that already have an installed background scheduler.
+  if (!hasInstalledScheduler(home)) return false;
   try {
     return fs.readFileSync(path.join(home, '.tsalon', `schedule-v${version}`), 'utf8').trim() !== String(version);
   } catch {
     return true;
   }
+}
+
+function readSyncState(home) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(home, '.tsalon', 'sync-state.json'), 'utf8'));
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSyncState(home, state, nextAllowedEpochSec = 0) {
+  const dir = path.join(home, '.tsalon');
+  try {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(path.join(dir, 'sync-state.json'), JSON.stringify(state), { mode: 0o600 });
+    if (nextAllowedEpochSec > 0) {
+      fs.writeFileSync(path.join(dir, 'next-sync-after'), `${Math.floor(nextAllowedEpochSec)}\n`, { mode: 0o600 });
+    }
+  } catch {}
+}
+
+function computeContentFingerprint(payload) {
+  // Hash actual token data + full Codex ledger record content (including counters,
+  // models, and daily buckets — never turn_key-only manifest_hash).
+  const body = {
+    agent_version: payload.agent_version,
+    data: payload.data,
+    codex_records: payload.codex_ledger?.records || null,
+  };
+  return createHash('sha256').update(JSON.stringify(body)).digest('hex');
 }
 
 async function queueScheduleUpgrade(result, { home = os.homedir(), host, token } = {}) {
@@ -307,8 +351,28 @@ function mergeHistory(target, source) {
       if (!target[date][tool]) {
         target[date][tool] = { total: 0, raw_total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 };
       }
+      const dst = target[date][tool];
       for (const key of TOKEN_COUNTER_KEYS) {
-        target[date][tool][key] += Number(raw?.[key]) || 0;
+        dst[key] += Number(raw?.[key]) || 0;
+      }
+      if (raw?.model && (!dst.model || dst.model === 'unknown')) {
+        dst.model = raw.model;
+      }
+      if (raw?.day_signature && !dst.day_signature) {
+        dst.day_signature = raw.day_signature;
+      }
+      if (raw?.models && typeof raw.models === 'object' && !Array.isArray(raw.models)) {
+        if (!dst.models) dst.models = {};
+        for (const [mKey, mVal] of Object.entries(raw.models)) {
+          if (!mVal || typeof mVal !== 'object') continue;
+          if (!dst.models[mKey]) {
+            dst.models[mKey] = { total: 0, raw_total: 0, norm: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 };
+          }
+          for (const key of TOKEN_COUNTER_KEYS) {
+            dst.models[mKey][key] += Number(mVal[key]) || 0;
+          }
+          dst.models[mKey].norm += Number(mVal.norm) || Math.max(0, (Number(mVal.total) || 0) - (Number(mVal.cache_read) || 0) - (Number(mVal.cache_write) || 0));
+        }
       }
     }
   }
@@ -763,7 +827,7 @@ function getClaudeTokens(home) {
     }
   }
 
-  const dayMap = {}; // dateStr -> {total,raw_total,in,out,cache_read,cache_write,modelCounts,idHashes}
+  const dayMap = {}; // dateStr -> {total,raw_total,in,out,cache_read,cache_write,modelCounts,models,idHashes}
   const globalModelTotals = {}; // model -> { total, norm, in, out, cache_read, cache_write }
   const globalIdHashes = [];
   let jsonlTotal = 0;
@@ -773,7 +837,7 @@ function getClaudeTokens(home) {
     if (!dayMap[turn.date]) {
       dayMap[turn.date] = {
         total: 0, raw_total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0,
-        modelCounts: {}, idHashes: [],
+        modelCounts: {}, models: {}, idHashes: [],
       };
     }
     const m = dayMap[turn.date];
@@ -784,6 +848,17 @@ function getClaudeTokens(home) {
     m.cache_read += turn.cache_read;
     m.cache_write += turn.cache_write;
     m.modelCounts[turn.model] = (m.modelCounts[turn.model] || 0) + turn.total;
+    if (!m.models[turn.model]) {
+      m.models[turn.model] = { total: 0, raw_total: 0, norm: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 };
+    }
+    const dm = m.models[turn.model];
+    dm.total += turn.total;
+    dm.raw_total += turn.total;
+    dm.norm += Math.max(0, turn.total - turn.cache_read - turn.cache_write);
+    dm.in += turn.in;
+    dm.out += turn.out;
+    dm.cache_read += turn.cache_read;
+    dm.cache_write += turn.cache_write;
     m.idHashes.push(turn.idHash);
     globalIdHashes.push(turn.idHash);
     if (!globalModelTotals[turn.model]) {
@@ -832,6 +907,7 @@ function getClaudeTokens(home) {
         cache_read: m.cache_read,
         cache_write: m.cache_write,
         model: pickDominantModel(m.modelCounts),
+        ...(Object.keys(m.models).length > 0 ? { models: m.models } : {}),
         ...(daySig ? { day_signature: daySig } : {}),
       },
     };
@@ -962,14 +1038,28 @@ function parseAntigravityGenRows(genRows, dbNameHash) {
     const dataBuf = Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data);
     let f1Buf = null;
     let f2Buf = null;
+    let f3Buf = null;
     for (const fld of readProtoFields(dataBuf)) {
       if (fld.f === 1 && fld.wire === 2) f1Buf = fld.buf;
       else if (fld.f === 2 && fld.wire === 2) f2Buf = fld.buf;
+      else if (fld.f === 3 && fld.wire === 2) f3Buf = fld.buf;
     }
     if (!f1Buf) continue;
-    const f4 = readProtoFields(f1Buf).find((x) => x.f === 4 && x.wire === 2);
-    if (!f4) continue;
-    const usageFields = readProtoFields(f4.buf);
+    let f4Buf = null;
+    let rawModel = '';
+    for (const sub of readProtoFields(f1Buf)) {
+      if (sub.f === 4 && sub.wire === 2) f4Buf = sub.buf;
+      else if (sub.f === 19 && sub.wire === 2 && sub.buf.length > 0 && sub.buf.length <= 128) {
+        rawModel = Buffer.from(sub.buf).toString('utf8').trim();
+      }
+    }
+    if (!f4Buf) continue;
+    if (!rawModel && f3Buf) {
+      const f3Model = readProtoFields(f3Buf).find((x) => x.f === 28 && x.wire === 2 && x.buf.length > 0 && x.buf.length <= 128);
+      if (f3Model) rawModel = Buffer.from(f3Model.buf).toString('utf8').trim();
+    }
+    const model = rawModel ? normalizeCachedModelId(rawModel) : 'unknown';
+    const usageFields = readProtoFields(f4Buf);
     const netIn = Math.floor(usageFields.find((x) => x.f === 2 && x.wire === 0)?.val || 0);
     const out = Math.floor(usageFields.find((x) => x.f === 3 && x.wire === 0)?.val || 0);
     const cacheRead = Math.floor(usageFields.find((x) => x.f === 5 && x.wire === 0)?.val || 0);
@@ -981,7 +1071,7 @@ function parseAntigravityGenRows(genRows, dbNameHash) {
     const stepIndices = f2Buf ? readPackedVarints(f2Buf) : [];
     const firstStep = stepIndices.length ? stepIndices[0] : null;
     if (firstStep !== null) neededSteps.add(firstStep);
-    parsedGens.push({ reqHash, netIn, out, cacheRead, firstStep });
+    parsedGens.push({ reqHash, netIn, out, cacheRead, firstStep, model });
   }
   return { parsedGens, neededSteps };
 }
@@ -1027,7 +1117,7 @@ async function parseAntigravityConversationDb(dbPath, fileStat) {
       for (const g of parsedGens) {
         const day = (g.firstStep !== null && stepDayMap.get(g.firstStep)) || convDay;
         if (!day) continue;
-        entries.push([g.reqHash, day, g.netIn, g.out, g.cacheRead]);
+        entries.push([g.reqHash, day, g.netIn, g.out, g.cacheRead, g.model || 'unknown']);
       }
       db.close();
       return entries;
@@ -1083,7 +1173,7 @@ async function parseAntigravityConversationDb(dbPath, fileStat) {
     for (const g of parsedGens) {
       const day = (g.firstStep !== null && stepDayMap.get(g.firstStep)) || convDay;
       if (!day) continue;
-      entries.push([g.reqHash, day, g.netIn, g.out, g.cacheRead]);
+      entries.push([g.reqHash, day, g.netIn, g.out, g.cacheRead, g.model || 'unknown']);
     }
   } catch {
     // ignore invalid/locked DB
@@ -1124,44 +1214,67 @@ async function getAntigravityTokens(home) {
   }
 
   const cacheDir = path.join(home, '.tsalon');
-  const cachePath = path.join(cacheDir, 'antigravity-cache-v1.json');
+  const cachePath = path.join(cacheDir, 'antigravity-cache-v2.json');
   let cachedFiles = {};
   try {
     const parsed = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-    if (parsed?.version === 1 && parsed.files && typeof parsed.files === 'object') {
+    if (parsed?.version === 2 && parsed.files && typeof parsed.files === 'object') {
       cachedFiles = parsed.files;
     }
   } catch {}
 
   const nextCachedFiles = {};
-  const dedupedCalls = new Map(); // reqHash -> { day, netIn, out, cacheRead }
+  const dedupedCalls = new Map(); // reqHash -> { day, netIn, out, cacheRead, model }
   let parsedDbCount = 0;
 
   for (const dbPath of dbFiles) {
     let stat;
     try { stat = fs.statSync(dbPath); } catch { continue; }
-    const cacheKey = sha256Hex(`ag-db-v1|${safeRealpath(dbPath)}`);
+    // Include SQLite WAL file stat so uncheckpointed writes always invalidate cache.
+    let walSize = 0;
+    let walMtimeMs = 0;
+    try {
+      const walStat = fs.statSync(`${dbPath}-wal`);
+      if (walStat.isFile()) {
+        walSize = walStat.size;
+        walMtimeMs = walStat.mtimeMs;
+      }
+    } catch {}
+    const cacheKey = sha256Hex(`ag-db-v2|${safeRealpath(dbPath)}`);
     const cached = cachedFiles[cacheKey];
     let entries;
-    if (cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs && Array.isArray(cached.entries)) {
+    if (
+      cached
+      && cached.size === stat.size
+      && cached.mtimeMs === stat.mtimeMs
+      && (cached.walSize || 0) === walSize
+      && (cached.walMtimeMs || 0) === walMtimeMs
+      && Array.isArray(cached.entries)
+    ) {
       entries = cached.entries;
       nextCachedFiles[cacheKey] = cached;
     } else {
       entries = await parseAntigravityConversationDb(dbPath, stat);
       parsedDbCount++;
-      nextCachedFiles[cacheKey] = { size: stat.size, mtimeMs: stat.mtimeMs, entries };
+      nextCachedFiles[cacheKey] = { size: stat.size, mtimeMs: stat.mtimeMs, walSize, walMtimeMs, entries };
     }
     for (const entry of entries) {
       if (!Array.isArray(entry) || entry.length < 5) continue;
-      const [reqHash, day, netIn, out, cacheRead] = entry;
+      const [reqHash, day, netIn, out, cacheRead, rawModel] = entry;
       if (typeof reqHash !== 'string' || typeof day !== 'string') continue;
-      if (!dedupedCalls.has(reqHash)) {
-        dedupedCalls.set(reqHash, {
-          day,
-          netIn: Number(netIn) || 0,
-          out: Number(out) || 0,
-          cacheRead: Number(cacheRead) || 0,
-        });
+      const model = typeof rawModel === 'string' && rawModel ? normalizeCachedModelId(rawModel) : 'unknown';
+      const cand = {
+        day,
+        netIn: Number(netIn) || 0,
+        out: Number(out) || 0,
+        cacheRead: Number(cacheRead) || 0,
+        model,
+      };
+      const prev = dedupedCalls.get(reqHash);
+      const candTotal = cand.netIn + cand.out + cand.cacheRead;
+      const prevTotal = prev ? (prev.netIn + prev.out + prev.cacheRead) : -1;
+      if (!prev || candTotal > prevTotal || (candTotal === prevTotal && prev.model === 'unknown' && cand.model !== 'unknown')) {
+        dedupedCalls.set(reqHash, cand);
       }
     }
   }
@@ -1170,27 +1283,39 @@ async function getAntigravityTokens(home) {
     try {
       fs.mkdirSync(cacheDir, { recursive: true });
       const tmp = `${cachePath}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify({ version: 1, files: nextCachedFiles }));
+      fs.writeFileSync(tmp, JSON.stringify({ version: 2, files: nextCachedFiles }));
       fs.renameSync(tmp, cachePath);
     } catch {}
   }
 
   if (dedupedCalls.size > 0) {
     const dayMap = {};
+    const globalModelTotals = {};
     const allHashes = [];
     let total = 0, norm = 0, inp = 0, out = 0, cacheRead = 0;
     for (const [reqHash, call] of dedupedCalls.entries()) {
       const callIn = call.netIn + call.cacheRead;
       const callTotal = callIn + call.out;
       const callNorm = call.netIn + call.out;
+      const callModel = call.model || 'unknown';
       total += callTotal;
       norm += callNorm;
       inp += callIn;
       out += call.out;
       cacheRead += call.cacheRead;
       allHashes.push(reqHash);
+      if (!globalModelTotals[callModel]) {
+        globalModelTotals[callModel] = { total: 0, norm: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 };
+      }
+      const gm = globalModelTotals[callModel];
+      gm.total += callTotal;
+      gm.norm += callNorm;
+      gm.in += callIn;
+      gm.out += call.out;
+      gm.cache_read += call.cacheRead;
+
       if (!dayMap[call.day]) {
-        dayMap[call.day] = { total: 0, raw_total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0, hashes: [] };
+        dayMap[call.day] = { total: 0, raw_total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0, models: {}, hashes: [] };
       }
       const dm = dayMap[call.day];
       dm.total += callTotal;
@@ -1199,7 +1324,28 @@ async function getAntigravityTokens(home) {
       dm.out += call.out;
       dm.cache_read += call.cacheRead;
       dm.hashes.push(reqHash);
+      if (!dm.models[callModel]) {
+        dm.models[callModel] = { total: 0, raw_total: 0, norm: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 };
+      }
+      const dmm = dm.models[callModel];
+      dmm.total += callTotal;
+      dmm.raw_total += callTotal;
+      dmm.norm += callNorm;
+      dmm.in += callIn;
+      dmm.out += call.out;
+      dmm.cache_read += call.cacheRead;
     }
+
+    const pickDominantAgModel = (modelsObj) => {
+      let bestKnown = '';
+      let bestKnownVal = 0;
+      for (const [k, v] of Object.entries(modelsObj || {})) {
+        if (!k || k === 'unknown') continue;
+        const amt = Number(v?.total) || 0;
+        if (amt > bestKnownVal) { bestKnownVal = amt; bestKnown = k; }
+      }
+      return bestKnown || 'unknown';
+    };
 
     const history = {};
     for (const [day, dm] of Object.entries(dayMap)) {
@@ -1212,7 +1358,8 @@ async function getAntigravityTokens(home) {
           out: dm.out,
           cache_read: dm.cache_read,
           cache_write: 0,
-          model: 'gemini-2.5-pro',
+          model: pickDominantAgModel(dm.models),
+          ...(Object.keys(dm.models).length > 0 ? { models: dm.models } : {}),
           ...(daySig ? { day_signature: daySig } : {}),
         },
       };
@@ -1223,7 +1370,8 @@ async function getAntigravityTokens(home) {
         ...formatTokens(total, inp, out, cacheRead, 0),
         raw_total: Math.floor(total),
         norm: Math.floor(norm),
-        model: 'gemini-2.5-pro',
+        model: pickDominantAgModel(globalModelTotals),
+        ...(Object.keys(globalModelTotals).length > 0 ? { models: globalModelTotals } : {}),
         ...(dedup ? { dedup } : {}),
       },
       history,
@@ -1326,27 +1474,64 @@ function parseCliArgs(argv) {
   let token = '';
   let host = 'https://www.tsalon.tech';
   let dryRun = false;
+  let printJson = false;
+  let scheduledRun = false;
+  let force = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--dry-run' || arg === '--local') dryRun = true;
+    else if (arg === '--json') printJson = true;
+    else if (arg === '--scheduled-run') scheduledRun = true;
+    else if (arg === '--force') force = true;
     else if (arg.startsWith('--token=')) token = arg.slice('--token='.length);
     else if (arg === '--token' && i + 1 < argv.length) token = argv[++i];
     else if (arg.startsWith('--host=')) host = arg.slice('--host='.length);
     else if (arg === '--host' && i + 1 < argv.length) host = argv[++i];
   }
-  return { token, host, dryRun };
+  return { token, host, dryRun, printJson, scheduledRun, force };
+}
+
+function summarizeRecentDays(history, days = 7, offset = 0) {
+  const now = Date.now();
+  const windowDays = new Set();
+  for (let i = offset; i < offset + days; i++) {
+    const d = new Date(now - i * 86_400_000 + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    windowDays.add(d);
+  }
+  let total = 0;
+  let cacheRead = 0;
+  let cacheWrite = 0;
+  const activeDates = new Set();
+  const byTool = {};
+  for (const [dateStr, tools] of Object.entries(history || {})) {
+    if (!windowDays.has(dateStr) || !tools || typeof tools !== 'object') continue;
+    let daySum = 0;
+    for (const [tool, stats] of Object.entries(tools)) {
+      const t = Number(stats?.raw_total ?? stats?.total) || 0;
+      if (t <= 0) continue;
+      daySum += t;
+      total += t;
+      cacheRead += Number(stats?.cache_read) || 0;
+      cacheWrite += Number(stats?.cache_write) || 0;
+      byTool[tool] = (byTool[tool] || 0) + t;
+    }
+    if (daySum > 0) activeDates.add(dateStr);
+  }
+  const norm = Math.max(0, total - cacheRead - cacheWrite);
+  const topTool = Object.entries(byTool).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+  return { total, norm, cacheRead, activeDays: activeDates.size, topTool, byTool };
 }
 
 async function main() {
-  const { token, host, dryRun } = parseCliArgs(process.argv.slice(2));
+  const { token, host, dryRun, printJson, scheduledRun, force } = parseCliArgs(process.argv.slice(2));
 
   if (typeof globalThis.fetch !== 'function') {
     console.error(`❌ Error: Node.js 18+ is required (detected ${process.version}). Please upgrade Node.js and retry.`);
     process.exit(1);
   }
 
-  if (!token) {
-    console.error('❌ Error: --token is required.');
+  if (!token && !dryRun) {
+    console.error('❌ Error: --token is required (or pass --dry-run for local checkup).');
     process.exit(1);
   }
 
@@ -1395,12 +1580,12 @@ async function main() {
   console.log(`  => Grand Total: ${totalAll.toLocaleString()} tokens`);
 
   const deviceId = getOrCreateDeviceId(home);
-  const accountAudit = await readOfficialCodexAudit({ token });
+  const accountAudit = dryRun ? null : await readOfficialCodexAudit({ token });
   const historyCompleteTools = ['codex', 'codex_proxy'];
   if (claudeData.historyComplete) historyCompleteTools.push('claude');
   if (antigravityData.historyComplete) historyCompleteTools.push('antigravity');
   const payload = {
-    token,
+    token: token || 'dry-run',
     device_id: deviceId,
     agent_version: AGENT_VERSION,
     history_complete_tools: historyCompleteTools,
@@ -1418,46 +1603,114 @@ async function main() {
 
   if (dryRun) {
     let totalCacheRead = 0;
+    const datedTools = new Set();
+    for (const tools of Object.values(history)) {
+      for (const [tKey, tVal] of Object.entries(tools || {})) {
+        if ((Number(tVal?.raw_total ?? tVal?.total) || 0) > 0) datedTools.add(tKey);
+      }
+    }
+    const lifetimeOnlyTools = [];
     for (const [k, v] of Object.entries(finalTokens)) {
       if (k === 'history' || k === 'total' || !v || typeof v !== 'object') continue;
       totalCacheRead += Number(v.cache_read) || 0;
+      if ((Number(v.total) || 0) > 0 && !datedTools.has(k)) lifetimeOnlyTools.push(k);
     }
-    const cachePct = totalAll > 0 ? ((totalCacheRead / totalAll) * 100).toFixed(1) : '0.0';
-    const savedUsd = ((totalCacheRead / 1_000_000) * 2.7).toFixed(2);
+    const hasDatedHistory = datedTools.size > 0;
+    const recent7 = summarizeRecentDays(history, 7, 0);
+    const prev7 = summarizeRecentDays(history, 7, 7);
+    const recentCachePct = recent7.total > 0 ? ((recent7.cacheRead / recent7.total) * 100).toFixed(1) : '0.0';
+    const lifetimeCachePct = totalAll > 0 ? ((totalCacheRead / totalAll) * 100).toFixed(1) : '0.0';
+    const wowLabel = prev7.total > 0
+      ? `${recent7.total >= prev7.total ? '+' : ''}${(((recent7.total - prev7.total) / prev7.total) * 100).toFixed(1)}% vs prev 7d`
+      : 'first tracked week';
+
     console.log('\n================================================');
     console.log('🧾 T SALON · LOCAL AI TOKEN RECEIPT (DRY-RUN)');
     console.log('================================================');
-    console.log(`  Grand Total Tokens : ${totalAll.toLocaleString()}`);
-    console.log(`  Prompt Cache Read  : ${totalCacheRead.toLocaleString()} (${cachePct}%)`);
-    console.log(`  Est. Cache Savings : ~$${savedUsd} USD`);
+    if (hasDatedHistory) {
+      console.log(`  Last 7 Days Total  : ${recent7.total.toLocaleString()} (${wowLabel})`);
+      console.log(`  Last 7 Days Net    : ${recent7.norm.toLocaleString()} (Cache Read ${recentCachePct}%)`);
+      console.log(`  Active Days (7d)   : ${recent7.activeDays} / 7  |  Top Tool: ${recent7.topTool}`);
+      if (lifetimeOnlyTools.length > 0) {
+        console.log(`  Lifetime-Only Tools: ${lifetimeOnlyTools.join(', ')} (included in All-Time below)`);
+      }
+    } else if (totalAll > 0) {
+      console.log(`  Last 7 Days Total  : N/A (detected tools report lifetime totals only)`);
+      console.log(`  Lifetime-Only Tools: ${lifetimeOnlyTools.join(', ')}`);
+    } else {
+      console.log('  Last 7 Days Total  : 0 (no local AI coding logs detected yet)');
+    }
     console.log('------------------------------------------------');
-    console.log('  🔒 Local-only audit complete. Nothing was uploaded.');
-    console.log(`  👉 Join the leaderboard & get your GitHub badge: ${host.replace(/\/$/, '')}/tokenrank/connect/`);
+    console.log(`  All-Time Scanned   : ${totalAll.toLocaleString()} (Cache Read ${lifetimeCachePct}%)`);
+    console.log('------------------------------------------------');
+    console.log('  🔒 Local-only checkup complete. Nothing was uploaded or installed.');
+    console.log(`  👉 Join the leaderboard (no GitHub login required): ${host.replace(/\/$/, '')}/tokenrank/connect/`);
     console.log('================================================\n');
-    console.log('🧪 DRY-RUN: not uploading. Payload:');
-    console.log(JSON.stringify(payload, null, 2));
+    if (printJson) {
+      const safePayload = { ...payload };
+      if (!token) delete safePayload.token;
+      console.log(JSON.stringify(safePayload, null, 2));
+    }
+    return;
+  }
+
+  const todayBeijing = beijingDateStr(new Date().toISOString());
+  const destKey = createHash('sha256').update(`${host.replace(/\/$/, '')}|${token}`).digest('hex').slice(0, 16);
+  const contentFingerprint = computeContentFingerprint(payload);
+  const allSyncState = readSyncState(home);
+  const prevSync = (allSyncState.destinations && typeof allSyncState.destinations === 'object'
+    ? allSyncState.destinations[destKey]
+    : (allSyncState.destKey === destKey ? allSyncState : null)) || {};
+  const saveDestinationState = (nextDestState, cooldownUntil = 0) => {
+    const destinations = {
+      ...(allSyncState.destinations && typeof allSyncState.destinations === 'object' ? allSyncState.destinations : {}),
+      [destKey]: nextDestState,
+    };
+    writeSyncState(home, { version: 2, destinations }, scheduledRun ? cooldownUntil : 0);
+  };
+
+  if (scheduledRun && !force && prevSync.payloadHash === contentFingerprint && prevSync.lastSuccessDay === todayBeijing) {
+    console.log('⏭️ No new token usage since last sync today; skipping upload (0 network requests).');
+    saveDestinationState(prevSync, Math.floor(Date.now() / 1000) + SCHEDULED_COOLDOWN_SECONDS);
     return;
   }
 
   try {
     const result = await sendUploadPayload(host, payload, globalThis.fetch, message => console.log(message));
+    let queuedRepair = false;
     try {
-      if (await queueScheduleUpgrade(result, { home, host, token })) {
+      queuedRepair = Boolean(await queueScheduleUpgrade(result, { home, host, token }));
+      if (queuedRepair) {
         console.log('Scheduler repair queued; future uploads will run once daily.');
       }
     } catch (error) {
       console.log(`Could not queue scheduler repair; the server-side upload guard remains active: ${error}`);
     }
+    const nowEpoch = Math.floor(Date.now() / 1000);
     if (result?.skipped) {
       console.log(`⏭️ Upload skipped: ${result.message || result.code || 'No data was written'}`);
+      const retryAfter = Math.max(300, Math.min(Number(result.retry_after_seconds) || SCHEDULED_COOLDOWN_SECONDS, 12 * 3600));
+      saveDestinationState(
+        { ...prevSync, lastSkippedAt: new Date().toISOString(), lastSkipCode: result.code || null },
+        queuedRepair ? 0 : nowEpoch + retryAfter,
+      );
     } else if (result && result.success) {
       console.log('✅ Successfully uploaded token data to T Salon Leaderboard!');
+      saveDestinationState({
+        payloadHash: contentFingerprint,
+        lastSuccessDay: todayBeijing,
+        lastSuccessAt: new Date().toISOString(),
+        userId: result.user_id || prevSync.userId || null,
+      }, queuedRepair ? 0 : nowEpoch + SCHEDULED_COOLDOWN_SECONDS);
       if (result.codex) {
         console.log(`Server confirmed ${result.codex.turns} canonical Codex turns, ${result.codex.total} total tokens.`);
       }
       if (result.official_delta) {
         const delta = result.official_delta;
         console.log(`🔎 Official Codex audit: official ${Number(delta.official_lifetime_tokens || 0).toLocaleString()} / local ${Number(delta.ledger_lifetime_tokens || 0).toLocaleString()} / difference ${Number(delta.difference_tokens || 0).toLocaleString()} tokens`);
+      }
+      if (result.user_id) {
+        console.log(`🔗 Personal dashboard: ${host.replace(/\/$/, '')}/tokenrank/user/${result.user_id}/`);
       }
     } else {
       console.log(`❌ Upload failed: ${result && result.message ? result.message : 'unknown error'}`);
@@ -1476,4 +1729,4 @@ if (safeRealpath(process.argv[1] || '') === safeRealpath(__filename)) {
   });
 }
 
-export { AGENT_VERSION, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCursorTokens, getOrCreateDeviceId, mergeHistory, needsScheduleUpgrade, queueScheduleUpgrade, usageDelta, usageStats };
+export { AGENT_VERSION, computeContentFingerprint, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCursorTokens, getOrCreateDeviceId, hasInstalledScheduler, mergeHistory, needsScheduleUpgrade, queueScheduleUpgrade, summarizeRecentDays, usageDelta, usageStats };

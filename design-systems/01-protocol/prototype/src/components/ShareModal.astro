@@ -13,7 +13,7 @@ export interface Props {
   time?: string;
 }
 
-const { leaderboard, currentUserRank, currentUser, locale = 'zh', metric = 'total', time = 'today' } = Astro.props;
+const { leaderboard, currentUserRank, currentUser, locale = 'zh', metric = 'total', time = '7d' } = Astro.props;
 const top10 = leaderboard.slice(0, 10);
 const todayDateStr = beijingDateString();
 const isEn = locale === 'en';
@@ -43,36 +43,42 @@ const zhWindow = time === 'today' ? '今天' : time === 'yesterday' ? '昨天' :
 
 const t = isEn ? {
   title: 'Token Consumption Leaderboard',
-  tagPill: 'Real-time Token Ranking',
+  tagPill: 'T Salon AI Coding Benchmark',
   top10: 'TOP 10 RANKING',
   qrTitle: 'Scan to view the full leaderboard',
   qrSub: 'More ranks beyond the Top 10',
-  qrUpdate: 'Updated every 30 minutes',
+  qrUpdate: 'Community telemetry · Refreshed regularly',
   metric: metric === 'norm' ? 'No cache' : metric === 'cost' ? 'Estimated cost' : 'With cache',
   secondaryMetric: secondaryMetric === 'cost' ? 'Estimated cost' : 'With cache',
   window: enWindow,
-  myRankPrefix: 'Rank ',
+  myRankPrefix: 'My Rank ',
   branding: `T Salon · Token Leaderboard · Generated ${todayDateStr}`,
   save: 'Save Image',
+  saving: 'Generating...',
+  saved: 'Saved',
+  failed: 'Failed',
   close: 'Close',
   instruction: 'On mobile, long-press to save or share',
-  qrUrl: `https://www.tsalon.tech/en/tokenrank?time=${time}&metric=${metric}`
+  qrUrl: `https://www.tsalon.tech/en/tokenrank/?time=${time}&metric=${metric}`
 } : {
   title: 'Token 消耗排行榜',
-  tagPill: '造垃圾耻辱榜 · 实时排行',
+  tagPill: 'T Salon AI 编程实测榜',
   top10: 'TOP 10 榜单',
   qrTitle: '扫码看完整排行榜',
   qrSub: 'Top 10 之外还有更多排名',
-  qrUpdate: '数据每 30 分钟更新',
+  qrUpdate: '社区自愿上报 · 定期刷新',
   metric: metric === 'norm' ? '不含缓存' : metric === 'cost' ? '预估费用' : '含缓存',
   secondaryMetric: secondaryMetric === 'cost' ? '预估费用' : '含缓存',
   window: zhWindow,
-  myRankPrefix: '排名 ',
+  myRankPrefix: '我的排名 ',
   branding: `T Salon · Token 消耗排行榜 · ${todayDateStr} 生成`,
   save: '保存图片',
+  saving: '生成中...',
+  saved: '保存成功',
+  failed: '生成失败',
   close: '关闭',
   instruction: '手机端可长按图片保存或转发好友',
-  qrUrl: `https://www.tsalon.tech/tokenrank?time=${time}&metric=${metric}`
+  qrUrl: `https://www.tsalon.tech/tokenrank/?time=${time}&metric=${metric}`
 };
 
 
@@ -126,7 +132,7 @@ const top10Deduped = top10.filter((u) => {
 
       <div class="share-footer">
         <div class="share-qr-section">
-          <img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${t.qrUrl}`} alt="QR Code" class="share-qr" crossorigin="anonymous" />
+          <img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(t.qrUrl)}`} alt="QR Code" class="share-qr" crossorigin="anonymous" />
           <div class="share-qr-text">
             <strong>{t.qrTitle}</strong>
             <p>{t.qrSub}</p>
@@ -134,9 +140,14 @@ const top10Deduped = top10.filter((u) => {
             <p class="share-update-note">{t.qrUpdate}</p>
           </div>
         </div>
-        {currentUser && currentUserRank ? (
-          <div class="share-my-rank">{t.myRankPrefix}<strong>#{currentUserRank}</strong></div>
-        ) : null}
+        <div
+          id="share-my-rank"
+          class="share-my-rank"
+          data-prefix={t.myRankPrefix}
+          hidden={!(currentUser && currentUserRank)}
+        >
+          {currentUser && currentUserRank ? (<>{t.myRankPrefix}<strong>#{currentUserRank}</strong></>) : null}
+        </div>
         <div class="share-bottom-branding">
           {t.branding}
         </div>
@@ -145,7 +156,13 @@ const top10Deduped = top10.filter((u) => {
 
     <!-- Actions -->
     <div class="share-actions">
-      <button id="btn-save-image" class="share-action-btn primary">{t.save}</button>
+      <button
+        id="btn-save-image"
+        class="share-action-btn primary"
+        data-saving={t.saving}
+        data-saved={t.saved}
+        data-failed={t.failed}
+      >{t.save}</button>
       <button id="btn-close-share" class="share-action-btn secondary">{t.close}</button>
     </div>
     <div class="share-instruction">
@@ -458,9 +475,12 @@ const top10Deduped = top10.filter((u) => {
 
   if (btnSave && card) {
     btnSave.addEventListener('click', async () => {
+      const originalText = btnSave.innerText;
+      const savingText = btnSave.getAttribute('data-saving') || 'Generating...';
+      const savedText = btnSave.getAttribute('data-saved') || 'Saved';
+      const failedText = btnSave.getAttribute('data-failed') || 'Failed';
       try {
-        const originalText = btnSave.innerText;
-        btnSave.innerText = '生成中...';
+        btnSave.innerText = savingText;
         btnSave.setAttribute('disabled', 'true');
         
         // Wait a tiny bit for fonts to render if needed
@@ -480,16 +500,16 @@ const top10Deduped = top10.filter((u) => {
         link.href = dataUrl;
         link.click();
         
-        btnSave.innerText = '保存成功';
+        btnSave.innerText = savedText;
         setTimeout(() => {
           btnSave.innerText = originalText;
           btnSave.removeAttribute('disabled');
         }, 2000);
       } catch (error) {
         console.error('oops, something went wrong!', error);
-        btnSave.innerText = '生成失败';
+        btnSave.innerText = failedText;
         setTimeout(() => {
-          btnSave.innerText = '保存图片';
+          btnSave.innerText = originalText;
           btnSave.removeAttribute('disabled');
         }, 2000);
       }

@@ -7,6 +7,7 @@ set -u
 TOKEN=""
 HOST="https://www.tsalon.tech"
 INSTALL=0
+UNINSTALL=0
 SCHEDULED_RUN=0
 DRY_RUN=0
 
@@ -15,10 +16,32 @@ for arg in "$@"; do
     --token=*) TOKEN="${arg#*=}" ;;
     --host=*) HOST="${arg#*=}" ;;
     --install) INSTALL=1 ;;
+    --uninstall) UNINSTALL=1 ;;
     --scheduled-run) SCHEDULED_RUN=1 ;;
     --dry-run|--local) DRY_RUN=1 ;;
   esac
 done
+
+TSALON_DIR="$HOME/.tsalon"
+OS_NAME="$(uname -s 2>/dev/null || true)"
+
+if [ "$UNINSTALL" -eq 1 ]; then
+  label="tech.tsalon.token-agent"
+  plist="$HOME/Library/LaunchAgents/$label.plist"
+  if [ "$OS_NAME" = "Darwin" ]; then
+    uid="$(id -u)"
+    launchctl bootout "gui/$uid" "$plist" >/dev/null 2>&1 || launchctl unload "$plist" >/dev/null 2>&1 || true
+    rm -f "$plist" 2>/dev/null || true
+  fi
+  if command -v crontab >/dev/null 2>&1; then
+    old="$(crontab -l 2>/dev/null || true)"
+    filtered="$(printf '%s\n' "$old" | grep -v 'tsalon.tech/scripts/token-agent.sh' || true)"
+    if [ "$old" != "$filtered" ]; then printf '%s\n' "$filtered" | crontab -; fi
+  fi
+  rm -f "$TSALON_DIR/run-agent.sh" "$TSALON_DIR"/schedule-v* "$TSALON_DIR"/schedule-upgrade-v*.sh "$TSALON_DIR/next-sync-after" 2>/dev/null || true
+  echo "✓ T Salon Token Agent background scheduler removed. Local AI tool logs are untouched."
+  exit 0
+fi
 
 if [ "$DRY_RUN" -eq 1 ] && [ -z "$TOKEN" ]; then
   TOKEN="dry-run"
@@ -40,10 +63,22 @@ if ! printf '%s' "$HOST" | grep -Eq '^https?://[A-Za-z0-9./:_-]+$'; then
   exit 1
 fi
 
-TSALON_DIR="$HOME/.tsalon"
 SCHEDULE_VERSION_FILE="$TSALON_DIR/schedule-v4"
+NEXT_SYNC_FILE="$TSALON_DIR/next-sync-after"
 mkdir -p "$TSALON_DIR"
 chmod 700 "$TSALON_DIR" 2>/dev/null || true
+
+# Level-1 cooldown for scheduled background runs: exit BEFORE downloading any
+# scripts or launching Node when still inside cooldown/backoff window AND
+# scheduler is already migrated to v4 (never suppress a pending v3->v4 repair).
+if [ "$SCHEDULED_RUN" -eq 1 ] && [ -f "$SCHEDULE_VERSION_FILE" ] && [ -f "$NEXT_SYNC_FILE" ]; then
+  NEXT_EPOCH="$(sed -n '1p' "$NEXT_SYNC_FILE" 2>/dev/null || true)"
+  NOW_EPOCH="$(date +%s 2>/dev/null || echo 0)"
+  if printf '%s' "$NEXT_EPOCH" | grep -Eq '^[0-9]+$' && [ "$NOW_EPOCH" -lt "$NEXT_EPOCH" ]; then
+    echo "⏭️ Cooldown active until $NEXT_EPOCH; skipping scheduled run (0 requests)."
+    exit 0
+  fi
+fi
 
 mark_schedule_v4() {
   printf '4\n' > "$SCHEDULE_VERSION_FILE"
@@ -160,6 +195,16 @@ EOF
 EOF
   chmod 600 "$plist"
 
+  # CRITICAL: Never run `launchctl bootout` on our OWN running LaunchAgent from
+  # inside a `--scheduled-run` invocation — macOS launchd immediately sends
+  # SIGTERM to this process group, killing the script before `bootstrap`,
+  # `mark_schedule_v4`, or `agent.mjs` can execute! Updating `run-agent.sh` and
+  # the plist in place preserves the live agent cleanly and takes effect on next run.
+  if [ "$SCHEDULED_RUN" -eq 1 ] && [ "${XPC_SERVICE_NAME:-}" = "$label" ]; then
+    echo "✓ macOS login agent runner & plist refreshed in place (skipping self-bootout)."
+    return 0
+  fi
+
   launchctl bootout "gui/$uid" "$plist" >/dev/null 2>&1 || true
   if launchctl bootstrap "gui/$uid" "$plist" >/dev/null 2>&1 || launchctl load "$plist" >/dev/null 2>&1; then
     echo "✓ macOS login agent installed (at login + daily at 09:17)."
@@ -185,7 +230,6 @@ install_linux_cron() {
   echo "✓ Linux background upload installed (at startup + daily at 09:17)."
 }
 
-OS_NAME="$(uname -s 2>/dev/null || true)"
 if [ "$SCHEDULED_RUN" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] && [ "$INSTALL" -eq 1 ]; then
   if [ "$OS_NAME" = "Darwin" ]; then
     # RunAtLoad starts the first upload. Do not also continue into the manual
@@ -294,7 +338,9 @@ if [ ! -s "$TSALON_DIR/sql-wasm.wasm" ]; then
 fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
-  "$NODE_CMD" "$TSALON_DIR/agent.mjs" --token="$TOKEN" --host="$HOST" --dry-run
+  "$NODE_CMD" "$TSALON_DIR/agent.mjs" --dry-run --host="$HOST"
+elif [ "$SCHEDULED_RUN" -eq 1 ]; then
+  "$NODE_CMD" "$TSALON_DIR/agent.mjs" --token="$TOKEN" --host="$HOST" --scheduled-run
 else
   "$NODE_CMD" "$TSALON_DIR/agent.mjs" --token="$TOKEN" --host="$HOST"
 fi

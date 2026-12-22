@@ -5,119 +5,336 @@ import { getSession } from 'auth-astro/server';
 import { getOrCreateUploadToken, saveUserInfo } from '../../lib/kv';
 
 export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const session = await getSession(Astro.request);
-let uploadToken = null;
+let uploadToken: string | null = null;
 
 if (session?.user?.id) {
   uploadToken = await getOrCreateUploadToken(session.user.id);
-  // Also store user info so the CLI agent can pick it up
   const name = session.user?.name || 'Anonymous';
   const login = (session.user as any)?.login || '';
   const image = session.user?.image || '/icon-512x512.png';
   await saveUserInfo(session.user.id, { name, login, image });
 }
+
+const dryRunMac = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run`;
+const dryRunWin = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -dryRun"`;
+const macOneShot = uploadToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${uploadToken}"` : '';
+const macInstall = uploadToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${uploadToken}" --install` : '';
+const macUninstall = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --uninstall`;
+const winOneShot = uploadToken ? `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '${uploadToken}'"` : '';
+const winInstall = uploadToken ? `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '${uploadToken}' -install"` : '';
+const winUninstall = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -uninstall"`;
+const sessionClientInfo = session?.user?.id
+  ? {
+      userId: String(session.user.id),
+      name: String(session.user.name || 'Developer'),
+      image: String(session.user.image || '/icon-512x512.png'),
+      source: 'github',
+    }
+  : null;
 ---
 
-<BaseLayout alternatePath="/en/tokenrank/connect/" title="本地体检与接入上榜 — T Salon TokenRank" description="T Salon TokenRank 本地体检与接入上榜指南：支持免登录运行纯本地 --dry-run 命令扫描 Claude Code、Codex 与 Cursor 聚合消耗并生成终端消费小票，源码与 Prompt 永不离机；也可绑定 GitHub 一键同步榜单排名与动态 README 徽章。" image="/images/home-community-group.webp">
+<BaseLayout
+  alternatePath="/en/tokenrank/connect/"
+  title="本地体检与免登录上榜 — T Salon TokenRank"
+  description="T Salon TokenRank 本地账单体检与快速上榜：支持免登录纯本地 --dry-run 扫描 Claude Code、Codex、Antigravity 与 Cursor 用量，输入昵称 30 秒上榜，也支持可选绑定 GitHub。"
+  image="/images/home-community-group.webp"
+>
   <main class="v2-main instruments onboarding">
     <section class="theatre instrument-stage" data-dark>
       <div class="wrap">
         <nav class="tool-crumb" aria-label="面包屑"><a href="/tools/">工具</a><span aria-hidden="true">/</span><span>接入 TokenRank</span></nav>
         <header class="stage-heading tool-head">
           <div class="page-title-main">
-            <h1>如何体检与上榜</h1>
-            <p class="lead">支持免登录本地单次账单体检，或绑定 GitHub 生成个人战报页与 README 徽章</p>
+            <h1>本地体检与快速上榜</h1>
+            <p class="lead">先免登录看一眼你的 7 天 AI 编程消费小票，再填个昵称 30 秒加入排行榜</p>
           </div>
           <div class="page-title-side">
             <a class="pill outline" href="/tokenrank/">← 返回排行榜</a>
           </div>
         </header>
 
-      <section class="dry-run">
-
+        <section class="dry-run" data-tab-group="dryrun">
           <div>
             <span class="mono">STEP 1 · 免登录纯本地体检（--dry-run）</span>
             <span>无需登录 · 不上传数据 · 不装后台进程</span>
           </div>
           <h2>先在终端看一眼你的本地 AI 编程消费小票</h2>
           <p>
-            不确定自己用了多少 Token 或缓存省了多少钱？直接复制下方命令运行一次，纯本地扫描 Claude Code / Codex / Cursor 等聚合数字并在终端打印消费小票，<strong>算完即退出、不联网上传</strong>：
+            想先核对自己在 Codex / Antigravity / Claude Code / Cursor 过去 7 天和历史累计到底用了多少 Token？复制下方命令运行一次，纯本地统计并在终端打印清爽消费小票，<strong>算完即退出、零网络上传</strong>：
           </p>
-          <code class="tool-command">
-            bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run
-          </code>
+
+          <div class="tab-buttons">
+            <button type="button" class="tab-btn active" data-tab-btn="dry-mac">Mac / Linux</button>
+            <button type="button" class="tab-btn" data-tab-btn="dry-win">Windows (PowerShell)</button>
+          </div>
+
+          <div class="tab-content" data-tab-panel="dry-mac">
+            <div class="cmd-box">
+              <div class="cmd-box-head">
+                <span class="mono">Terminal · Mac / Linux</span>
+                <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-mac">复制命令</button>
+              </div>
+              <code id="cmd-dry-mac" class="tool-command">{dryRunMac}</code>
+            </div>
+          </div>
+
+          <div class="tab-content" data-tab-panel="dry-win" hidden>
+            <div class="cmd-box">
+              <div class="cmd-box-head">
+                <span class="mono">PowerShell · Windows</span>
+                <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-win">复制命令</button>
+              </div>
+              <code id="cmd-dry-win" class="tool-command">{dryRunWin}</code>
+            </div>
+          </div>
+
           <p>
-            <strong>隐私与安全底线</strong>：脚本 100% 开源可审计（<code>/scripts/agent.mjs</code>），仅汇总各工具的 Token 计数与模型名称，<strong>你的源代码、文件路径和对话 Prompt 永远不会离开本机</strong>。
+            <strong>隐私与安全底线</strong>：脚本 100% 开源可审计（<a href="/scripts/agent.mjs"><code>/scripts/agent.mjs</code></a>），仅汇总各工具的聚合 Token 计数与模型 ID，<strong>你的源代码、文件路径和对话 Prompt 永远不会离开本机</strong>。
           </p>
-      </section>
+        </section>
       </div>
     </section>
+
     <div class="fade-out"></div>
     <div class="wrap studio">
-
       <section class="signin-panel">
-          
-          {!session ? (
-            <div>
-              <span class="mono">STEP 2 · 同步上榜与生成个人战报 / README 徽章</span>
-              <h2>绑定 GitHub 获取专属同步命令</h2>
-              <p>登录后默认提供「单次运行即退出」同步命令，立即可生成个人数据看板与 GitHub README 动态 SVG 徽章。</p>
-              <button id="login" class="btn btn-dark btn-block" style="font-size: 1.1rem; padding: 0.95rem;">
-                <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+        {!session ? (
+          <div>
+            <span class="mono">STEP 2 · 免登录直接上榜（推荐）</span>
+            <h2>输入昵称，30 秒生成你的专属同步命令</h2>
+            <p>
+              无需注册账号，输入你想在排行榜展示的昵称即可生成专属同步命令。默认<strong>单次运行即退出，不自动安装任何后台任务</strong>。
+            </p>
+
+            <form id="guest-signup-form" novalidate>
+              <div class="guest-signup-row">
+                <label class="skip" for="guest-nickname">排行榜昵称</label>
+                <input
+                  id="guest-nickname"
+                  class="guest-input"
+                  type="text"
+                  minlength="2"
+                  maxlength="24"
+                  placeholder="输入你的昵称（2–24 字，例如：阿明 / Alex）"
+                  autocomplete="nickname"
+                  required
+                />
+                <button type="submit" id="guest-submit-btn" class="guest-submit-btn">生成专属同步命令</button>
+              </div>
+              <p id="guest-error" class="guest-error" role="alert" hidden></p>
+            </form>
+
+            <div id="guest-result" hidden data-tab-group="guest-cmds">
+              <div class="guest-status-bar">
+                <div class="guest-status-left">
+                  <span id="guest-monogram" class="lb-avatar-monogram" aria-hidden="true">T</span>
+                  <div>
+                    <strong id="guest-name-display"></strong>
+                    <div class="subtext" style="margin-top:2px;">已为你生成专属同步命令（请妥善保管，勿公开分享 Token）</div>
+                  </div>
+                </div>
+                <button type="button" id="guest-reset-btn" class="pill outline" style="min-height:38px; padding:0 16px; font-size:13px;">切换昵称</button>
+              </div>
+
+              <div class="tab-buttons">
+                <button type="button" class="tab-btn active" data-tab-btn="guest-mac">Mac / Linux</button>
+                <button type="button" class="tab-btn" data-tab-btn="guest-win">Windows (PowerShell)</button>
+              </div>
+
+              <div class="tab-content" data-tab-panel="guest-mac">
+                <h3>推荐：单次同步（跑完即退出，不装后台任务）</h3>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">Terminal · 单次同步</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-mac">复制命令</button>
+                  </div>
+                  <code id="cmd-guest-mac" class="tool-command"></code>
+                </div>
+
+                <details class="connect-details">
+                  <summary>可选：安装每日自动同步任务（--install）</summary>
+                  <p>如希望每天 09:17 及开机登录时自动同步（本地数据无变化时零请求），可追加 <code>--install</code> 参数：</p>
+                  <div class="cmd-box">
+                    <div class="cmd-box-head">
+                      <span class="mono">Terminal · 自动同步</span>
+                      <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-mac-install">复制命令</button>
+                    </div>
+                    <code id="cmd-guest-mac-install" class="tool-command"></code>
+                  </div>
+                </details>
+
+                <details class="connect-details">
+                  <summary>一键卸载后台自动同步任务（--uninstall）</summary>
+                  <p>随时可彻底移除 LaunchAgent / crontab 自动任务：</p>
+                  <div class="cmd-box">
+                    <div class="cmd-box-head">
+                      <span class="mono">Terminal · 卸载定时任务</span>
+                      <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-mac-uninstall">复制命令</button>
+                    </div>
+                    <code id="cmd-guest-mac-uninstall" class="tool-command">{macUninstall}</code>
+                  </div>
+                </details>
+              </div>
+
+              <div class="tab-content" data-tab-panel="guest-win" hidden>
+                <h3>推荐：单次同步（跑完即退出，不装后台任务）</h3>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">PowerShell · 单次同步</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-win">复制命令</button>
+                  </div>
+                  <code id="cmd-guest-win" class="tool-command"></code>
+                </div>
+
+                <details class="connect-details">
+                  <summary>可选：安装每日自动同步任务（-install）</summary>
+                  <p>如希望每天 09:17 及开机登录时自动静默同步，追加 <code>-install</code> 参数：</p>
+                  <div class="cmd-box">
+                    <div class="cmd-box-head">
+                      <span class="mono">PowerShell · 自动同步</span>
+                      <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-win-install">复制命令</button>
+                    </div>
+                    <code id="cmd-guest-win-install" class="tool-command"></code>
+                  </div>
+                </details>
+
+                <details class="connect-details">
+                  <summary>一键卸载 Windows 计划任务（-uninstall）</summary>
+                  <p>随时可彻底删除 <code>TSalonTokenRankAgent</code> 计划任务与本地启动脚本：</p>
+                  <div class="cmd-box">
+                    <div class="cmd-box-head">
+                      <span class="mono">PowerShell · 卸载计划任务</span>
+                      <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-win-uninstall">复制命令</button>
+                    </div>
+                    <code id="cmd-guest-win-uninstall" class="tool-command">{winUninstall}</code>
+                  </div>
+                </details>
+              </div>
+
+              <p style="margin-top: 20px;">
+                同步完成后即可打开 <a id="guest-profile-link" href="/tokenrank/"><strong>我的个人数据看板 →</strong></a> 或 <a href="/tokenrank/">返回排行榜查看排名</a>。
+              </p>
+            </div>
+
+            <div class="connect-divider">或绑定 GitHub 账号（可选）</div>
+
+            <div class="connect-optional-box">
+              <h3>需要多设备合并或认证头像？绑定 GitHub</h3>
+              <p>如果你平时在 Mac 与 Windows 多台电脑交替编码，或希望在榜单显示 GitHub 头像与认证徽章，可以选择绑定 GitHub：</p>
+              <div class="connect-perks">
+                <span class="connect-perk">自动同步头像</span>
+                <span class="connect-perk">多设备自动去重合并</span>
+                <span class="connect-perk">GitHub 认证标识</span>
+                <span class="connect-perk">动态 README SVG 徽章</span>
+              </div>
+              <button id="login" class="btn btn-dark btn-block" style="margin-top: 6px; padding: 0.85rem 1.4rem;">
+                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
                 使用 GitHub 登录
               </button>
               <p id="login-error" role="alert" hidden style="margin-top: 1rem;"></p>
             </div>
-          ) : (
-            <div>
-              <img src={session.user?.image} alt={session.user?.name} />
-              <h3>已登录为 {session.user?.name}</h3>
-              <p>这是你的专属接入命令，请勿泄露给他人。</p>
-              <div class="code-tabs">
-                <div class="tab-buttons">
-                  <button class="tab-btn active" data-target="mac-linux">Mac / Linux</button>
-                  <button class="tab-btn" data-target="windows">Windows</button>
-                </div>
-                
-                <div id="mac-linux" class="tab-content">
-                  <h4>
-                    推荐：单次同步（跑完即退出，不安装后台任务）
-                  </h4>
-                  <p>在终端运行一次即可立即同步当前用量并生成个人战报页：</p>
-                  <code class="tool-command">
-                    bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="{uploadToken}"
-                  </code>
-
-                  <details>
-                    <summary>高级选项：安装每日自动同步守护任务（--install）</summary>
-                    <p>如希望每天 09:17 及开机登录时自动同步，可追加 <code>--install</code> 参数：</p>
-                    <code class="tool-command">
-                      bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="{uploadToken}" --install
-                    </code>
-                  </details>
-                </div>
-
-                <div id="windows" class="tab-content" style="display: none;">
-                  <h4>
-                    PowerShell 同步命令
-                  </h4>
-                  <p>在 PowerShell（普通用户即可）中运行一次即可立即同步：</p>
-                  <code class="tool-command">
-                    powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '{uploadToken}'"
-                  </code>
+          </div>
+        ) : (
+          <div data-tab-group="gh-cmds">
+            <div class="guest-status-bar">
+              <div class="guest-status-left">
+                <img src={session.user?.image} alt={session.user?.name} />
+                <div>
+                  <h2 style="margin:0; font-size:22px;">已登录为 {session.user?.name}</h2>
+                  <div class="subtext" style="margin-top:2px;">这是你的专属接入命令（多台电脑用同一条即可自动合并去重），请勿泄露给他人。</div>
                 </div>
               </div>
-              
-              <p>
-                完成后可前往 <a href={`/tokenrank/user/${session.user?.id || 'demo'}/`}>我的个人数据看板</a> 或 <a href="/tokenrank/">排行榜页面</a> 查看。
-              </p>
-
-              <TokenRankBadgeEmbed userId={session.user?.id || 'demo'} userName={session.user?.name || 'Developer'} locale="zh" />
-              
-              <button id="logout" class="btn btn-outline" style="margin-top: 2rem;">退出登录</button>
             </div>
-          )}
+
+            <div class="tab-buttons">
+              <button type="button" class="tab-btn active" data-tab-btn="mac-linux">Mac / Linux</button>
+              <button type="button" class="tab-btn" data-tab-btn="windows">Windows (PowerShell)</button>
+            </div>
+
+            <div id="mac-linux" class="tab-content" data-tab-panel="mac-linux">
+              <h3>推荐：单次同步（跑完即退出，不安装后台任务）</h3>
+              <p>在终端运行一次即可立即同步当前用量并生成个人战报页：</p>
+              <div class="cmd-box">
+                <div class="cmd-box-head">
+                  <span class="mono">Terminal · 单次同步</span>
+                  <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-mac">复制命令</button>
+                </div>
+                <code id="cmd-gh-mac" class="tool-command">{macOneShot}</code>
+              </div>
+
+              <details class="connect-details">
+                <summary>可选：安装每日自动同步守护任务（--install）</summary>
+                <p>如希望每天 09:17 及开机登录时自动同步，可追加 <code>--install</code> 参数：</p>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">Terminal · 自动同步</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-mac-install">复制命令</button>
+                  </div>
+                  <code id="cmd-gh-mac-install" class="tool-command">{macInstall}</code>
+                </div>
+              </details>
+
+              <details class="connect-details">
+                <summary>一键卸载后台自动同步任务（--uninstall）</summary>
+                <p>随时可彻底移除 LaunchAgent / crontab 自动任务：</p>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">Terminal · 卸载定时任务</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-mac-uninstall">复制命令</button>
+                  </div>
+                  <code id="cmd-gh-mac-uninstall" class="tool-command">{macUninstall}</code>
+                </div>
+              </details>
+            </div>
+
+            <div id="windows" class="tab-content" data-tab-panel="windows" hidden>
+              <h3>推荐：单次同步（跑完即退出，不安装后台任务）</h3>
+              <p>在 PowerShell（普通用户即可）中运行一次即可立即同步：</p>
+              <div class="cmd-box">
+                <div class="cmd-box-head">
+                  <span class="mono">PowerShell · 单次同步</span>
+                  <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-win">复制命令</button>
+                </div>
+                <code id="cmd-gh-win" class="tool-command">{winOneShot}</code>
+              </div>
+
+              <details class="connect-details">
+                <summary>可选：安装每日自动同步计划任务（-install）</summary>
+                <p>如希望每天 09:17 及开机登录时自动静默同步，追加 <code>-install</code> 参数：</p>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">PowerShell · 自动同步</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-win-install">复制命令</button>
+                  </div>
+                  <code id="cmd-gh-win-install" class="tool-command">{winInstall}</code>
+                </div>
+              </details>
+
+              <details class="connect-details">
+                <summary>一键卸载 Windows 计划任务（-uninstall）</summary>
+                <p>随时可彻底删除 <code>TSalonTokenRankAgent</code> 计划任务：</p>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">PowerShell · 卸载计划任务</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-win-uninstall">复制命令</button>
+                  </div>
+                  <code id="cmd-gh-win-uninstall" class="tool-command">{winUninstall}</code>
+                </div>
+              </details>
+            </div>
+
+            <p style="margin-top: 20px;">
+              完成后可前往 <a href={`/tokenrank/user/${session.user?.id || 'demo'}/`}><strong>我的个人数据看板 →</strong></a> 或 <a href="/tokenrank/">排行榜页面</a> 查看。
+            </p>
+
+            <TokenRankBadgeEmbed userId={session.user?.id || 'demo'} userName={session.user?.name || 'Developer'} locale="zh" />
+
+            <button id="logout" class="btn btn-outline" style="margin-top: 2rem;">退出登录</button>
+          </div>
+        )}
       </section>
     </div>
   </main>
@@ -128,7 +345,7 @@ if (session?.user?.id) {
   const loginBtn = document.querySelector<HTMLButtonElement>('#login');
   const loginError = document.querySelector<HTMLElement>('#login-error');
   const logoutBtn = document.querySelector('#logout');
-  
+
   if (loginBtn) {
     const originalLabel = loginBtn.innerHTML;
     let signingIn = false;
@@ -161,44 +378,149 @@ if (session?.user?.id) {
       if (event.persisted) resetLogin();
     });
   }
-  
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => signOut());
-  }
 
-  // Tab switching logic
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  const tabContents = document.querySelectorAll('.tab-content');
-  
-  tabBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      // Remove active class from all buttons and hide all contents
-      tabBtns.forEach(b => {
-        b.classList.remove('active');
-        (b as HTMLElement).style.background = 'transparent';
-        (b as HTMLElement).style.color = 'var(--text-secondary)';
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      try {
+        if (typeof localStorage !== 'undefined') localStorage.removeItem('tsalon_tokenrank_me');
+      } catch {}
+      signOut();
+    });
+  }
+</script>
+
+{sessionClientInfo && (
+  <script type="application/json" id="tr-session-me" set:html={JSON.stringify(sessionClientInfo)} />
+)}
+
+<script is:inline>
+  (function () {
+    // Persist logged-in GitHub identity to localStorage so public CDN-cached /tokenrank/ highlights user
+    const sessionEl = document.getElementById('tr-session-me');
+    if (sessionEl) {
+      try {
+        const me = JSON.parse(sessionEl.textContent || 'null');
+        if (me && me.userId) localStorage.setItem('tsalon_tokenrank_me', JSON.stringify(me));
+      } catch {}
+    }
+
+    // Scoped platform tab switcher (works across Step 1 dry-run, guest commands, and GitHub commands independently)
+    document.querySelectorAll('[data-tab-group]').forEach((group) => {
+      const buttons = group.querySelectorAll('[data-tab-btn]');
+      const panels = group.querySelectorAll('[data-tab-panel]');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab-btn');
+          buttons.forEach((b) => b.classList.toggle('active', b === btn));
+          panels.forEach((p) => { p.hidden = p.getAttribute('data-tab-panel') !== target; });
+        });
       });
-      tabContents.forEach(c => (c as HTMLElement).style.display = 'none');
-      
-      // Add active class to clicked button and show content
-      btn.classList.add('active');
-      (btn as HTMLElement).style.background = 'var(--action-primary)';
-      (btn as HTMLElement).style.color = 'var(--background-page)';
-      
-      const targetId = btn.getAttribute('data-target');
-      if (targetId) {
-        const targetEl = document.getElementById(targetId);
-        if (targetEl) {
-          targetEl.style.display = 'block';
+    });
+
+    // One-click copy buttons for all commands
+    document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const targetId = btn.getAttribute('data-copy-target');
+        const codeEl = targetId ? document.getElementById(targetId) : null;
+        const text = codeEl ? codeEl.textContent.trim() : '';
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          const prev = btn.textContent;
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => { btn.textContent = prev; }, 1800);
+        } catch {}
+      });
+    });
+
+    // Zero-login guest signup flow
+    const form = document.getElementById('guest-signup-form');
+    const input = document.getElementById('guest-nickname');
+    const submitBtn = document.getElementById('guest-submit-btn');
+    const errorEl = document.getElementById('guest-error');
+    const resultEl = document.getElementById('guest-result');
+    const resetBtn = document.getElementById('guest-reset-btn');
+    if (!form || !input || !submitBtn || !resultEl) return;
+
+    function showGuest(guest) {
+      if (!guest || !guest.uploadToken || !guest.userId) return;
+      const macBase = `bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\\?v=9)" -- --token="${guest.uploadToken}"`;
+      const winOneShot = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '${guest.uploadToken}'"`;
+      const winInstall = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '${guest.uploadToken}' -install"`;
+      document.getElementById('guest-name-display').textContent = guest.name;
+      document.getElementById('guest-monogram').textContent = [...String(guest.name || 'T').trim()].slice(0, 1).join('').toUpperCase() || 'T';
+      document.getElementById('cmd-guest-mac').textContent = macBase;
+      document.getElementById('cmd-guest-mac-install').textContent = `${macBase} --install`;
+      document.getElementById('cmd-guest-win').textContent = winOneShot;
+      document.getElementById('cmd-guest-win-install').textContent = winInstall;
+      const profileLink = document.getElementById('guest-profile-link');
+      if (profileLink) profileLink.href = `/tokenrank/user/${encodeURIComponent(guest.userId)}/`;
+      form.hidden = true;
+      resultEl.hidden = false;
+    }
+
+    // Restore saved guest identity if present
+    try {
+      const saved = JSON.parse(localStorage.getItem('tsalon_tokenrank_guest') || 'null');
+      if (saved && saved.uploadToken && saved.userId) showGuest(saved);
+    } catch {}
+
+    resetBtn?.addEventListener('click', () => {
+      try {
+        localStorage.removeItem('tsalon_tokenrank_guest');
+        const me = JSON.parse(localStorage.getItem('tsalon_tokenrank_me') || 'null');
+        if (me && me.source === 'guest') localStorage.removeItem('tsalon_tokenrank_me');
+      } catch {}
+      resultEl.hidden = true;
+      form.hidden = false;
+      input.value = '';
+      input.focus();
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = (input.value || '').trim();
+      if (errorEl) errorEl.hidden = true;
+      if ([...name].length < 2 || [...name].length > 24) {
+        if (errorEl) {
+          errorEl.textContent = '请输入 2–24 个字的昵称。';
+          errorEl.hidden = false;
         }
+        return;
+      }
+      submitBtn.disabled = true;
+      const prevLabel = submitBtn.textContent;
+      submitBtn.textContent = '生成中…';
+      try {
+        const res = await fetch('/api/rank/guest/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.message || '生成失败，请稍后重试');
+        }
+        const guest = { userId: json.userId, name: json.name, uploadToken: json.uploadToken };
+        try {
+          localStorage.setItem('tsalon_tokenrank_guest', JSON.stringify(guest));
+          localStorage.setItem('tsalon_tokenrank_me', JSON.stringify({
+            userId: json.userId,
+            name: json.name,
+            image: '/icon-512x512.png',
+            source: 'guest',
+          }));
+        } catch {}
+        showGuest(guest);
+      } catch (err) {
+        if (errorEl) {
+          errorEl.textContent = err instanceof Error ? err.message : '请求失败，请稍后重试';
+          errorEl.hidden = false;
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevLabel;
       }
     });
-  });
-
-  // Set initial active state styling
-  const activeBtn = document.querySelector('.tab-btn.active') as HTMLElement;
-  if (activeBtn) {
-    activeBtn.style.background = 'var(--action-primary)';
-    activeBtn.style.color = 'var(--background-page)';
-  }
+  })();
 </script>

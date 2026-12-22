@@ -6,7 +6,10 @@
 param(
     [string]$token,
     [string]$host_url = "https://www.tsalon.tech",
-    [switch]$scheduledRun
+    [switch]$scheduledRun,
+    [switch]$install,
+    [switch]$uninstall,
+    [switch]$dryRun
 )
 
 # Windows PowerShell otherwise decodes Node's UTF-8 output through the active
@@ -14,10 +17,38 @@ param(
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $OutputEncoding = [Console]::OutputEncoding
 
+$tsalonDir = Join-Path $env:USERPROFILE ".tsalon"
+
+if ($uninstall) {
+    try { Unregister-ScheduledTask -TaskName "TSalonTokenAgent" -Confirm:$false -ErrorAction SilentlyContinue } catch {}
+    Remove-Item -LiteralPath (Join-Path $tsalonDir "run-agent-hidden.vbs") -Force -ErrorAction SilentlyContinue
+    Get-ChildItem -LiteralPath $tsalonDir -Filter "schedule-v*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+    Get-ChildItem -LiteralPath $tsalonDir -Filter "schedule-upgrade-v*.ps1" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $tsalonDir "next-sync-after") -Force -ErrorAction SilentlyContinue
+    Write-Host "✓ T Salon Token Agent scheduled task removed. Local AI tool logs are untouched." -ForegroundColor Green
+    exit 0
+}
+
+# Level-1 cooldown for scheduled background runs: exit BEFORE downloading any
+# scripts or launching Node when still inside cooldown/backoff window AND
+# scheduler is already migrated to v4 (never suppress a pending v3->v4 repair).
+$nextSyncPath = Join-Path $tsalonDir "next-sync-after"
+$scheduleV4Path = Join-Path $tsalonDir "schedule-v4"
+if ($scheduledRun -and (Test-Path -LiteralPath $scheduleV4Path) -and (Test-Path -LiteralPath $nextSyncPath)) {
+    try {
+        $nextEpoch = [long](Get-Content -LiteralPath $nextSyncPath -TotalCount 1 -ErrorAction Stop).Trim()
+        $nowEpoch = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        if ($nowEpoch -lt $nextEpoch) {
+            Write-Host "⏭️ Cooldown active; skipping scheduled run (0 requests)." -ForegroundColor Yellow
+            exit 0
+        }
+    } catch {}
+}
+
 # token: prefer -token, then env (so the one-liner above works)
 if (-not $token) { $token = $env:TSALON_TOKEN }
-if (-not $token) {
-    Write-Host "❌ Missing token. Pass -token <TOKEN> or set `$env:TSALON_TOKEN." -ForegroundColor Red
+if (-not $token -and -not $dryRun) {
+    Write-Host "❌ Missing token. Pass -token <TOKEN>, set `$env:TSALON_TOKEN, or pass -dryRun for local checkup." -ForegroundColor Red
     exit 1
 }
 
@@ -65,7 +96,6 @@ if (-not $nodeExe) {
 Write-Host "✓ Node found: $nodeExe" -ForegroundColor Green
 
 # ---------- prepare dir ----------
-$tsalonDir = Join-Path $env:USERPROFILE ".tsalon"
 if (-not (Test-Path $tsalonDir)) { New-Item -ItemType Directory -Path $tsalonDir -Force | Out-Null }
 $ledgerPath  = Join-Path $tsalonDir "codex-ledger.mjs"
 $agentPath   = Join-Path $tsalonDir "agent.mjs"
@@ -127,10 +157,9 @@ try {
     exit 1
 }
 
-# ---------- register scheduled task before the first historical scan ----------
-# A large first scan may take a while. Install auto-start first so closing this
-# window cannot leave the machine unregistered.
-if (-not $scheduledRun -or -not (Test-ScheduleV4)) {
+# ---------- register scheduled task only on explicit -install or legacy scheduled upgrade ----------
+# One-shot runs and -dryRun never silently install a background task.
+if (-not $dryRun -and ($install -or ($scheduledRun -and -not (Test-ScheduleV4)))) {
     $taskName = "TSalonTokenAgent"
     $safeToken = $token -replace "'", "''"
     $safeHost = $host_url -replace "'", "''"
@@ -184,9 +213,21 @@ $logStream = Open-LogStream
 $actualLogPath = $logStream.Name
 $logWriter = New-Object System.IO.StreamWriter($logStream)
 try {
-    & $nodeExe --no-warnings $agentPath --token=$token --host=$host_url 2>&1 | ForEach-Object {
-        $logWriter.WriteLine($_)
-        $_   # also echo live to this window
+    if ($dryRun) {
+        & $nodeExe --no-warnings $agentPath --dry-run --host=$host_url 2>&1 | ForEach-Object {
+            $logWriter.WriteLine($_)
+            $_   # also echo live to this window
+        }
+    } elseif ($scheduledRun) {
+        & $nodeExe --no-warnings $agentPath --token=$token --host=$host_url --scheduled-run 2>&1 | ForEach-Object {
+            $logWriter.WriteLine($_)
+            $_   # also echo live to this window
+        }
+    } else {
+        & $nodeExe --no-warnings $agentPath --token=$token --host=$host_url 2>&1 | ForEach-Object {
+            $logWriter.WriteLine($_)
+            $_   # also echo live to this window
+        }
     }
     $exitCode = $LASTEXITCODE
 } finally {

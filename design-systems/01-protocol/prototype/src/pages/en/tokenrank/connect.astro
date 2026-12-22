@@ -5,14 +5,14 @@ import { getSession } from 'auth-astro/server';
 import { getOrCreateUploadToken, saveUserInfo } from '../../../lib/kv';
 
 export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const session = await getSession(Astro.request);
 const displayName = /\p{Script=Han}/u.test(session?.user?.name || '') ? 'Developer' : session?.user?.name;
-let uploadToken = null;
+let uploadToken: string | null = null;
 
 if (session?.user?.id) {
   uploadToken = await getOrCreateUploadToken(session.user.id);
-  // Also store user info so the CLI agent can pick it up
   const name = session.user?.name || 'Anonymous';
   const login = (session.user as any)?.login || '';
   const image = session.user?.image || '/icon-512x512.png';
@@ -20,107 +20,323 @@ if (session?.user?.id) {
 }
 
 const displayToken = uploadToken || '';
+const dryRunMac = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run`;
+const dryRunWin = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -dryRun"`;
+const macOneShot = displayToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${displayToken}"` : '';
+const macInstall = displayToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${displayToken}" --install` : '';
+const macUninstall = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --uninstall`;
+const winOneShot = displayToken ? `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '${displayToken}'"` : '';
+const winInstall = displayToken ? `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '${displayToken}' -install"` : '';
+const winUninstall = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -uninstall"`;
+const sessionClientInfo = session?.user?.id
+  ? {
+      userId: String(session.user.id),
+      name: String(displayName || 'Developer'),
+      image: String(session.user.image || '/icon-512x512.png'),
+      source: 'github',
+    }
+  : null;
 ---
 
-<BaseLayout alternatePath="/tokenrank/connect/" title="Local Token Audit & Leaderboard Sync — T Salon" description="Run a zero-login local AI token receipt audit (--dry-run) or link GitHub for one-shot leaderboard sync and dynamic README badges." image="/images/home-community-group.webp">
+<BaseLayout
+  alternatePath="/tokenrank/connect/"
+  title="Local Token Checkup & Zero-Login Sync — T Salon TokenRank"
+  description="Run a zero-login local AI token receipt checkup (--dry-run) on Mac, Linux, or Windows, join TokenRank in 30 seconds with just a nickname, or optionally link GitHub."
+  image="/images/home-community-group.webp"
+>
   <main class="v2-main instruments onboarding">
     <section class="theatre instrument-stage" data-dark>
       <div class="wrap">
         <nav class="tool-crumb" aria-label="Breadcrumb"><a href="/en/tools/">Tools</a><span aria-hidden="true">/</span><span>Connect TokenRank</span></nav>
         <header class="stage-heading tool-head">
           <div class="page-title-main">
-            <h1>Local Checkup & Leaderboard Sync</h1>
-            <p class="lead">Run a zero-login local receipt checkup first, or link GitHub to publish your rank & README badge</p>
+            <h1>Local Checkup & Quick Sync</h1>
+            <p class="lead">Preview your 7-day AI coding token receipt locally first, then join the leaderboard in 30 seconds with a nickname</p>
           </div>
           <div class="page-title-side">
             <a class="pill outline" href="/en/tokenrank/">← Back to leaderboard</a>
           </div>
         </header>
 
-      <section class="dry-run">
-
+        <section class="dry-run" data-tab-group="dryrun">
           <div>
             <span class="mono">STEP 1 · ZERO-LOGIN LOCAL CHECKUP (--dry-run)</span>
             <span>No sign-in · No upload · No background daemon</span>
           </div>
           <h2>Preview your local AI coding token receipt in Terminal</h2>
           <p>
-            Want to check your Claude Code, Codex, or Cursor token volume and prompt cache savings before signing in? Run this one-shot command locally—<strong>it prints your receipt and exits without uploading anything</strong>:
+            Want to see your 7-day and lifetime Codex, Antigravity, Claude Code, and Cursor token breakdown before joining? Copy and run this once—<strong>it prints a clean receipt locally and exits with zero network uploads</strong>:
           </p>
-          <code class="tool-command">
-            bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run
-          </code>
+
+          <div class="tab-buttons">
+            <button type="button" class="tab-btn active" data-tab-btn="dry-mac">Mac / Linux</button>
+            <button type="button" class="tab-btn" data-tab-btn="dry-win">Windows (PowerShell)</button>
+          </div>
+
+          <div class="tab-content" data-tab-panel="dry-mac">
+            <div class="cmd-box">
+              <div class="cmd-box-head">
+                <span class="mono">Terminal · Mac / Linux</span>
+                <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-mac">Copy</button>
+              </div>
+              <code id="cmd-dry-mac" class="tool-command">{dryRunMac}</code>
+            </div>
+          </div>
+
+          <div class="tab-content" data-tab-panel="dry-win" hidden>
+            <div class="cmd-box">
+              <div class="cmd-box-head">
+                <span class="mono">PowerShell · Windows</span>
+                <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-win">Copy</button>
+              </div>
+              <code id="cmd-dry-win" class="tool-command">{dryRunWin}</code>
+            </div>
+          </div>
+
           <p>
-            <strong>Privacy Guarantee</strong>: 100% open-source and auditable (<code>/scripts/agent.mjs</code>). Only aggregate token counts and model IDs are read—<strong>your source code, file paths, and prompts never leave your machine</strong>.
+            <strong>Privacy Guarantee</strong>: 100% open-source and auditable (<a href="/scripts/agent.mjs"><code>/scripts/agent.mjs</code></a>). Only aggregate token counts and model IDs are read—<strong>your source code, file paths, and prompts never leave your machine</strong>.
           </p>
-      </section>
+        </section>
       </div>
     </section>
+
     <div class="fade-out"></div>
     <div class="wrap studio">
-
       <section class="signin-panel">
-          
-          {!session ? (
-            <div>
-              <span class="mono">STEP 2 · SYNC TO LEADERBOARD & GET GITHUB BADGE</span>
-              <h2>Sign in with GitHub for your personal sync command</h2>
-              <p>Defaults to a clean one-shot sync (no background daemon required) and unlocks your personal dashboard + dynamic GitHub README SVG badges.</p>
-              <button id="login" class="btn btn-dark btn-block" style="font-size: 1.1rem; padding: 0.95rem;">
-                <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+        {!session ? (
+          <div>
+            <span class="mono">STEP 2 · JOIN WITH A NICKNAME (RECOMMENDED)</span>
+            <h2>Pick a nickname to get your personal sync command</h2>
+            <p>
+              No account signup required. Choose how you want to appear on the leaderboard—sync commands default to <strong>one-shot execution (no background daemon installed)</strong>.
+            </p>
+
+            <form id="guest-signup-form" novalidate>
+              <div class="guest-signup-row">
+                <label class="skip" for="guest-nickname">Leaderboard Nickname</label>
+                <input
+                  id="guest-nickname"
+                  class="guest-input"
+                  type="text"
+                  minlength="2"
+                  maxlength="24"
+                  placeholder="Enter a nickname (2–24 characters, e.g. Alex)"
+                  autocomplete="nickname"
+                  required
+                />
+                <button type="submit" id="guest-submit-btn" class="guest-submit-btn">Get My Sync Command</button>
+              </div>
+              <p id="guest-error" class="guest-error" role="alert" hidden></p>
+            </form>
+
+            <div id="guest-result" hidden data-tab-group="guest-cmds">
+              <div class="guest-status-bar">
+                <div class="guest-status-left">
+                  <span id="guest-monogram" class="lb-avatar-monogram" aria-hidden="true">D</span>
+                  <div>
+                    <strong id="guest-name-display"></strong>
+                    <div class="subtext" style="margin-top:2px;">Your personal sync command is ready — keep the token private.</div>
+                  </div>
+                </div>
+                <button type="button" id="guest-reset-btn" class="pill outline" style="min-height:38px; padding:0 16px; font-size:13px;">Switch Nickname</button>
+              </div>
+
+              <div class="tab-buttons">
+                <button type="button" class="tab-btn active" data-tab-btn="guest-mac">Mac / Linux</button>
+                <button type="button" class="tab-btn" data-tab-btn="guest-win">Windows (PowerShell)</button>
+              </div>
+
+              <div class="tab-content" data-tab-panel="guest-mac">
+                <h3>Recommended: One-Shot Sync (runs once & exits, no background daemon)</h3>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">Terminal · One-Shot Sync</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-mac">Copy</button>
+                  </div>
+                  <code id="cmd-guest-mac" class="tool-command"></code>
+                </div>
+
+                <details class="connect-details">
+                  <summary>Optional: Install automatic daily background sync (--install)</summary>
+                  <p>Pass <code>--install</code> if you want a daily 09:17 + login background sync job (zero HTTP requests when usage hasn't changed):</p>
+                  <div class="cmd-box">
+                    <div class="cmd-box-head">
+                      <span class="mono">Terminal · Auto-Sync</span>
+                      <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-mac-install">Copy</button>
+                    </div>
+                    <code id="cmd-guest-mac-install" class="tool-command"></code>
+                  </div>
+                </details>
+
+                <details class="connect-details">
+                  <summary>Uninstall background sync anytime (--uninstall)</summary>
+                  <p>Cleanly removes LaunchAgent / crontab entries and local runner scripts:</p>
+                  <div class="cmd-box">
+                    <div class="cmd-box-head">
+                      <span class="mono">Terminal · Uninstall</span>
+                      <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-mac-uninstall">Copy</button>
+                    </div>
+                    <code id="cmd-guest-mac-uninstall" class="tool-command">{macUninstall}</code>
+                  </div>
+                </details>
+              </div>
+
+              <div class="tab-content" data-tab-panel="guest-win" hidden>
+                <h3>Recommended: One-Shot Sync (runs once & exits, no background task)</h3>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">PowerShell · One-Shot Sync</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-win">Copy</button>
+                  </div>
+                  <code id="cmd-guest-win" class="tool-command"></code>
+                </div>
+
+                <details class="connect-details">
+                  <summary>Optional: Install automatic daily background sync (-install)</summary>
+                  <p>Pass <code>-install</code> for a silent daily 09:17 + login background sync task:</p>
+                  <div class="cmd-box">
+                    <div class="cmd-box-head">
+                      <span class="mono">PowerShell · Auto-Sync</span>
+                      <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-win-install">Copy</button>
+                    </div>
+                    <code id="cmd-guest-win-install" class="tool-command"></code>
+                  </div>
+                </details>
+
+                <details class="connect-details">
+                  <summary>Uninstall Windows scheduled task anytime (-uninstall)</summary>
+                  <p>Cleanly removes the <code>TSalonTokenRankAgent</code> scheduled task:</p>
+                  <div class="cmd-box">
+                    <div class="cmd-box-head">
+                      <span class="mono">PowerShell · Uninstall</span>
+                      <button type="button" class="cmd-copy-btn" data-copy-target="cmd-guest-win-uninstall">Copy</button>
+                    </div>
+                    <code id="cmd-guest-win-uninstall" class="tool-command">{winUninstall}</code>
+                  </div>
+                </details>
+              </div>
+
+              <p style="margin-top: 20px;">
+                Once synced, open <a id="guest-profile-link" href="/en/tokenrank/"><strong>your personal dashboard →</strong></a> or refresh the <a href="/en/tokenrank/">leaderboard</a>.
+              </p>
+            </div>
+
+            <div class="connect-divider">Or link GitHub (optional)</div>
+
+            <div class="connect-optional-box">
+              <h3>Sync across multiple machines or display your GitHub badge</h3>
+              <p>Optionally sign in with GitHub if you code across Mac & Windows or want your GitHub avatar and verified badge:</p>
+              <div class="connect-perks">
+                <span class="connect-perk">GitHub Avatar Sync</span>
+                <span class="connect-perk">Multi-Device Deduplication</span>
+                <span class="connect-perk">Verified Badge</span>
+                <span class="connect-perk">Dynamic README SVG</span>
+              </div>
+              <button id="login" class="btn btn-dark btn-block" style="margin-top: 6px; padding: 0.85rem 1.4rem;">
+                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
                 Sign in with GitHub
               </button>
               <p id="login-error" role="alert" hidden style="margin-top: 1rem;"></p>
             </div>
-          ) : (
-            <div>
-              <img src={session.user?.image} alt={displayName} />
-              <h3>Signed in as {displayName}</h3>
-              <p>This is your personal command — keep it private.</p>
-              <div class="code-tabs">
-                <div class="tab-buttons">
-                  <button class="tab-btn active" data-target="mac-linux">Mac / Linux</button>
-                  <button class="tab-btn" data-target="windows">Windows</button>
-                </div>
-                
-                <div id="mac-linux" class="tab-content">
-                  <h4>
-                    Recommended: One-Shot Sync (runs once & exits, no background daemon)
-                  </h4>
-                  <p>Run this once in Terminal to sync your latest usage immediately:</p>
-                  <code class="tool-command">
-                    bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="{displayToken}"
-                  </code>
-
-                  <details>
-                    <summary>Optional: Install automatic daily background sync (--install)</summary>
-                    <p>Pass <code>--install</code> if you want a daily 09:17 + login background sync job:</p>
-                    <code class="tool-command">
-                      bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="{displayToken}" --install
-                    </code>
-                  </details>
-                </div>
-
-                <div id="windows" class="tab-content" style="display: none;">
-                  <h4>
-                    PowerShell Sync Command
-                  </h4>
-                  <p>Run this in PowerShell (no admin needed) to sync your usage:</p>
-                  <code class="tool-command">
-                    powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '{displayToken}'"
-                  </code>
+          </div>
+        ) : (
+          <div data-tab-group="gh-cmds">
+            <div class="guest-status-bar">
+              <div class="guest-status-left">
+                <img src={session.user?.image} alt={displayName} />
+                <div>
+                  <h2 style="margin:0; font-size:22px;">Signed in as {displayName}</h2>
+                  <div class="subtext" style="margin-top:2px;">Use the same command across your machines to auto-merge usage — keep the token private.</div>
                 </div>
               </div>
-              
-              <p>
-                Then open <a href={`/en/tokenrank/user/${session.user?.id || 'demo'}/`}>your personal dashboard</a> or refresh the <a href="/en/tokenrank/">leaderboard</a>.
-              </p>
-
-              <TokenRankBadgeEmbed userId={session.user?.id || 'demo'} userName={displayName || 'Developer'} locale="en" />
-              
-              <button id="logout" class="btn btn-outline" style="margin-top: 2rem;">Sign out</button>
             </div>
-          )}
+
+            <div class="tab-buttons">
+              <button type="button" class="tab-btn active" data-tab-btn="mac-linux">Mac / Linux</button>
+              <button type="button" class="tab-btn" data-tab-btn="windows">Windows (PowerShell)</button>
+            </div>
+
+            <div id="mac-linux" class="tab-content" data-tab-panel="mac-linux">
+              <h3>Recommended: One-Shot Sync (runs once & exits, no background daemon)</h3>
+              <p>Run this once in Terminal to sync your latest usage immediately:</p>
+              <div class="cmd-box">
+                <div class="cmd-box-head">
+                  <span class="mono">Terminal · One-Shot Sync</span>
+                  <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-mac">Copy</button>
+                </div>
+                <code id="cmd-gh-mac" class="tool-command">{macOneShot}</code>
+              </div>
+
+              <details class="connect-details">
+                <summary>Optional: Install automatic daily background sync (--install)</summary>
+                <p>Pass <code>--install</code> if you want a daily 09:17 + login background sync job:</p>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">Terminal · Auto-Sync</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-mac-install">Copy</button>
+                  </div>
+                  <code id="cmd-gh-mac-install" class="tool-command">{macInstall}</code>
+                </div>
+              </details>
+
+              <details class="connect-details">
+                <summary>Uninstall background sync anytime (--uninstall)</summary>
+                <p>Cleanly removes LaunchAgent / crontab entries:</p>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">Terminal · Uninstall</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-mac-uninstall">Copy</button>
+                  </div>
+                  <code id="cmd-gh-mac-uninstall" class="tool-command">{macUninstall}</code>
+                </div>
+              </details>
+            </div>
+
+            <div id="windows" class="tab-content" data-tab-panel="windows" hidden>
+              <h3>Recommended: One-Shot Sync (runs once & exits, no background task)</h3>
+              <p>Run this in PowerShell (no admin needed) to sync your usage:</p>
+              <div class="cmd-box">
+                <div class="cmd-box-head">
+                  <span class="mono">PowerShell · One-Shot Sync</span>
+                  <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-win">Copy</button>
+                </div>
+                <code id="cmd-gh-win" class="tool-command">{winOneShot}</code>
+              </div>
+
+              <details class="connect-details">
+                <summary>Optional: Install automatic daily background sync (-install)</summary>
+                <p>Pass <code>-install</code> for a silent daily 09:17 + login background sync task:</p>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">PowerShell · Auto-Sync</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-win-install">Copy</button>
+                  </div>
+                  <code id="cmd-gh-win-install" class="tool-command">{winInstall}</code>
+                </div>
+              </details>
+
+              <details class="connect-details">
+                <summary>Uninstall Windows scheduled task anytime (-uninstall)</summary>
+                <p>Cleanly removes <code>TSalonTokenRankAgent</code>:</p>
+                <div class="cmd-box">
+                  <div class="cmd-box-head">
+                    <span class="mono">PowerShell · Uninstall</span>
+                    <button type="button" class="cmd-copy-btn" data-copy-target="cmd-gh-win-uninstall">Copy</button>
+                  </div>
+                  <code id="cmd-gh-win-uninstall" class="tool-command">{winUninstall}</code>
+                </div>
+              </details>
+            </div>
+
+            <p style="margin-top: 20px;">
+              Then open <a href={`/en/tokenrank/user/${session.user?.id || 'demo'}/`}><strong>your personal dashboard →</strong></a> or refresh the <a href="/en/tokenrank/">leaderboard</a>.
+            </p>
+
+            <TokenRankBadgeEmbed userId={session.user?.id || 'demo'} userName={displayName || 'Developer'} locale="en" />
+
+            <button id="logout" class="btn btn-outline" style="margin-top: 2rem;">Sign out</button>
+          </div>
+        )}
       </section>
     </div>
   </main>
@@ -131,7 +347,7 @@ const displayToken = uploadToken || '';
   const loginBtn = document.querySelector<HTMLButtonElement>('#login');
   const loginError = document.querySelector<HTMLElement>('#login-error');
   const logoutBtn = document.querySelector('#logout');
-  
+
   if (loginBtn) {
     const originalLabel = loginBtn.innerHTML;
     let signingIn = false;
@@ -164,44 +380,144 @@ const displayToken = uploadToken || '';
       if (event.persisted) resetLogin();
     });
   }
-  
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => signOut());
-  }
 
-  // Tab switching logic
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  const tabContents = document.querySelectorAll('.tab-content');
-  
-  tabBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      // Remove active class from all buttons and hide all contents
-      tabBtns.forEach(b => {
-        b.classList.remove('active');
-        (b as HTMLElement).style.background = 'transparent';
-        (b as HTMLElement).style.color = 'var(--text-secondary)';
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      try {
+        if (typeof localStorage !== 'undefined') localStorage.removeItem('tsalon_tokenrank_me');
+      } catch {}
+      signOut();
+    });
+  }
+</script>
+
+{sessionClientInfo && (
+  <script type="application/json" id="tr-session-me" set:html={JSON.stringify(sessionClientInfo)} />
+)}
+
+<script is:inline>
+  (function () {
+    const sessionEl = document.getElementById('tr-session-me');
+    if (sessionEl) {
+      try {
+        const me = JSON.parse(sessionEl.textContent || 'null');
+        if (me && me.userId) localStorage.setItem('tsalon_tokenrank_me', JSON.stringify(me));
+      } catch {}
+    }
+
+    document.querySelectorAll('[data-tab-group]').forEach((group) => {
+      const buttons = group.querySelectorAll('[data-tab-btn]');
+      const panels = group.querySelectorAll('[data-tab-panel]');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab-btn');
+          buttons.forEach((b) => b.classList.toggle('active', b === btn));
+          panels.forEach((p) => { p.hidden = p.getAttribute('data-tab-panel') !== target; });
+        });
       });
-      tabContents.forEach(c => (c as HTMLElement).style.display = 'none');
-      
-      // Add active class to clicked button and show content
-      btn.classList.add('active');
-      (btn as HTMLElement).style.background = 'var(--action-primary)';
-      (btn as HTMLElement).style.color = 'var(--background-page)';
-      
-      const targetId = btn.getAttribute('data-target');
-      if (targetId) {
-        const targetEl = document.getElementById(targetId);
-        if (targetEl) {
-          targetEl.style.display = 'block';
+    });
+
+    document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const targetId = btn.getAttribute('data-copy-target');
+        const codeEl = targetId ? document.getElementById(targetId) : null;
+        const text = codeEl ? codeEl.textContent.trim() : '';
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          const prev = btn.textContent;
+          btn.textContent = 'Copied ✓';
+          setTimeout(() => { btn.textContent = prev; }, 1800);
+        } catch {}
+      });
+    });
+
+    const form = document.getElementById('guest-signup-form');
+    const input = document.getElementById('guest-nickname');
+    const submitBtn = document.getElementById('guest-submit-btn');
+    const errorEl = document.getElementById('guest-error');
+    const resultEl = document.getElementById('guest-result');
+    const resetBtn = document.getElementById('guest-reset-btn');
+    if (!form || !input || !submitBtn || !resultEl) return;
+
+    function showGuest(guest) {
+      if (!guest || !guest.uploadToken || !guest.userId) return;
+      const macBase = `bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\\?v=9)" -- --token="${guest.uploadToken}"`;
+      const winOneShot = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '${guest.uploadToken}'"`;
+      const winInstall = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -token '${guest.uploadToken}' -install"`;
+      document.getElementById('guest-name-display').textContent = guest.name;
+      document.getElementById('guest-monogram').textContent = [...String(guest.name || 'D').trim()].slice(0, 1).join('').toUpperCase() || 'D';
+      document.getElementById('cmd-guest-mac').textContent = macBase;
+      document.getElementById('cmd-guest-mac-install').textContent = `${macBase} --install`;
+      document.getElementById('cmd-guest-win').textContent = winOneShot;
+      document.getElementById('cmd-guest-win-install').textContent = winInstall;
+      const profileLink = document.getElementById('guest-profile-link');
+      if (profileLink) profileLink.href = `/en/tokenrank/user/${encodeURIComponent(guest.userId)}/`;
+      form.hidden = true;
+      resultEl.hidden = false;
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('tsalon_tokenrank_guest') || 'null');
+      if (saved && saved.uploadToken && saved.userId) showGuest(saved);
+    } catch {}
+
+    resetBtn?.addEventListener('click', () => {
+      try {
+        localStorage.removeItem('tsalon_tokenrank_guest');
+        const me = JSON.parse(localStorage.getItem('tsalon_tokenrank_me') || 'null');
+        if (me && me.source === 'guest') localStorage.removeItem('tsalon_tokenrank_me');
+      } catch {}
+      resultEl.hidden = true;
+      form.hidden = false;
+      input.value = '';
+      input.focus();
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = (input.value || '').trim();
+      if (errorEl) errorEl.hidden = true;
+      if ([...name].length < 2 || [...name].length > 24) {
+        if (errorEl) {
+          errorEl.textContent = 'Nickname must be 2–24 characters.';
+          errorEl.hidden = false;
         }
+        return;
+      }
+      submitBtn.disabled = true;
+      const prevLabel = submitBtn.textContent;
+      submitBtn.textContent = 'Creating…';
+      try {
+        const res = await fetch('/api/rank/guest/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.message || 'Failed to create profile.');
+        }
+        const guest = { userId: json.userId, name: json.name, uploadToken: json.uploadToken };
+        try {
+          localStorage.setItem('tsalon_tokenrank_guest', JSON.stringify(guest));
+          localStorage.setItem('tsalon_tokenrank_me', JSON.stringify({
+            userId: json.userId,
+            name: json.name,
+            image: '/icon-512x512.png',
+            source: 'guest',
+          }));
+        } catch {}
+        showGuest(guest);
+      } catch (err) {
+        if (errorEl) {
+          errorEl.textContent = err instanceof Error ? err.message : 'Request failed. Please try again.';
+          errorEl.hidden = false;
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevLabel;
       }
     });
-  });
-
-  // Set initial active state styling
-  const activeBtn = document.querySelector('.tab-btn.active') as HTMLElement;
-  if (activeBtn) {
-    activeBtn.style.background = 'var(--action-primary)';
-    activeBtn.style.color = 'var(--background-page)';
-  }
+  })();
 </script>

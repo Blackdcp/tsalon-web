@@ -175,6 +175,7 @@ export const POST: APIRoute = async ({ request }) => {
     const receipt = {
       success: true,
       message: 'Tokens updated',
+      user_id: userId,
       schema_version: 5,
       codex: result?.codex ?? null,
       pricing_snapshot_date: result?.pricing_snapshot_date ?? null,

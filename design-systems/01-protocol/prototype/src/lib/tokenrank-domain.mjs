@@ -363,28 +363,116 @@ export function metricValue(aggregate, metric) {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+export function expandDailyHistoryEvents(tool, rawVal, fallbackModel = 'unknown') {
+  const normalizedDay = normalizeToolTokens(tool, rawVal);
+  const dayTotal = Number(normalizedDay.total) || 0;
+  if (dayTotal <= 0) return [];
+  const daySig = normalizedDay.day_signature || null;
+
+  const rawModels = rawVal && typeof rawVal === 'object' && !Array.isArray(rawVal)
+    && rawVal.models && typeof rawVal.models === 'object' && !Array.isArray(rawVal.models)
+    ? Object.entries(rawVal.models)
+    : [];
+
+  if (rawModels.length > 0) {
+    const grouped = new Map();
+    for (const [mKey, mVal] of rawModels) {
+      if (!mVal || typeof mVal !== 'object') continue;
+      const mTotal = Number(mVal.raw_total ?? mVal.total) || 0;
+      if (mTotal <= 0) continue;
+      const canonicalModel = normalizeModelId(mKey || tool).id;
+      const cur = grouped.get(canonicalModel) || {
+        total: 0,
+        raw_total: 0,
+        in: 0,
+        out: 0,
+        cache_read: 0,
+        cache_write: 0,
+      };
+      const mOut = Number.isFinite(Number(mVal.out)) ? Number(mVal.out) : Math.max(0, mTotal - (Number(mVal.in) || 0));
+      const mIn = Math.max(0, mTotal - mOut);
+      cur.total += mTotal;
+      cur.raw_total += mTotal;
+      cur.in += mIn;
+      cur.out += mOut;
+      cur.cache_read += Number(mVal.cache_read) || 0;
+      cur.cache_write += Number(mVal.cache_write) || 0;
+      grouped.set(canonicalModel, cur);
+    }
+
+    if (grouped.size > 0) {
+      const results = [];
+      let emittedTotal = 0;
+      let emittedOut = 0;
+      let emittedCacheRead = 0;
+      let emittedCacheWrite = 0;
+      for (const [canonicalModel, stats] of grouped.entries()) {
+        const entry = normalizeToolTokens(tool, {
+          ...stats,
+          model: canonicalModel,
+          ...(daySig ? { day_signature: daySig } : {}),
+        });
+        results.push(entry);
+        emittedTotal += Number(entry.total) || 0;
+        emittedOut += Number(entry.out) || 0;
+        emittedCacheRead += Number(entry.cache_read) || 0;
+        emittedCacheWrite += Number(entry.cache_write) || 0;
+      }
+      const remainderTotal = dayTotal - emittedTotal;
+      if (remainderTotal > 1) {
+        const remOut = Math.max(0, (Number(normalizedDay.out) || 0) - emittedOut);
+        const remIn = Math.max(0, remainderTotal - remOut);
+        const remCacheRead = Math.max(0, (Number(normalizedDay.cache_read) || 0) - emittedCacheRead);
+        const remCacheWrite = Math.max(0, (Number(normalizedDay.cache_write) || 0) - emittedCacheWrite);
+        const remModel = !grouped.has(normalizedDay.model || fallbackModel)
+          ? (normalizedDay.model || fallbackModel)
+          : 'unknown';
+        results.push(normalizeToolTokens(tool, {
+          total: remainderTotal,
+          raw_total: remainderTotal,
+          in: remIn,
+          out: remOut,
+          cache_read: remCacheRead,
+          cache_write: remCacheWrite,
+          model: remModel,
+          ...(daySig ? { day_signature: daySig } : {}),
+        }));
+      }
+      return results;
+    }
+  }
+
+  return [{
+    ...normalizedDay,
+    model: normalizedDay.model || fallbackModel,
+  }];
+}
+
 export function aggregateRankEvents(events = []) {
   const metrics = { total: 0, norm: 0, cost: 0 };
   const tokens = {};
   // Deduplicate synced-folder / duplicate-device daily events that carry the
-  // exact same content signature for the same (tool, calendar day).
+  // exact same content signature for the same (tool, canonical model, day).
   const seenSignatures = new Set();
+  const activeDaySet = new Set();
   for (const event of events || []) {
     const tool = String(event?.tool || 'unknown');
+    const modelKey = normalizeModelId(event?.model || tool).id;
+    const dayBucket = Number.isFinite(Number(event?.timestamp))
+      ? new Date(Number(event.timestamp) + 8 * 3600 * 1000).toISOString().slice(0, 10)
+      : '';
     const daySig = typeof event?.daySignature === 'string' && /^[a-f0-9]{16,64}$/i.test(event.daySignature)
       ? event.daySignature.toLowerCase()
       : '';
     if (daySig) {
-      const dayBucket = Number.isFinite(Number(event?.timestamp))
-        ? new Date(Number(event.timestamp) + 8 * 3600 * 1000).toISOString().slice(0, 10)
-        : '';
-      const dedupKey = `${tool}|${dayBucket}|${daySig}`;
+      const dedupKey = `${tool}|${modelKey}|${dayBucket}|${daySig}`;
       if (seenSignatures.has(dedupKey)) continue;
       seenSignatures.add(dedupKey);
     }
     const total = rankEventMetric(event, 'total');
     const norm = rankEventMetric(event, 'norm');
     const cost = rankEventMetric(event, 'cost');
+    if (total > 0 && dayBucket) activeDaySet.add(dayBucket);
     if (!tokens[tool]) {
       tokens[tool] = {
         total: 0,
@@ -395,6 +483,7 @@ export function aggregateRankEvents(events = []) {
         out: 0,
         cache_read: 0,
         cache_write: 0,
+        models: {},
       };
     }
     const toolTokens = tokens[tool];
@@ -408,12 +497,23 @@ export function aggregateRankEvents(events = []) {
     toolTokens.out += Number(event?.outTokens) || 0;
     toolTokens.cache_read += Number(event?.cacheReadTokens) || 0;
     toolTokens.cache_write += Number(event?.cacheWriteTokens) || 0;
+    if (total > 0) {
+      if (!toolTokens.models[modelKey]) {
+        toolTokens.models[modelKey] = { total: 0, norm: 0, cost: 0, out: 0, cache_read: 0 };
+      }
+      const modelTarget = toolTokens.models[modelKey];
+      modelTarget.total += total;
+      modelTarget.norm += norm;
+      modelTarget.cost += cost;
+      modelTarget.out += Number(event?.outTokens) || 0;
+      modelTarget.cache_read += Number(event?.cacheReadTokens) || 0;
+    }
     metrics.total += total;
     metrics.norm += norm;
     metrics.cost += cost;
   }
   tokens.total = metrics.total;
-  return { metrics, tokens };
+  return { metrics, tokens, activeDays: activeDaySet.size };
 }
 
 export function rankMetricsFromTokens(tokens = {}) {
@@ -453,7 +553,11 @@ export function rankEventMetric(event, metric = 'total') {
 
 export function summarizeRankWindow(events = [], metric = 'total') {
   const aggregate = aggregateRankEvents(events);
-  const cacheRead = (events || []).reduce((sum, event) => sum + (Number(event?.cacheReadTokens) || 0), 0);
+  let cacheRead = 0;
+  for (const [tool, value] of Object.entries(aggregate.tokens || {})) {
+    if (tool === 'total' || tool === 'history' || !value || typeof value !== 'object') continue;
+    cacheRead += Number(value.cache_read) || 0;
+  }
   return {
     metrics: aggregate.metrics,
     selected: Number(aggregate.metrics[metric]) || 0,
@@ -526,11 +630,227 @@ export function resolveRankQuery(searchParams) {
   const requestedTime = searchParams?.get?.('time');
   const requestedMetric = searchParams?.get?.('metric');
   return {
-    time: RANK_TIMES.has(requestedTime) ? requestedTime : 'today',
+    time: RANK_TIMES.has(requestedTime) ? requestedTime : '7d',
     metric: RANK_METRICS.has(requestedMetric)
       ? requestedMetric
       : searchParams?.get?.('mode') === 'cost' ? 'cost' : 'total',
   };
+}
+
+const TOOL_DISPLAY_LABELS = Object.freeze({
+  codex: 'Codex',
+  codex_proxy: 'Codex Proxy',
+  antigravity: 'Antigravity',
+  claude: 'Claude Code',
+  cursor: 'Cursor',
+  cherry: 'Cherry Studio',
+  workbuddy: 'WorkBuddy',
+  gemini: 'Gemini CLI',
+  windsurf: 'Windsurf',
+  copilot: 'GitHub Copilot',
+  aider: 'Aider',
+  opencode: 'OpenCode',
+});
+
+export function toolDisplayName(tool) {
+  const key = String(tool || '').toLowerCase();
+  return TOOL_DISPLAY_LABELS[key] || (key ? key.charAt(0).toUpperCase() + key.slice(1) : 'Unknown');
+}
+
+export function computeUserBadges(user = {}, options = {}) {
+  const rank = Number(options?.rank) || 0;
+  const streak = Number(options?.streak) || 0;
+  const activeDays = Number(options?.activeDays ?? user?.activeDays) || 0;
+  const isEn = options?.locale === 'en';
+  const totalTokens = Number(user?.metrics?.total ?? user?.tokens?.total) || 0;
+  const toolCount = Object.entries(user?.tokens || {}).filter(([k, v]) => {
+    if (k === 'total' || k === 'history') return false;
+    const amt = typeof v === 'number' ? v : Number(v?.raw_total ?? v?.total) || 0;
+    return amt > 0;
+  }).length;
+  const isGithubVerified = /avatars\.githubusercontent\.com\/u\/\d+/.test(String(user?.image || ''))
+    && !String(user?.userId || '').startsWith('guest_');
+
+  const badges = [];
+  if (rank >= 1 && rank <= 3) {
+    badges.push({ id: 'top3', tone: 'jade', label: isEn ? `Top ${rank}` : `Top ${rank} 领跑` });
+  }
+  if (totalTokens >= 10_000_000_000) {
+    badges.push({ id: 'billion10', tone: 'ink', label: isEn ? '10B+ Club' : '百亿俱乐部' });
+  } else if (totalTokens >= 1_000_000_000) {
+    badges.push({ id: 'billion1', tone: 'ink', label: isEn ? '1B+ Builder' : '十亿实战' });
+  } else if (totalTokens >= 100_000_000) {
+    badges.push({ id: 'million100', tone: 'muted', label: isEn ? '100M+ Pioneer' : '破亿先锋' });
+  }
+  if (streak >= 7) {
+    badges.push({ id: 'streak7', tone: 'jade', label: isEn ? `${streak}d Streak` : `连续 ${streak} 天` });
+  } else if (activeDays >= 7) {
+    badges.push({ id: 'active7', tone: 'jade', label: isEn ? `${activeDays}d Active` : `活跃 ${activeDays} 天` });
+  }
+  if (toolCount >= 2) {
+    badges.push({ id: 'multiTool', tone: 'muted', label: isEn ? `${toolCount} Tools` : `${toolCount} 工具玩家` });
+  }
+  if (isGithubVerified) {
+    badges.push({ id: 'verified', tone: 'verified', label: isEn ? 'GitHub' : 'GitHub 认证' });
+  }
+  if (user?.createdAt) {
+    const createdMs = Date.parse(String(user.createdAt));
+    if (Number.isFinite(createdMs) && createdMs < Date.parse('2026-09-01T00:00:00Z')) {
+      badges.push({ id: 'earlyBird', tone: 'muted', label: isEn ? 'Early Member' : '早期成员' });
+    }
+  }
+  return badges;
+}
+
+export function computeBoardBreakdowns(leaderboard = [], metric = 'total') {
+  const toolMap = new Map();
+  const modelMap = new Map();
+
+  for (const user of leaderboard || []) {
+    const uid = String(user?.userId || user?.name || '');
+    for (const [tool, raw] of Object.entries(user?.tokens || {})) {
+      if (tool === 'total' || tool === 'history') continue;
+      const total = typeof raw === 'number' ? raw : Number(raw?.raw_total ?? raw?.total) || 0;
+      if (total <= 0) continue;
+      const norm = typeof raw === 'number' ? raw : Number(raw?.norm ?? raw?.total) || 0;
+      const cost = typeof raw === 'number' ? 0 : Number(raw?.cost) || 0;
+      const out = typeof raw === 'number' ? 0 : Number(raw?.out) || 0;
+      const cacheRead = typeof raw === 'number' ? 0 : Number(raw?.cache_read) || 0;
+
+      if (!toolMap.has(tool)) {
+        toolMap.set(tool, {
+          tool,
+          label: toolDisplayName(tool),
+          userSet: new Set(),
+          total: 0,
+          norm: 0,
+          cost: 0,
+          out: 0,
+          cacheRead: 0,
+        });
+      }
+      const tEntry = toolMap.get(tool);
+      tEntry.userSet.add(uid);
+      tEntry.total += total;
+      tEntry.norm += norm;
+      tEntry.cost += cost;
+      tEntry.out += out;
+      tEntry.cacheRead += cacheRead;
+
+      const addModel = (mKey, mTotal, mNorm, mCost, mOut, mCacheRead) => {
+        if (mTotal <= 0 && mCost <= 0) return;
+        const canonical = normalizeModelId(mKey || tool).id;
+        if (!modelMap.has(canonical)) {
+          modelMap.set(canonical, {
+            model: canonical,
+            userSet: new Set(),
+            toolSet: new Set(),
+            total: 0,
+            norm: 0,
+            cost: 0,
+            out: 0,
+            cacheRead: 0,
+          });
+        }
+        const mEntry = modelMap.get(canonical);
+        mEntry.userSet.add(uid);
+        mEntry.toolSet.add(tool);
+        mEntry.total += mTotal;
+        mEntry.norm += mNorm;
+        mEntry.cost += mCost;
+        mEntry.out += mOut;
+        mEntry.cacheRead += mCacheRead;
+      };
+
+      const MODEL_AGNOSTIC_TOOLS = new Set([
+        'cursor', 'cherry', 'kimi', 'openclaw', 'hermes', 'qorder', 'workbuddy',
+      ]);
+      const isModelAgnostic = MODEL_AGNOSTIC_TOOLS.has(String(tool || '').toLowerCase());
+
+      const rawModels = raw && typeof raw === 'object' && raw.models && typeof raw.models === 'object'
+        ? Object.entries(raw.models).filter(([, mv]) => (Number(mv?.total) || 0) > 0)
+        : [];
+
+      if (rawModels.length > 0 && !isModelAgnostic) {
+        let attrTotal = 0;
+        let attrNorm = 0;
+        let attrCost = 0;
+        let attrOut = 0;
+        let attrCacheRead = 0;
+        for (const [mKey, mv] of rawModels) {
+          const mTotal = Number(mv?.total) || 0;
+          const mNorm = Number(mv?.norm ?? mv?.total) || 0;
+          const mCost = Number(mv?.cost) || 0;
+          const mOut = Number(mv?.out) || 0;
+          const mCacheRead = Number(mv?.cache_read) || 0;
+          addModel(mKey, mTotal, mNorm, mCost, mOut, mCacheRead);
+          attrTotal += mTotal;
+          attrNorm += mNorm;
+          attrCost += mCost;
+          attrOut += mOut;
+          attrCacheRead += mCacheRead;
+        }
+        const remTotal = Math.max(0, total - attrTotal);
+        if (remTotal > 1) {
+          // Keep unattributed remainder separate from observed models instead of
+          // folding it into a tool-level pricing fallback model.
+          addModel(
+            'unknown',
+            remTotal,
+            Math.max(0, norm - attrNorm),
+            Math.max(0, cost - attrCost),
+            Math.max(0, out - attrOut),
+            Math.max(0, cacheRead - attrCacheRead),
+          );
+        }
+      } else {
+        const explicitModel = !isModelAgnostic && raw && typeof raw === 'object' && typeof raw.model === 'string' && raw.model.trim()
+          ? raw.model.trim()
+          : 'unknown';
+        addModel(explicitModel, total, norm, cost, out, cacheRead);
+      }
+    }
+  }
+
+  const scoreOf = (row) => Number(row[metric]) || 0;
+  const totalToolScore = [...toolMap.values()].reduce((s, r) => s + scoreOf(r), 0);
+  const totalModelScore = [...modelMap.values()].reduce((s, r) => s + scoreOf(r), 0);
+
+  const tools = [...toolMap.values()]
+    .map((r) => {
+      const users = r.userSet.size;
+      return {
+        tool: r.tool,
+        label: r.label,
+        users,
+        total: r.total,
+        norm: r.norm,
+        cost: r.cost,
+        out: r.out,
+        cacheRead: r.cacheRead,
+        cacheRate: r.total > 0 ? Number(((r.cacheRead / r.total) * 100).toFixed(1)) : 0,
+        avgPerUser: users > 0 ? Math.round(r.total / users) : 0,
+        sharePct: totalToolScore > 0 ? Number(((scoreOf(r) / totalToolScore) * 100).toFixed(1)) : 0,
+      };
+    })
+    .sort((a, b) => scoreOf(b) - scoreOf(a) || b.total - a.total);
+
+  const models = [...modelMap.values()]
+    .map((r) => ({
+      model: r.model,
+      users: r.userSet.size,
+      tools: [...r.toolSet].map(toolDisplayName),
+      total: r.total,
+      norm: r.norm,
+      cost: r.cost,
+      out: r.out,
+      cacheRead: r.cacheRead,
+      cacheRate: r.total > 0 ? Number(((r.cacheRead / r.total) * 100).toFixed(1)) : 0,
+      sharePct: totalModelScore > 0 ? Number(((scoreOf(r) / totalModelScore) * 100).toFixed(1)) : 0,
+    }))
+    .sort((a, b) => scoreOf(b) - scoreOf(a) || b.total - a.total);
+
+  return { tools, models };
 }
 
 export function sortRankRows(rows = [], metric = 'total') {

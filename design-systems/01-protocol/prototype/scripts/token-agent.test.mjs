@@ -9,11 +9,12 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { getCodexTokens, mergeHistory, needsScheduleUpgrade } from '../public/scripts/agent.mjs';
 
-test('server-required schedule version triggers a local scheduler repair once', (t) => {
+test('server-required schedule version upgrades only an already-installed legacy scheduler', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tsalon-schedule-version-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
 
-  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), true);
+  // One-shot users without any installed scheduler must NEVER auto-install a daemon.
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), false);
   fs.mkdirSync(path.join(home, '.tsalon'), { recursive: true });
   fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v3'), '3');
   assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), true);
@@ -132,7 +133,7 @@ test('fallback-only CodexManager data stays on the legacy upload protocol', (t) 
   db.prepare('INSERT INTO request_token_stats VALUES (?, ?, ?, ?, ?, ?, ?)').run('openai_account', 0, 100, 80, 20, 60, 0);
   db.close();
 
-  const result = spawnSync(process.execPath, ['public/scripts/agent.mjs', '--token', 'test-token', '--dry-run'], {
+  const result = spawnSync(process.execPath, ['public/scripts/agent.mjs', '--token', 'test-token', '--dry-run', '--json'], {
     cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_BINARY: path.join(home, 'missing-codex') },
     encoding: 'utf8',
@@ -160,7 +161,7 @@ test('an authoritative empty native scan sends an empty v5 manifest and suppress
   db.prepare('INSERT INTO request_token_stats VALUES (?, ?, ?, ?, ?, ?, ?)').run('openai_account', 0, 100, 80, 20, 60, 0);
   db.close();
 
-  const result = spawnSync(process.execPath, ['public/scripts/agent.mjs', '--token', 'test-token', '--dry-run'], {
+  const result = spawnSync(process.execPath, ['public/scripts/agent.mjs', '--token', 'test-token', '--dry-run', '--json'], {
     cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_BINARY: path.join(home, 'missing-codex') },
     encoding: 'utf8',
@@ -190,7 +191,7 @@ test('a truncated native JSONL is non-authoritative and cannot publish a partial
   db.prepare('INSERT INTO request_token_stats VALUES (?, ?, ?, ?, ?, ?, ?)').run('openai_account', 0, 100, 80, 20, 60, 0);
   db.close();
 
-  const result = spawnSync(process.execPath, ['public/scripts/agent.mjs', '--token', 'test-token', '--dry-run'], {
+  const result = spawnSync(process.execPath, ['public/scripts/agent.mjs', '--token', 'test-token', '--dry-run', '--json'], {
     cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_BINARY: path.join(home, 'missing-codex') },
     encoding: 'utf8',
@@ -211,7 +212,7 @@ test('dry-run sends the v5 ledger at top level without session paths or text', (
     JSON.stringify({ type: 'turn_context', timestamp: '2026-08-18T00:00:01Z', payload: { turn_id: 'turn-private', model: 'gpt-5.6-sol', prompt: 'Sensitive prompt text' } }),
     JSON.stringify({ type: 'event_msg', timestamp: '2026-08-18T02:00:00Z', payload: { type: 'token_count', info: { total_token_usage: { total_tokens: 100, input_tokens: 90, output_tokens: 10 } } } }),
   ].join('\n'));
-  const result = spawnSync(process.execPath, ['public/scripts/agent.mjs', '--token', 'test-token', '--dry-run'], {
+  const result = spawnSync(process.execPath, ['public/scripts/agent.mjs', '--token', 'test-token', '--dry-run', '--json'], {
     cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     env: { ...process.env, HOME: home, USERPROFILE: home },
     encoding: 'utf8',
@@ -226,7 +227,30 @@ test('dry-run sends the v5 ledger at top level without session paths or text', (
   assert.equal(serialized.includes('Sensitive prompt text'), false);
 });
 
-test('history merge keeps multiple tools on the same date', () => {
+test('zero-login --dry-run prints clean receipt without --token, raw JSON, or fake cache savings', (t) => {
+  const home = tempHome();
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const sessionDir = path.join(home, '.codex', 'sessions', '2026', '08', '18');
+  fs.mkdirSync(sessionDir, { recursive: true });
+  fs.writeFileSync(path.join(sessionDir, 'receipt.jsonl'), [
+    JSON.stringify({ type: 'session_meta', timestamp: '2026-08-18T00:00:00Z', payload: { id: 'session-receipt' } }),
+    JSON.stringify({ type: 'turn_context', timestamp: '2026-08-18T00:00:01Z', payload: { turn_id: 'turn-receipt', model: 'gpt-5.6-sol' } }),
+    JSON.stringify({ type: 'event_msg', timestamp: '2026-08-18T02:00:00Z', payload: { type: 'token_count', info: { total_token_usage: { total_tokens: 1_000_000, input_tokens: 900_000, output_tokens: 100_000, cached_input_tokens: 800_000 } } } }),
+  ].join('\n'));
+
+  const result = spawnSync(process.execPath, ['public/scripts/agent.mjs', '--dry-run'], {
+    cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
+    env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_BINARY: path.join(home, 'missing-codex') },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /LOCAL AI TOKEN RECEIPT/);
+  assert.match(result.stdout, /Nothing was uploaded or installed/);
+  assert.doesNotMatch(result.stdout, /"codex_ledger"/);
+  assert.doesNotMatch(result.stdout, /Cache Saved:\s+~\$/);
+});
+
+test('history merge keeps multiple tools on the same date and preserves model, models, and day_signature', () => {
   const target = {
     '2026-08-19': {
       codex: { total: 10, in: 8, out: 2, cache_read: 5, cache_write: 0 },
@@ -234,9 +258,26 @@ test('history merge keeps multiple tools on the same date', () => {
   };
   mergeHistory(target, {
     '2026-08-19': {
-      claude: { total: 20, in: 10, out: 2, cache_read: 7, cache_write: 1 },
+      antigravity: {
+        total: 100,
+        raw_total: 100,
+        in: 90,
+        out: 10,
+        cache_read: 70,
+        cache_write: 0,
+        model: 'gemini-4-neon',
+        day_signature: 'a'.repeat(64),
+        models: {
+          'gemini-4-neon': { total: 60, raw_total: 60, norm: 20, in: 55, out: 5, cache_read: 40, cache_write: 0 },
+          'gemini-4-carbon': { total: 40, raw_total: 40, norm: 10, in: 35, out: 5, cache_read: 30, cache_write: 0 },
+        },
+      },
     },
   });
   assert.equal(target['2026-08-19'].codex.total, 10);
-  assert.equal(target['2026-08-19'].claude.total, 20);
+  assert.equal(target['2026-08-19'].antigravity.total, 100);
+  assert.equal(target['2026-08-19'].antigravity.model, 'gemini-4-neon');
+  assert.equal(target['2026-08-19'].antigravity.day_signature, 'a'.repeat(64));
+  assert.equal(target['2026-08-19'].antigravity.models['gemini-4-neon'].total, 60);
+  assert.equal(target['2026-08-19'].antigravity.models['gemini-4-carbon'].total, 40);
 });

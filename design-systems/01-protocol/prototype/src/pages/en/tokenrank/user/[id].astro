@@ -4,12 +4,12 @@ import TokenRankBadgeEmbed from '../../../../components/TokenRankBadgeEmbed.astr
 import { getUserRankData, getLeaderboard, getUserAnalytics } from '../../../../lib/kv';
 import { beijingDateString, beijingDateNDaysAgo } from '../../../../lib/date';
 import { PRICING_SNAPSHOT_DATE } from '../../../../lib/token-pricing.mjs';
-import { rankBreakdowns, personalRankPresentation, rankEventMetric, rankMetricsFromTokens, resolveRankQuery, summarizeRankWindow } from '../../../../lib/tokenrank-domain.mjs';
+import { computeUserBadges, rankBreakdowns, personalRankPresentation, rankEventMetric, rankMetricsFromTokens, resolveRankQuery, summarizeRankWindow } from '../../../../lib/tokenrank-domain.mjs';
 
 export const prerender = false;
 
 const { id } = Astro.params;
-const rawTime = Astro.url.searchParams.get('time') || (Astro.url.searchParams.get('days') === '1' ? 'today' : (Astro.url.searchParams.get('days') ? `${Astro.url.searchParams.get('days')}d` : 'today'));
+const rawTime = Astro.url.searchParams.get('time') || (Astro.url.searchParams.get('days') === '1' ? 'today' : (Astro.url.searchParams.get('days') ? `${Astro.url.searchParams.get('days')}d` : '7d'));
 const resolvedQuery = resolveRankQuery(Astro.url.searchParams);
 const timeFilter = ['today', 'yesterday', '3d', '7d', '30d', '90d', 'all'].includes(rawTime) ? rawTime : resolvedQuery.time;
 const metricFilter = resolvedQuery.metric;
@@ -29,7 +29,8 @@ const userData = await getUserRankData(id as string);
 if (!userData) {
   return Astro.redirect('/en/tokenrank');
 }
-Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, must-revalidate');
+Astro.response.headers.set('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
 const canonicalUserId = String(userData.userId);
 const profileName = /\p{Script=Han}/u.test(userData.name || '') ? 'Developer ' + canonicalUserId : (userData.name || '').trim().replace(/[.\u3002]+$/, '') || canonicalUserId;
 const profileMetrics: Record<string, number> = userData.metrics || rankMetricsFromTokens(userData.tokens);
@@ -212,6 +213,15 @@ for (let i = 0; i < days; i++) {
   }
 }
 
+const userBadges = computeUserBadges(userData, {
+  rank: lifetimeRank || 0,
+  streak: activeStreak,
+  activeDays: activeDaysCount,
+  locale: 'en',
+});
+const hasRealAvatar = Boolean(userData.image && userData.image !== '/icon-512x512.png');
+const profileMonogram = [...profileName].slice(0, 1).join('').toUpperCase() || 'D';
+
 const formatAmountObj = (num: number, metric: string = metricFilter) => {
   if (metric === 'cost') return { val: num.toFixed(2), unit: 'USD' };
   if (num >= 1_000_000_000) return { val: (num / 1_000_000_000).toFixed(2), unit: 'B' };
@@ -302,16 +312,25 @@ const profileJsonLd = [
     <nav class="tool-crumb" aria-label="Breadcrumb"><a href="/en/tools/">Tools</a><span aria-hidden="true">/</span><span>TokenRank</span></nav>
     <header class="stage-heading tool-head">
       <div class="user-info">
-        <img src={userData.image} alt={profileName} class="avatar" />
+        {hasRealAvatar ? (
+          <img src={userData.image} alt={profileName} class="avatar" />
+        ) : (
+          <span class="lb-avatar-monogram" aria-hidden="true">{profileMonogram}</span>
+        )}
         <div>
           <h1>{profileName}</h1>
           <span class="location">
-              <span class="loc-chip">{activeDaysCount} active days</span>
+            <span class="loc-chip">{activeDaysCount} active days</span>
             {topToolLabel && <><span class="loc-chip">Main tool {topToolLabel}</span></>}
             {joinDays > 0 && <><span class="loc-sep">·</span><span class="loc-chip">Member for {joinDays} days</span></>}
             {lifetimeRank && <><span class="loc-sep">·</span><span class="loc-chip">Rank #{lifetimeRank} globally</span></>}
             {!topToolLabel && joinDays === 0 && !lifetimeRank && <span class="loc-chip">T Salon member</span>}
           </span>
+          {userBadges.length > 0 && (
+            <div class="tr-badges" style="margin-top: 12px;">
+              {userBadges.map((b) => <span class={`tr-badge tr-badge-${b.tone}`}>{b.label}</span>)}
+            </div>
+          )}
         </div>
       </div>
       <div class="header-actions">

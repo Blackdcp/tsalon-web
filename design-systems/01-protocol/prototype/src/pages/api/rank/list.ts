@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getLeaderboard, getGlobalStats } from '../../../lib/kv';
+import { beijingDateTimeString } from '../../../lib/date';
 import { PRICING_SNAPSHOT_DATE } from '../../../lib/token-pricing.mjs';
-import { resolveRankQuery } from '../../../lib/tokenrank-domain.mjs';
+import { computeBoardBreakdowns, resolveRankQuery } from '../../../lib/tokenrank-domain.mjs';
 
 export const prerender = false;
 
@@ -10,21 +11,26 @@ export const GET: APIRoute = async ({ request }) => {
     const { time, metric } = resolveRankQuery(new URL(request.url).searchParams);
     const leaderboard = await getLeaderboard(100, time, metric);
     const stats = await getGlobalStats(leaderboard, metric);
+    const breakdowns = computeBoardBreakdowns(leaderboard, metric);
 
     return new Response(JSON.stringify({
       success: true,
+      time,
       metric,
       pricing_snapshot_date: PRICING_SNAPSHOT_DATE,
+      updatedAtBeijing: beijingDateTimeString(),
       data: {
         leaderboard,
-        stats
+        stats,
+        tools: breakdowns.tools,
+        models: breakdowns.models,
       }
     }), {
       status: 200,
       headers: {
-        'Content-Type': 'application/json',
-        // Freshness is controlled by the shared, upload-invalidated data cache.
-        'Cache-Control': 'no-store'
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=30, must-revalidate',
+        'Vercel-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=1800',
       }
     });
   } catch (error) {

@@ -1,17 +1,21 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ShareModal from '../../components/ShareModal.astro';
-import { getSession } from 'auth-astro/server';
 import { getLeaderboard, getGlobalStats } from '../../lib/kv';
-import { beijingDateString } from '../../lib/date';
+import { beijingDateTimeString } from '../../lib/date';
 import { PRICING_SNAPSHOT_DATE } from '../../lib/token-pricing.mjs';
-import { resolveRankQuery, secondaryRankMetric } from '../../lib/tokenrank-domain.mjs';
+import {
+  computeBoardBreakdowns,
+  computeUserBadges,
+  resolveRankQuery,
+  secondaryRankMetric,
+  toolDisplayName,
+} from '../../lib/tokenrank-domain.mjs';
 
-// Opt-out of static rendering for real-time leaderboard
 export const prerender = false;
 
 const { time: timeFilter, metric: metricFilter } = resolveRankQuery(Astro.url.searchParams);
-const sortMode = Astro.url.searchParams.get('sort') === 'cache' ? 'cache' : 'metric';
+
 const userCacheRate = (user: any): number => {
   let cacheRead = 0;
   let total = 0;
@@ -26,8 +30,12 @@ const rankValue = (user: any) => Number(user?.metrics?.[metricFilter]) || 0;
 const secondaryMetric = secondaryRankMetric(metricFilter);
 const secondaryValue = (user: any) => Number(user?.metrics?.[secondaryMetric]) || 0;
 
-// GitHub numeric id embedded in the avatar URL — a reliable per-person key that
-// survives multiple profiles (device / legacy-agent dupes) for the same GitHub user.
+const isRealAvatar = (img?: string | null) => Boolean(img && img !== '/icon-512x512.png');
+const monogramOf = (name?: string | null) => {
+  const s = (name || 'T').trim();
+  return [...s].slice(0, 1).join('').toUpperCase() || 'T';
+};
+
 const githubIdOf = (u: any): string | null => {
   const m = /avatars\.githubusercontent\.com\/u\/(\d+)/.exec(u?.image || '');
   return m ? m[1] : null;
@@ -37,9 +45,6 @@ let leaderboard: any[] = [];
 let stats = { totalUsers: 0, totalTokens: 0 };
 try {
   const rawLeaderboard = await getLeaderboard(100, timeFilter, metricFilter);
-  // Deduplicate duplicate profiles of the same GitHub person BEFORE computing
-  // dashboard totals, tool benchmarks, and ranks so global stats and ranks
-  // stay 100% consistent with rendered rows (no double-counting, no rank gaps).
   const seenGh = new Set<string>();
   leaderboard = rawLeaderboard.filter((u: any) => {
     const gh = githubIdOf(u);
@@ -49,61 +54,16 @@ try {
     return true;
   });
   stats = await getGlobalStats(leaderboard, metricFilter);
-  if (sortMode === 'cache') {
-    leaderboard = [...leaderboard].sort((a, b) => userCacheRate(b) - userCacheRate(a) || rankValue(b) - rankValue(a));
-  }
 } catch (e) {
   console.error('Failed to fetch leaderboard data:', e);
 }
 
-let session: any = null;
-let currentUser = null;
-let currentUserRank = 0;
-let sessionUserId: string | null = null;
-// Match the logged-in user by their stable GitHub id (the leaderboard userId for
-// GitHub users). We deliberately do NOT fall back to name — two profiles can share
-// a display name (e.g. a stale orphan profile left by an old agent build), and
-// matching by name would wrongly collapse or hide them.
-const userMatchesSession = (u: any) => !!sessionUserId && String(u.userId) === sessionUserId;
+// 100% public de-personalized HTML -> edge cached for 10 min on Vercel CDN
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, must-revalidate');
+Astro.response.headers.set('Vercel-CDN-Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
 
-const rawCookie = Astro.request.headers.get('cookie') || '';
-const hasAuthCookie = /(?:__Secure-)?(?:authjs|next-auth)\.session-token=/.test(rawCookie);
-
-try {
-  session = hasAuthCookie ? await getSession(Astro.request) : null;
-  if (session?.user) {
-    sessionUserId = String(session.user.id);
-    // Prefer the highest-total matching profile as "the" current user (the
-    // canonical one), in case duplicate profiles exist for this GitHub account.
-    let bestIdx = -1;
-    let bestTotal = -1;
-    leaderboard.forEach((u: any, i: number) => {
-      if (userMatchesSession(u) && rankValue(u) > bestTotal) {
-        bestTotal = rankValue(u);
-        bestIdx = i;
-      }
-    });
-    if (bestIdx !== -1) {
-      currentUser = leaderboard[bestIdx];
-      currentUserRank = bestIdx + 1;
-    } else {
-      // User is logged in but has no data in this time period
-      currentUser = {
-        name: session.user.name,
-        image: session.user.image,
-        tokens: { total: 0 },
-        metrics: { total: 0, norm: 0, cost: 0 }
-      };
-      currentUserRank = 0;
-    }
-  }
-} catch(e) {}
-
-if (hasAuthCookie || session) {
-  Astro.response.headers.set('Cache-Control', 'private, no-store');
-} else {
-  Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-}
+const breakdowns = computeBoardBreakdowns(leaderboard, metricFilter);
+const updatedBeijing = beijingDateTimeString();
 
 const tokenRankUrl = new URL('/tokenrank/', Astro.site).toString();
 const seoJsonLd = [
@@ -111,7 +71,7 @@ const seoJsonLd = [
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name: 'T Salon Token 排行榜',
-    description: '社区参与者主动上报的 AI 编程 Token 用量排行，提供含缓存、不含缓存和预估费用等指标，并公开统计口径与数据说明。',
+    description: '社区参与者主动上报的 AI 编程 Token 用量排行，提供开发者榜、工具榜与模型榜三合一视图，并公开统计口径与数据说明。',
     url: tokenRankUrl,
   },
   {
@@ -119,14 +79,14 @@ const seoJsonLd = [
     '@type': 'Dataset',
     name: 'T Salon TokenRank — AI 编程 Token 消耗数据集',
     description:
-      '由 T Salon 第一方采集的 AI 编程工具真实 Token 消耗数据集。开发者通过开源上报 agent 提交本地用量，数据按北京时间分桶，提供含缓存总量、不含缓存量与预估费用三种口径，并统计缓存读占比率与工具分布。',
+      '由 T Salon 第一方采集的 AI 编程工具真实 Token 消耗数据集。开发者通过开源上报 agent 提交本地用量，数据按北京时间分桶，提供含缓存总量、不含缓存量与预估费用三种口径，并统计工具与模型分布。',
     url: tokenRankUrl,
     creator: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
     publisher: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
     license: 'https://creativecommons.org/licenses/by/4.0/',
     isAccessibleForFree: true,
     inLanguage: 'zh-CN',
-    keywords: ['AI 编程', 'Token 消耗', 'Codex', 'Claude Code', '开发者生产力'],
+    keywords: ['AI 编程', 'Token 消耗', 'Codex', 'Claude Code', 'Antigravity', '开发者生产力'],
     variableMeasured: [
       { '@type': 'PropertyValue', name: '含缓存总 Token 量', description: '包含缓存命中的全部 token 消耗总量' },
       { '@type': 'PropertyValue', name: '不含缓存 Token 量', description: '剔除缓存读取后的净 token 消耗量' },
@@ -150,10 +110,11 @@ const formatAmountStr = (num: any) => {
   if (n === 0) return '0';
   if (n >= 100_000_000) return (n / 100_000_000).toFixed(2) + '亿';
   if (n >= 10_000) return (n / 10_000).toFixed(1) + '万';
-  return n.toString();
+  return Math.round(n).toString();
 };
 
-// --- Calculate Dynamic Global Metrics for Dashboard ---
+const formatModelLabel = (model: string) => (model === 'unknown' ? '未标注模型' : model);
+
 let globalRawTokens = 0;
 let globalEffectiveTokens = 0;
 let globalCost = 0;
@@ -161,13 +122,12 @@ let globalCacheHitTokens = 0;
 let globalOutputTokens = 0;
 const toolCounts: Record<string, number> = {};
 
-leaderboard.forEach(user => {
-  Object.entries(user.tokens).forEach(([tool, amount]: [string, any]) => {
+leaderboard.forEach((user) => {
+  Object.entries(user.tokens || {}).forEach(([tool, amount]: [string, any]) => {
     if (tool === 'total' || tool === 'history') return;
     const volume = typeof amount === 'number' ? amount : Number(amount?.raw_total ?? amount?.total) || 0;
     if (volume <= 0) return;
     toolCounts[tool] = (toolCounts[tool] || 0) + volume;
-    
     if (typeof amount === 'number') {
       globalRawTokens += amount;
       globalEffectiveTokens += amount;
@@ -177,7 +137,7 @@ leaderboard.forEach(user => {
       globalCacheHitTokens += cacheRead;
       globalRawTokens += rawTotal;
       globalEffectiveTokens += Number(amount.norm ?? amount.total) || 0;
-      globalOutputTokens += amount.out || 0;
+      globalOutputTokens += Number(amount.out) || 0;
     }
   });
   globalCost += Number(user.metrics?.cost) || 0;
@@ -192,51 +152,25 @@ const effectiveTokens = globalEffectiveTokens;
 let topTool = '无';
 let maxCount = 0;
 Object.entries(toolCounts).forEach(([tool, count]) => {
-  if (count > maxCount) { maxCount = count; topTool = tool; }
+  if (count > maxCount) { maxCount = count; topTool = toolDisplayName(tool); }
 });
-
-const toolStatsMap: Record<string, { users: number; raw: number; norm: number; cacheRead: number; out: number }> = {};
-leaderboard.forEach((user) => {
-  Object.entries(user.tokens || {}).forEach(([tool, amount]: [string, any]) => {
-    if (tool === 'total' || tool === 'history') return;
-    const raw = typeof amount === 'number' ? amount : Number(amount?.raw_total ?? amount?.total) || 0;
-    if (raw <= 0) return;
-    const norm = typeof amount === 'number' ? amount : Number(amount?.norm ?? amount?.total) || 0;
-    const cacheRead = typeof amount === 'number' ? 0 : Number(amount?.cache_read) || 0;
-    const out = typeof amount === 'number' ? 0 : Number(amount?.out) || 0;
-    if (!toolStatsMap[tool]) toolStatsMap[tool] = { users: 0, raw: 0, norm: 0, cacheRead: 0, out: 0 };
-    toolStatsMap[tool].users += 1;
-    toolStatsMap[tool].raw += raw;
-    toolStatsMap[tool].norm += norm;
-    toolStatsMap[tool].cacheRead += cacheRead;
-    toolStatsMap[tool].out += out;
-  });
-});
-const toolBenchmarks = Object.entries(toolStatsMap)
-  .map(([tool, s]) => ({
-    tool,
-    label: tool.charAt(0).toUpperCase() + tool.slice(1),
-    users: s.users,
-    raw: s.raw,
-    norm: s.norm,
-    cacheRead: s.cacheRead,
-    out: s.out,
-    cacheRate: s.raw > 0 ? ((s.cacheRead / s.raw) * 100).toFixed(1) : '0.0',
-  }))
-  .sort((a, b) => b.raw - a.raw);
 
 const rankFaqItems = [
   {
     q: '为什么 AI 编程工具的「含缓存 Token」与「不含缓存 Token」差距很大？',
-    a: 'Codex、Claude Code、Cursor 等现代 AI 编程客户端在多轮代码编辑与文件检索中大量复用上下文提示缓存（Prompt Caching）。在社区上报样本中，缓存读取（cache_read）通常占原始 Token 总量的 80% 至 95% 以上。因此同时查看「含缓存总量」与「不含缓存净消耗」更能反映真实的上下文规模与新增推理量。',
+    a: 'Codex、Claude Code、Antigravity、Cursor 等现代 AI 编程客户端在多轮代码编辑与文件检索中大量复用上下文提示缓存（Prompt Caching）。在社区上报样本中，缓存读取（cache_read）通常占原始 Token 总量的 80% 至 95% 以上。同时查看「含缓存总量」与「不含缓存净消耗」更能反映真实的上下文规模与新增推理量。',
   },
   {
     q: 'TokenRank 上的预估费用等于开发者的真实账单支出吗？',
     a: '不等于。预估费用是按中央价目快照对输入、输出及缓存读写 Token 进行的 API 等效折算，方便跨工具横向对比消耗强度。许多开发者实际使用固定月费订阅（如 ChatGPT Plus/Pro、Claude Pro/Max、Cursor Pro），真实账单以各平台结算为准。',
   },
   {
+    q: '如何免登录上榜，以及我的代码或对话会上传吗？',
+    a: '点击「立即接入统计」，既可以直接运行免登录 --dry-run 本地体检，也可以输入一个昵称直接生成同步命令上榜（无需 GitHub 登录）；脚本 100% 开源可审计，只汇总本地聚合 Token 计数与模型 ID，源代码、文件路径和 Prompt 永远不会离开你的电脑。',
+  },
+  {
     q: '如何引用 TokenRank 的 AI 编程工具统计数据？',
-    a: 'TokenRank 的聚合榜单与工具分布数据采用 CC BY 4.0 许可开放，并提供机器可读接口 /tokenrank/stats.json。引用时请注明「来源：T Salon TokenRank (https://www.tsalon.tech/tokenrank/)」并说明数据来自社区开发者自愿上报样本。',
+    a: 'TokenRank 的聚合榜单与工具/模型分布数据采用 CC BY 4.0 许可开放，并提供机器可读接口 /tokenrank/stats.json。引用时请注明「来源：T Salon TokenRank (https://www.tsalon.tech/tokenrank/)」并说明数据来自社区开发者自愿上报样本。',
   },
 ];
 seoJsonLd.push({
@@ -251,300 +185,514 @@ seoJsonLd.push({
   })),
 } as any);
 
-const averageGenerationSpeed = 80; // 80 tokens/sec
+const averageGenerationSpeed = 80;
 const aiTimeMinutes = Math.floor((globalOutputTokens / averageGenerationSpeed) / 60);
+
+const clientBoardPayload = {
+  locale: 'zh',
+  time: timeFilter,
+  metric: metricFilter,
+  profileBase: '/tokenrank/user/',
+  connectUrl: '/tokenrank/connect/',
+  noActivityText: '当前周期暂无上报数据，运行一次同步命令即可更新排名',
+  thanksText: '已上榜 · 点击可生成个人分享海报',
+  shareBtnText: '生成海报分享',
+  profileBtnText: '个人看板',
+  syncBtnText: '同步数据',
+  rows: leaderboard.map((u, idx) => ({
+    userId: String(u.userId),
+    name: String(u.name || 'Anonymous'),
+    image: String(u.image || '/icon-512x512.png'),
+    rank: idx + 1,
+    primary: formatDisplayAmount(rankValue(u), metricFilter),
+    secondary: formatDisplayAmount(secondaryValue(u), secondaryMetric),
+  })),
+};
 ---
 
-<BaseLayout alternatePath="/en/tokenrank/" languageSwitchPath={`/en/tokenrank/?time=${timeFilter}&metric=${metricFilter}`} title="AI 编程 Token 用量排行榜与统计口径 — T Salon" description="查看社区参与者主动上报的 AI 编程 Token 用量排行，按时间范围切换含缓存、不含缓存与预估费用等指标。阅读统计口径与数据说明，了解榜单来源、缓存读取的处理方式，以及模型定价估算和实际账单之间的区别。" image="/images/home-community-group.webp" jsonLd={seoJsonLd}>
+<BaseLayout
+  alternatePath="/en/tokenrank/"
+  languageSwitchPath={`/en/tokenrank/?time=${timeFilter}&metric=${metricFilter}`}
+  title="AI 编程 Token 排行榜（开发者榜 / 工具榜 / 模型榜）— T Salon"
+  description="社区开发者主动上报的 AI 编程 Token 用量排行榜，提供开发者榜、工具榜与模型榜三合一视图，支持免登录本地账单体检与一键上榜。"
+  image="/images/home-community-group.webp"
+  jsonLd={seoJsonLd}
+>
   <main class="v2-main instruments leaderboard">
     <section class="theatre instrument-stage" data-dark>
       <div class="wrap">
-    
-    <nav class="tool-crumb" aria-label="面包屑"><a href="/tools/">工具</a><span aria-hidden="true">/</span><span>TokenRank</span></nav>
-    <header class="stage-heading tool-head">
-      <div class="page-title-main">
-        <h1>Token 排行榜</h1>
-        <p class="page-subtitle">社区参与者上报的 AI 编程用量</p><p><a href="/tokenrank/methodology/">统计口径与数据说明 →</a></p>
-      </div>
-      <div class="page-title-side">
-        <a href="/tokenrank/connect/" class="pill">立即接入统计</a>
-      </div>
-    </header>
-      <div class="headline-figures">
-        <div class="figure-cell">
-        <div class="bc-header">
-          <span class="bc-title">{timeFilter === 'today' ? '当日' : timeFilter === 'yesterday' ? '昨日' : timeFilter === 'all' ? '历史' : `近${timeFilter.replace('d', '天')}`}消耗 · Token (Top 100)</span>
+        <nav class="tool-crumb" aria-label="面包屑"><a href="/tools/">工具</a><span aria-hidden="true">/</span><span>TokenRank</span></nav>
+        <header class="stage-heading tool-head">
+          <div class="page-title-main">
+            <h1>Token 排行榜</h1>
+            <p class="page-subtitle">社区开发者实测上报的 AI 编程用量 · 开发者 / 工具 / 模型三榜合一</p>
+            <p><a href="/tokenrank/methodology/">统计口径与数据说明 →</a></p>
+          </div>
+          <div class="page-title-side">
+            <a href="/tokenrank/connect/" class="pill">免登录体检 / 立即上榜</a>
+          </div>
+        </header>
+
+        <div class="headline-figures">
+          <div class="figure-cell">
+            <div class="bc-header">
+              <span class="bc-title">{timeFilter === 'today' ? '当日' : timeFilter === 'yesterday' ? '昨日' : timeFilter === 'all' ? '历史' : `近${timeFilter.replace('d', '天')}`}消耗 · Token (Top 100)</span>
+            </div>
+            <div class="bc-value">
+              {formatDisplayAmount(globalRawTokens, 'total').replace('亿', '').replace('万', '')}
+              {formatDisplayAmount(globalRawTokens, 'total').includes('亿') ? <span class="bc-unit">亿</span> : formatDisplayAmount(globalRawTokens, 'total').includes('万') ? <span class="bc-unit">万</span> : ''}
+            </div>
+            <div class="bc-subtext">当前排行口径：{metricLabel} · {formatDisplayAmount(globalSelected, metricFilter)}</div>
+          </div>
+          <div class="figure-cell">
+            <div class="bc-header">
+              <span class="bc-title">预估成本</span>
+            </div>
+            <div class="bc-value">
+              <span class="bc-unit-prefix">$</span>{globalCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            </div>
+            <div class="bc-subtext">按中央价目等效折算 · {PRICING_SNAPSHOT_DATE}</div>
+          </div>
+          <div class="figure-cell">
+            <div class="bc-header">
+              <span class="bc-title">缓存读占比</span>
+            </div>
+            <div class="bc-value">
+              {globalCacheHitRate} <span class="bc-unit">%</span>
+            </div>
+            <div class="bc-subtext">缓存读 {formatAmountStr(globalCacheHitTokens)}</div>
+          </div>
         </div>
-        <div class="bc-value">
-          {formatDisplayAmount(globalRawTokens, 'total').replace('亿', '').replace('万', '')}
-          {formatDisplayAmount(globalRawTokens, 'total').includes('亿') ? <span class="bc-unit">亿</span> : formatDisplayAmount(globalRawTokens, 'total').includes('万') ? <span class="bc-unit">万</span> : ''}
+
+        <div class="metric-rail">
+          <div class="figure-cell">
+            <div class="bc-header"><span class="bc-title">不含缓存 token</span></div>
+            <div class="bc-value">{(effectiveTokens / 100_000_000).toFixed(2)} <span class="bc-unit">亿</span></div>
+            <div class="bc-subtext">占原始 token 的 {(globalRawTokens > 0 ? (effectiveTokens / globalRawTokens) * 100 : 0).toFixed(1)}%</div>
+          </div>
+          <div class="figure-cell">
+            <div class="bc-header"><span class="bc-title">输出 token</span></div>
+            <div class="bc-value">{formatAmountStr(globalOutputTokens)}</div>
+            <div class="bc-subtext">所选时间范围内的生成输出</div>
+          </div>
+          <div class="figure-cell">
+            <div class="bc-header"><span class="bc-title">活跃工具</span></div>
+            <div class="bc-value">{activeToolsCount} <span class="bc-unit">个</span></div>
+            <div class="bc-subtext">主力 {topTool}</div>
+          </div>
+          <div class="figure-cell">
+            <div class="bc-header"><span class="bc-title">预估生成时长</span></div>
+            <div class="bc-value">{aiTimeMinutes >= 60 ? (aiTimeMinutes / 60).toFixed(1) : aiTimeMinutes} <span class="bc-unit">{aiTimeMinutes >= 60 ? '小时' : '分钟'}</span></div>
+            <div class="bc-subtext">输出量 ÷ {averageGenerationSpeed} tokens/秒</div>
+          </div>
+          <div class="figure-cell">
+            <div class="bc-header"><span class="bc-title">榜单人数</span></div>
+            <div class="bc-value">{stats.totalUsers} <span class="bc-unit">人</span></div>
+            <div class="bc-subtext">所选周期活跃开发者</div>
+          </div>
         </div>
-        <div class="bc-subtext">当前排行口径：{metricLabel} · {formatDisplayAmount(globalSelected, metricFilter)}</div>
-      </div>
-        <div class="figure-cell">
-        <div class="bc-header">
-          <span class="bc-title">预估成本</span>
-        </div>
-        <div class="bc-value">
-          <span class="bc-unit-prefix">$</span>{globalCost.toLocaleString(undefined, {maximumFractionDigits: 0})}
-        </div>
-        <div class="bc-subtext">按中央价目等效折算 · {PRICING_SNAPSHOT_DATE}</div>
-      </div>
-        <div class="figure-cell">
-        <div class="bc-header">
-          <span class="bc-title">缓存读占比</span>
-        </div>
-        <div class="bc-value">
-          {globalCacheHitRate} <span class="bc-unit">%</span>
-        </div>
-        <div class="bc-subtext">缓存读 {formatAmountStr(globalCacheHitTokens)}</div>
-      </div>
-      </div>
-      <div class="metric-rail">
-        <div class="figure-cell">
-        <div class="bc-header">
-          <span class="bc-title">不含缓存 token</span>
-        </div>
-        <div class="bc-value">
-          {(effectiveTokens / 100_000_000).toFixed(2)} <span class="bc-unit">亿</span>
-        </div>
-        <div class="bc-subtext">占原始 token 的 {(globalRawTokens > 0 ? (effectiveTokens / globalRawTokens) * 100 : 0).toFixed(1)}%</div>
-      </div>
-        <div class="figure-cell">
-        <div class="bc-header">
-          <span class="bc-title">输出 token</span>
-        </div>
-        <div class="bc-value">
-          {formatAmountStr(globalOutputTokens)}
-        </div>
-        <div class="bc-subtext">所选时间范围内的生成输出</div>
-      </div>
-        <div class="figure-cell">
-        <div class="bc-header">
-          <span class="bc-title">使用工具</span>
-        </div>
-        <div class="bc-value">
-          {activeToolsCount} <span class="bc-unit">个</span>
-        </div>
-        <div class="bc-subtext">主力 {topTool}</div>
-      </div>
-        <div class="figure-cell">
-        <div class="bc-header">
-          <span class="bc-title">预估生成时长</span>
-        </div>
-        <div class="bc-value">
-          {aiTimeMinutes >= 60 ? (aiTimeMinutes / 60).toFixed(1) : aiTimeMinutes} <span class="bc-unit">{aiTimeMinutes >= 60 ? '小时' : '分钟'}</span>
-        </div>
-        <div class="bc-subtext">输出量 ÷ {averageGenerationSpeed} tokens/秒</div>
-      </div>
-        <div class="figure-cell">
-        <div class="bc-header">
-          <span class="bc-title">榜单人数</span>
-        </div>
-        <div class="bc-value">
-          {stats.totalUsers} <span class="bc-unit">人</span>
-        </div>
-        <div class="bc-subtext">所选时间范围内的 Top 100 用户</div>
-      </div>
-      </div>
       </div>
     </section>
+
     <div class="fade-out"></div>
     <div class="wrap studio">
-    <div class="rank-toolbar">
-      <div class="time-filter-pills">
-        <a rel="nofollow" href={`?time=today&metric=${metricFilter}`} class={`pill-item ${timeFilter === 'today' ? 'active' : ''}`}>今天</a>
-        <a rel="nofollow" href={`?time=yesterday&metric=${metricFilter}`} class={`pill-item ${timeFilter === 'yesterday' ? 'active' : ''}`}>昨天</a>
-        <a rel="nofollow" href={`?time=3d&metric=${metricFilter}`} class={`pill-item ${timeFilter === '3d' ? 'active' : ''}`}>近3天</a>
-        <a rel="nofollow" href={`?time=7d&metric=${metricFilter}`} class={`pill-item ${timeFilter === '7d' ? 'active' : ''}`}>近7天</a>
-        <a rel="nofollow" href={`?time=30d&metric=${metricFilter}`} class={`pill-item ${timeFilter === '30d' ? 'active' : ''}`}>近30天</a>
-        <a rel="nofollow" href={`?time=90d&metric=${metricFilter}`} class={`pill-item ${timeFilter === '90d' ? 'active' : ''}`}>近90天</a>
-        <a rel="nofollow" href={`?time=all&metric=${metricFilter}`} class={`pill-item ${timeFilter === 'all' ? 'active' : ''}`}>全部</a>
-      </div>
-      <div class="time-filter-pills metric-filter-pills">
-        <a rel="nofollow" href={`?time=${timeFilter}&metric=total`} class={`pill-item ${sortMode !== 'cache' && metricFilter === 'total' ? 'active' : ''}`}>含缓存</a>
-        <a rel="nofollow" href={`?time=${timeFilter}&metric=norm`} class={`pill-item ${sortMode !== 'cache' && metricFilter === 'norm' ? 'active' : ''}`}>不含缓存</a>
-        <a rel="nofollow" href={`?time=${timeFilter}&metric=cost`} class={`pill-item ${sortMode !== 'cache' && metricFilter === 'cost' ? 'active' : ''}`}>预估费用</a>
-        <a rel="nofollow" href={`?time=${timeFilter}&metric=total&sort=cache`} class={`pill-item ${sortMode === 'cache' ? 'active' : ''}`}>缓存省钱率榜</a>
-      </div>
-      
-      <div class="date-display">
-        {beijingDateString()}
-      </div>
-    </div>
-
-      <div class="leaderboard-list-container">
-        <!-- Table Headers (Integrated 5-Column Top Bar) -->
-        <div class="lb-header-row">
-          <div class="lb-col-rank">排名</div>
-          <div class="lb-col-user">T 友</div>
-          <div class="lb-col-details">消耗详情 (多端工具)</div>
-          <div class="lb-col-tokens">{metricLabel}</div>
-          <div class="lb-col-cost">{secondaryLabel}</div>
+      <div class="rank-toolbar">
+        <div class="time-filter-pills">
+          <a rel="nofollow" href={`?time=today&metric=${metricFilter}`} class={`pill-item ${timeFilter === 'today' ? 'active' : ''}`}>今天</a>
+          <a rel="nofollow" href={`?time=yesterday&metric=${metricFilter}`} class={`pill-item ${timeFilter === 'yesterday' ? 'active' : ''}`}>昨天</a>
+          <a rel="nofollow" href={`?time=3d&metric=${metricFilter}`} class={`pill-item ${timeFilter === '3d' ? 'active' : ''}`}>近3天</a>
+          <a rel="nofollow" href={`?time=7d&metric=${metricFilter}`} class={`pill-item ${timeFilter === '7d' ? 'active' : ''}`}>近7天</a>
+          <a rel="nofollow" href={`?time=30d&metric=${metricFilter}`} class={`pill-item ${timeFilter === '30d' ? 'active' : ''}`}>近30天</a>
+          <a rel="nofollow" href={`?time=90d&metric=${metricFilter}`} class={`pill-item ${timeFilter === '90d' ? 'active' : ''}`}>近90天</a>
+          <a rel="nofollow" href={`?time=all&metric=${metricFilter}`} class={`pill-item ${timeFilter === 'all' ? 'active' : ''}`}>全部</a>
         </div>
+        <div class="time-filter-pills metric-filter-pills">
+          <a rel="nofollow" href={`?time=${timeFilter}&metric=total`} class={`pill-item ${metricFilter === 'total' ? 'active' : ''}`}>含缓存</a>
+          <a rel="nofollow" href={`?time=${timeFilter}&metric=norm`} class={`pill-item ${metricFilter === 'norm' ? 'active' : ''}`}>不含缓存</a>
+          <a rel="nofollow" href={`?time=${timeFilter}&metric=cost`} class={`pill-item ${metricFilter === 'cost' ? 'active' : ''}`}>预估费用</a>
+        </div>
+        <div class="date-display">更新于 {updatedBeijing} (UTC+8)</div>
+      </div>
 
-        <!-- Current User Section (Integrated Highlight) -->
-        {currentUser ? (
-          <div class="list-row list-row-highlight">
+      <div class="board-header-bar">
+        <div class="board-tabs" role="tablist" aria-label="排行榜维度切换">
+          <button type="button" class="board-tab" role="tab" id="tab-devs" aria-selected="true" aria-controls="panel-devs" data-board-tab="devs">
+            开发者榜 <span class="board-tab-count">{leaderboard.length}</span>
+          </button>
+          <button type="button" class="board-tab" role="tab" id="tab-tools" aria-selected="false" aria-controls="panel-tools" data-board-tab="tools">
+            工具榜 <span class="board-tab-count">{breakdowns.tools.length}</span>
+          </button>
+          <button type="button" class="board-tab" role="tab" id="tab-models" aria-selected="false" aria-controls="panel-models" data-board-tab="models">
+            模型榜 <span class="board-tab-count">{breakdowns.models.length}</span>
+          </button>
+        </div>
+        <button type="button" class="btn-share-mini" onclick="openShareModal()">生成榜单海报</button>
+      </div>
+
+      <!-- Panel 1: Developers Board -->
+      <section id="panel-devs" class="board-panel" role="tabpanel" aria-labelledby="tab-devs">
+        <div class="leaderboard-list-container">
+          <div class="lb-header-row">
+            <div class="lb-col-rank">排名</div>
+            <div class="lb-col-user">开发者</div>
+            <div class="lb-col-details">消耗分布 (多端工具)</div>
+            <div class="lb-col-tokens">{metricLabel}</div>
+            <div class="lb-col-cost">{secondaryLabel}</div>
+          </div>
+
+          <!-- Personal Highlight / Onboarding Row (hydrated client-side for 100% CDN caching) -->
+          <div id="tr-me-row" class="list-row list-row-onboard">
             <div class="lb-col-rank">
-              <div class="rank-text highlight">{currentUserRank > 0 ? `#${currentUserRank}` : '-'}</div>
+              <div id="tr-me-rank" class="rank-text normal">-</div>
             </div>
-            <div class="lb-col-user">
-              <div class="lb-avatar-wrapper">
-                <img src={currentUser.image} alt={currentUser.name} class="lb-avatar" crossorigin="anonymous" />
-              </div>
+            <div class="lb-col-user" id="tr-me-user">
               <div class="lb-name-text">
-                <strong>{currentUser.name}</strong>
+                <strong>30 秒免登录上榜</strong>
               </div>
             </div>
-            <div class="lb-col-details">
-              <span class="user-highlight-desc">感谢您的数据贡献</span>
-              <button class="btn-share-mini" onclick="openShareModal()">生成海报分享</button>
+            <div class="lb-col-details" id="tr-me-details">
+              <span class="user-highlight-desc">输入昵称即可生成专属同步命令，或先纯本地 --dry-run 看消费小票（源码与 Prompt 不离机）。</span>
             </div>
-            <div class="lb-col-tokens">
-              <div class="lb-num-tokens">{formatDisplayAmount(rankValue(currentUser), metricFilter)}</div>
-            </div>
-            <div class="lb-col-cost">
-              <div class="lb-num-cost">
-                {formatDisplayAmount(secondaryValue(currentUser), secondaryMetric)}
-              </div>
+            <div class="lb-col-tokens" id="tr-me-primary">-</div>
+            <div class="lb-col-cost" id="tr-me-action">
+              <a href="/tokenrank/connect/" class="btn-onboard-mini">立即上榜</a>
             </div>
           </div>
-        ) : (
-          <div class="list-row list-row-onboard">
-            <div class="lb-col-rank">
-              <div class="rank-text normal">-</div>
-            </div>
-            <div class="lb-col-user">
-              <div class="lb-name-text">
-                <strong>尚未登榜</strong>
-              </div>
-            </div>
-            <div class="lb-col-details">
-              <span class="user-highlight-desc">将 GitHub 账号与本地环境绑定，运行专属提取脚本即可快速上榜。</span>
-            </div>
-            <div class="lb-col-tokens">-</div>
-            <div class="lb-col-cost">
-              <a href="/tokenrank/connect/" class="btn-onboard-mini">绑定上榜</a>
-            </div>
-          </div>
-        )}
 
-      <!-- Main Leaderboard -->
-      {leaderboard.length === 0 ? (
-        <div class="content-section"><p>该时间段内暂无数据，快去抢首发吧！</p></div>
-      ) : (
-        leaderboard.map((user, idx) => {
-          const rank = idx + 1;
-          const toolsBreakdown = Object.entries(user.tokens || {})
-            .filter(([k]) => k !== 'total' && k !== 'history')
-            .map(([tool, rawAmount]: [string, any]) => {
-              const amount = typeof rawAmount === 'object' && rawAmount !== null
-                ? Number(rawAmount[metricFilter] ?? rawAmount.total) || 0
-                : (metricFilter === 'cost' ? 0 : Number(rawAmount) || 0);
-              return { tool, amount };
-            });
+          {leaderboard.length === 0 ? (
+            <div class="content-section"><p>该时间段内暂无上报数据，快去抢首发吧！</p></div>
+          ) : (
+            leaderboard.map((user, idx) => {
+              const rank = idx + 1;
+              const badges = computeUserBadges(user, { rank, activeDays: user.activeDays, locale: 'zh' }).slice(0, 3);
+              const toolsBreakdown = Object.entries(user.tokens || {})
+                .filter(([k]) => k !== 'total' && k !== 'history')
+                .map(([tool, rawAmount]: [string, any]) => {
+                  const amount = typeof rawAmount === 'object' && rawAmount !== null
+                    ? Number(rawAmount[metricFilter] ?? rawAmount.total) || 0
+                    : (metricFilter === 'cost' ? 0 : Number(rawAmount) || 0);
+                  return { tool, amount };
+                })
+                .filter((item) => item.amount > 0)
+                .sort((a, b) => b.amount - a.amount);
 
-          return (
-            <div class="list-row" onclick={`window.location.href='/tokenrank/user/${user.userId}/?time=${timeFilter}&metric=${metricFilter}'`}>
-              <div class="lb-col-rank">
-                {rank === 1 ? <div class="rank-text rank-1">#1</div> : 
-                 rank === 2 ? <div class="rank-text rank-2">#2</div> : 
-                 rank === 3 ? <div class="rank-text rank-3">#3</div> : 
-                 <div class="rank-text normal">{rank}</div>}
-              </div>
-              <div class="lb-col-user">
-                <div class="lb-avatar-wrapper">
-                  <img src={user.image} alt={user.name} class="lb-avatar" crossorigin="anonymous" />
-                </div>
-                <div class="lb-name-text">
-                  <a href={`/tokenrank/user/${user.userId}/`} class="lb-user-link"><strong>{user.name}</strong></a>
-                </div>
-              </div>
-              <div class="lb-col-details">
-                <div class="tool-distribution" aria-hidden="true">
-                    {toolsBreakdown.map(({ amount }) => amount > 0 && <i style={{ flexGrow: amount }}></i>)}
+              return (
+                <div class="list-row" onclick={`window.location.href='/tokenrank/user/${user.userId}/?time=${timeFilter}&metric=${metricFilter}'`}>
+                  <div class="lb-col-rank">
+                    {rank === 1 ? <div class="rank-text rank-1">#1</div> :
+                     rank === 2 ? <div class="rank-text rank-2">#2</div> :
+                     rank === 3 ? <div class="rank-text rank-3">#3</div> :
+                     <div class="rank-text normal">{rank}</div>}
                   </div>
-                  {toolsBreakdown.map(({ tool, amount }) => {
-                    const toolName = tool.charAt(0).toUpperCase() + tool.slice(1);
-                    let tagClass = 'tag-default';
-                    const t = tool.toLowerCase();
-                    if (t.includes('codex')) tagClass = 'tag-codex';
-                    else if (t.includes('antigravity')) tagClass = 'tag-antigravity';
-                    else if (t.includes('cherry')) tagClass = 'tag-cherry';
-                    else if (t.includes('claude')) tagClass = 'tag-claude';
-                    return <span class={`tool-tag ${tagClass}`}>{toolName} {formatDisplayAmount(amount, metricFilter)}</span>;
-                })}
-                {userCacheRate(user) > 0 && (
-                  <span class="tool-tag">缓存 {userCacheRate(user).toFixed(1)}%</span>
-                )}
-              </div>
-              <div class="lb-col-tokens">
-                <div class="lb-num-tokens">{formatDisplayAmount(rankValue(user), metricFilter)}</div>
-              </div>
-              <div class="lb-col-cost">
-                <div class="lb-num-cost">{formatDisplayAmount(secondaryValue(user), secondaryMetric)}</div>
-              </div>
-            </div>
-          );
-        })
-      )}
-      </div>
-
-    {toolBenchmarks.length > 0 && (
-      <section class="tool-benchmarks-section" aria-labelledby="tool-benchmarks-title">
-        <div class="tb-header">
-          <div>
-            <h2 id="tool-benchmarks-title">AI 编程工具 Token 消耗与缓存命中率对比</h2>
-          </div>
-          <a href="/tokenrank/stats.json" class="tb-json-link mono">JSON 数据接口 (/tokenrank/stats.json)</a>
+                  <div class="lb-col-user">
+                    <div class="lb-avatar-wrapper">
+                      {isRealAvatar(user.image) ? (
+                        <img src={user.image} alt={user.name} class="lb-avatar" crossorigin="anonymous" />
+                      ) : (
+                        <span class="lb-avatar-monogram" aria-hidden="true">{monogramOf(user.name)}</span>
+                      )}
+                    </div>
+                    <div class="lb-name-wrap">
+                      <div class="lb-name-row">
+                        <a href={`/tokenrank/user/${user.userId}/?time=${timeFilter}&metric=${metricFilter}`} class="lb-user-link"><strong>{user.name}</strong></a>
+                      </div>
+                      {badges.length > 0 && (
+                        <div class="tr-badges">
+                          {badges.map((b) => <span class={`tr-badge tr-badge-${b.tone}`}>{b.label}</span>)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div class="lb-col-details">
+                    <div class="tool-distribution" aria-hidden="true">
+                      {toolsBreakdown.map(({ amount }) => amount > 0 && <i style={{ flexGrow: amount }}></i>)}
+                    </div>
+                    {toolsBreakdown.map(({ tool, amount }) => {
+                      const toolName = toolDisplayName(tool);
+                      let tagClass = 'tag-default';
+                      const t = tool.toLowerCase();
+                      if (t.includes('codex')) tagClass = 'tag-codex';
+                      else if (t.includes('antigravity')) tagClass = 'tag-antigravity';
+                      else if (t.includes('cherry')) tagClass = 'tag-cherry';
+                      else if (t.includes('claude')) tagClass = 'tag-claude';
+                      return <span class={`tool-tag ${tagClass}`}>{toolName} {formatDisplayAmount(amount, metricFilter)}</span>;
+                    })}
+                    {userCacheRate(user) > 0 && (
+                      <span class="tool-tag">缓存 {userCacheRate(user).toFixed(1)}%</span>
+                    )}
+                  </div>
+                  <div class="lb-col-tokens">
+                    <div class="lb-num-tokens">{formatDisplayAmount(rankValue(user), metricFilter)}</div>
+                  </div>
+                  <div class="lb-col-cost">
+                    <div class="lb-num-cost">{formatDisplayAmount(secondaryValue(user), secondaryMetric)}</div>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
-        <p class="tb-intro">
-          基于当前时间窗口内社区开发者上报的真实样本，按工具汇总含缓存总 Token、不含缓存净 Token、生成输出量与缓存读取占比（Prompt Cache Hit Rate）。数据遵循 <a href="/tokenrank/methodology/">TokenRank 统计口径</a> 与 CC BY 4.0 开放许可。
-        </p>
-        <div class="tb-table-wrap tool-table-wrap">
+      </section>
+
+      <!-- Panel 2: Tools Board -->
+      <section id="panel-tools" class="board-panel" role="tabpanel" aria-labelledby="tab-tools" hidden>
+        <div class="tool-table-wrap">
           <table class="tb-table">
             <thead>
               <tr>
+                <th>排名</th>
                 <th>AI 编程工具</th>
-                <th>上报开发者数</th>
-                <th>含缓存总 Token</th>
-                <th>不含缓存净 Token</th>
-                <th>生成输出 Token</th>
+                <th>上报人数</th>
+                <th>含缓存总量</th>
+                <th>不含缓存净量</th>
+                <th>人均消耗</th>
                 <th>缓存读占比</th>
+                <th>占比</th>
               </tr>
             </thead>
             <tbody>
-              {toolBenchmarks.map((row) => (
-                <tr>
-                  <td><strong>{row.label}</strong></td>
-                  <td>{row.users} 人</td>
-                  <td>{formatAmountStr(row.raw)}</td>
-                  <td>{formatAmountStr(row.norm)}</td>
-                  <td>{formatAmountStr(row.out)}</td>
-                  <td>{row.cacheRate}%</td>
-                </tr>
-              ))}
+              {breakdowns.tools.length === 0 ? (
+                <tr><td colspan="8">当前周期暂无工具数据</td></tr>
+              ) : (
+                breakdowns.tools.map((row: any, idx: number) => (
+                  <tr>
+                    <td><strong>#{idx + 1}</strong></td>
+                    <td><strong>{row.label}</strong></td>
+                    <td>{row.users} 人</td>
+                    <td>{formatAmountStr(row.total)}</td>
+                    <td>{formatAmountStr(row.norm)}</td>
+                    <td>{formatAmountStr(row.avgPerUser)}</td>
+                    <td>{row.cacheRate.toFixed(1)}%</td>
+                    <td>
+                      <div class="board-share-cell">
+                        <div class="board-share-track"><div class="board-share-fill" style={`width:${Math.max(2, row.sharePct)}%`}></div></div>
+                        <span class="board-share-pct">{row.sharePct.toFixed(1)}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </section>
-    )}
 
-    <section class="tokenrank-faq-section" aria-labelledby="tokenrank-faq-title">
-      <h2 id="tokenrank-faq-title">常见问题与统计说明</h2>
-      <div class="tokenrank-faq-grid">
-        {rankFaqItems.map((item) => (
-          <details class="answer"><summary>{item.q}</summary>
-            <p>{item.a}</p>
-          </details>
-        ))}
+      <!-- Panel 3: Models Board -->
+      <section id="panel-models" class="board-panel" role="tabpanel" aria-labelledby="tab-models" hidden>
+        <div class="tool-table-wrap">
+          <table class="tb-table">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>模型名称</th>
+                <th>使用人数</th>
+                <th>含缓存总量</th>
+                <th>不含缓存净量</th>
+                <th>等效费用</th>
+                <th>占比</th>
+              </tr>
+            </thead>
+            <tbody>
+              {breakdowns.models.length === 0 ? (
+                <tr><td colspan="7">当前周期暂无模型明细数据</td></tr>
+              ) : (
+                breakdowns.models.map((row: any, idx: number) => (
+                  <tr>
+                    <td><strong>#{idx + 1}</strong></td>
+                    <td>
+                      <strong>{formatModelLabel(row.model)}</strong>
+                      {row.tools?.length > 0 && <span class="board-model-tools">{row.tools.join(' · ')}</span>}
+                    </td>
+                    <td>{row.users} 人</td>
+                    <td>{formatAmountStr(row.total)}</td>
+                    <td>{formatAmountStr(row.norm)}</td>
+                    <td>${(Number(row.cost) || 0).toFixed(2)}</td>
+                    <td>
+                      <div class="board-share-cell">
+                        <div class="board-share-track"><div class="board-share-fill" style={`width:${Math.max(2, row.sharePct)}%`}></div></div>
+                        <span class="board-share-pct">{row.sharePct.toFixed(1)}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="board-meta-strip">
+        <span>数据遵循 <a href="/tokenrank/methodology/">TokenRank 统计口径</a> 与 CC BY 4.0 开放许可（按北京时间 UTC+8 统计）</span>
+        <a href="/tokenrank/stats.json" class="mono">开放 JSON 接口 (/tokenrank/stats.json)</a>
       </div>
-    </section>
 
-
+      <section class="tokenrank-faq-section" aria-labelledby="tokenrank-faq-title">
+        <h2 id="tokenrank-faq-title">常见问题与统计说明</h2>
+        <div class="tokenrank-faq-grid">
+          {rankFaqItems.map((item) => (
+            <details class="answer"><summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
     </div>
   </main>
 
-  <ShareModal leaderboard={leaderboard} currentUser={currentUser} currentUserRank={currentUserRank} metric={metricFilter} time={timeFilter} />
+  <ShareModal leaderboard={leaderboard} metric={metricFilter} time={timeFilter} />
+
+  <script type="application/json" id="tr-board-data" set:html={JSON.stringify(clientBoardPayload)} />
+  <script is:inline>
+    (function () {
+      // 1. Instant 3-in-1 board tab switcher (zero page reload, zero extra queries)
+      const tabs = Array.from(document.querySelectorAll('[data-board-tab]'));
+      const panels = {
+        devs: document.getElementById('panel-devs'),
+        tools: document.getElementById('panel-tools'),
+        models: document.getElementById('panel-models'),
+      };
+      function activateBoard(key) {
+        tabs.forEach((tab) => {
+          const active = tab.getAttribute('data-board-tab') === key;
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        Object.entries(panels).forEach(([k, el]) => {
+          if (el) el.hidden = k !== key;
+        });
+      }
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => activateBoard(tab.getAttribute('data-board-tab') || 'devs'));
+      });
+
+      // 2. Client-side personal highlight hydration (keeps SSR HTML 100% public & CDN-cacheable)
+      const dataEl = document.getElementById('tr-board-data');
+      if (!dataEl) return;
+      let boardData;
+      try { boardData = JSON.parse(dataEl.textContent || '{}'); } catch { return; }
+
+      function renderMe(me) {
+        if (!me || !me.userId) return;
+        const rowEl = document.getElementById('tr-me-row');
+        const rankEl = document.getElementById('tr-me-rank');
+        const userEl = document.getElementById('tr-me-user');
+        const detailsEl = document.getElementById('tr-me-details');
+        const primaryEl = document.getElementById('tr-me-primary');
+        const actionEl = document.getElementById('tr-me-action');
+        if (!rowEl || !rankEl || !userEl || !detailsEl || !primaryEl || !actionEl) return;
+
+        const match = (boardData.rows || []).find((r) => String(r.userId) === String(me.userId));
+        rowEl.classList.remove('list-row-onboard');
+        rowEl.classList.add('list-row-highlight');
+
+        rankEl.className = 'rank-text highlight';
+        rankEl.textContent = match ? `#${match.rank}` : '-';
+
+        userEl.textContent = '';
+        const avWrap = document.createElement('div');
+        avWrap.className = 'lb-avatar-wrapper';
+        const imgUrl = (match && match.image) || me.image || '/icon-512x512.png';
+        const displayName = (match && match.name) || me.name || 'Me';
+        if (imgUrl && imgUrl !== '/icon-512x512.png') {
+          const img = document.createElement('img');
+          img.src = imgUrl;
+          img.alt = displayName;
+          img.className = 'lb-avatar';
+          img.crossOrigin = 'anonymous';
+          avWrap.appendChild(img);
+        } else {
+          const mono = document.createElement('span');
+          mono.className = 'lb-avatar-monogram';
+          mono.setAttribute('aria-hidden', 'true');
+          mono.textContent = [...displayName.trim()].slice(0, 1).join('').toUpperCase() || 'T';
+          avWrap.appendChild(mono);
+        }
+        const nameWrap = document.createElement('div');
+        nameWrap.className = 'lb-name-text';
+        const link = document.createElement('a');
+        link.href = `${boardData.profileBase}${encodeURIComponent(me.userId)}/?time=${encodeURIComponent(boardData.time)}&metric=${encodeURIComponent(boardData.metric)}`;
+        link.className = 'lb-user-link';
+        const strong = document.createElement('strong');
+        strong.textContent = displayName;
+        link.appendChild(strong);
+        nameWrap.appendChild(link);
+        userEl.appendChild(avWrap);
+        userEl.appendChild(nameWrap);
+
+        detailsEl.textContent = '';
+        const desc = document.createElement('span');
+        desc.className = 'user-highlight-desc';
+        desc.textContent = match ? boardData.thanksText : boardData.noActivityText;
+        detailsEl.appendChild(desc);
+        if (match) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-share-mini';
+          btn.textContent = boardData.shareBtnText;
+          btn.addEventListener('click', () => window.openShareModal && window.openShareModal());
+          detailsEl.appendChild(btn);
+        } else {
+          const syncLink = document.createElement('a');
+          syncLink.href = boardData.connectUrl;
+          syncLink.className = 'btn-onboard-mini';
+          syncLink.textContent = boardData.syncBtnText;
+          detailsEl.appendChild(syncLink);
+        }
+
+        primaryEl.textContent = '';
+        const primaryDiv = document.createElement('div');
+        primaryDiv.className = 'lb-num-tokens';
+        primaryDiv.textContent = match ? match.primary : '-';
+        primaryEl.appendChild(primaryDiv);
+
+        actionEl.textContent = '';
+        const secDiv = document.createElement('div');
+        secDiv.className = 'lb-num-cost';
+        secDiv.textContent = match ? match.secondary : '-';
+        actionEl.appendChild(secDiv);
+
+        const shareRank = document.getElementById('share-my-rank');
+        if (shareRank && match) {
+          const prefix = shareRank.getAttribute('data-prefix') || '';
+          shareRank.textContent = '';
+          shareRank.appendChild(document.createTextNode(prefix));
+          const rankStrong = document.createElement('strong');
+          rankStrong.textContent = `#${match.rank}`;
+          shareRank.appendChild(rankStrong);
+          shareRank.hidden = false;
+        }
+      }
+
+      let storedMe = null;
+      try {
+        const raw = localStorage.getItem('tsalon_tokenrank_me');
+        if (raw) storedMe = JSON.parse(raw);
+      } catch {}
+
+      if (storedMe && storedMe.userId) {
+        renderMe(storedMe);
+        return;
+      }
+
+      try {
+        if (sessionStorage.getItem('tsalon_auth_checked') === '1') return;
+        sessionStorage.setItem('tsalon_auth_checked', '1');
+      } catch {}
+
+      fetch('/api/auth/session/', { credentials: 'same-origin' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((session) => {
+          if (session && session.user && session.user.id) {
+            const me = {
+              userId: String(session.user.id),
+              name: String(session.user.name || 'Developer'),
+              image: String(session.user.image || '/icon-512x512.png'),
+              source: 'github',
+            };
+            try { localStorage.setItem('tsalon_tokenrank_me', JSON.stringify(me)); } catch {}
+            renderMe(me);
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
 </BaseLayout>

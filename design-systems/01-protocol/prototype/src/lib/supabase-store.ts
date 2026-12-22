@@ -6,6 +6,7 @@ import {
   aggregateCanonicalTurns,
   aggregateRankEvents,
   dedupSignaturesOverlap,
+  expandDailyHistoryEvents,
   normalizeDeviceUpload,
   normalizeToolTokens,
   rankMetricsFromTokens,
@@ -752,29 +753,33 @@ export async function sbUpdateTokenUsage(
 
       const dayEvents: any[] = [];
       for (const tool of incomingTools) {
-        const normalized = normalizeToolTokens(tool, (toolsObj as Record<string, any>)[tool]);
-        const hVal = Number(normalized.total) || 0;
-        const rawTokens = Number(normalized.raw_total ?? normalized.total) || 0;
-        const normTokens = Number.isFinite(Number(normalized.norm)) ? Number(normalized.norm) : hVal;
-        const isCumulativeDump = completeHistoryTools.size === 0 && deviceTotal > 0 && hVal > 0.5 * deviceTotal;
-        if (hVal <= 0 || isCumulativeDump) continue;
-        dayEvents.push({
-          tool,
-          model: normalized.model || modelFor(tool),
-          source: completeHistoryTools.size > 0 ? 'agent-history-v2' : 'agent-history-legacy',
-          event_ts: new Date(dateStr).getTime(),
-          tokens: Math.floor(hVal),
-          raw_tokens: Math.floor(rawTokens),
-          norm_tokens: Math.floor(normTokens),
-          in_tokens: Math.floor(Number(normalized.in) || 0),
-          out_tokens: Math.floor(Number(normalized.out) || 0),
-          cache_read_tokens: Math.floor(Number(normalized.cache_read) || 0),
-          cache_write_tokens: Math.floor(Number(normalized.cache_write) || 0),
-          cost_usd: Number(normalized.cost) || 0,
-          pricing_estimated: Boolean(normalized.pricing_estimated),
-          pricing_snapshot_date: PRICING_SNAPSHOT_DATE,
-          day_signature: normalized.day_signature || null,
-        });
+        const expanded = expandDailyHistoryEvents(tool, (toolsObj as Record<string, any>)[tool], modelFor(tool));
+        const daySum = expanded.reduce((s, item) => s + (Number(item.total) || 0), 0);
+        const isCumulativeDump = completeHistoryTools.size === 0 && deviceTotal > 0 && daySum > 0.5 * deviceTotal;
+        if (daySum <= 0 || isCumulativeDump) continue;
+        for (const normalized of expanded) {
+          const hVal = Number(normalized.total) || 0;
+          const rawTokens = Number(normalized.raw_total ?? normalized.total) || 0;
+          const normTokens = Number.isFinite(Number(normalized.norm)) ? Number(normalized.norm) : hVal;
+          if (hVal <= 0) continue;
+          dayEvents.push({
+            tool,
+            model: normalized.model || modelFor(tool),
+            source: completeHistoryTools.size > 0 ? 'agent-history-v2' : 'agent-history-legacy',
+            event_ts: new Date(dateStr).getTime(),
+            tokens: Math.floor(hVal),
+            raw_tokens: Math.floor(rawTokens),
+            norm_tokens: Math.floor(normTokens),
+            in_tokens: Math.floor(Number(normalized.in) || 0),
+            out_tokens: Math.floor(Number(normalized.out) || 0),
+            cache_read_tokens: Math.floor(Number(normalized.cache_read) || 0),
+            cache_write_tokens: Math.floor(Number(normalized.cache_write) || 0),
+            cost_usd: Number(normalized.cost) || 0,
+            pricing_estimated: Boolean(normalized.pricing_estimated),
+            pricing_snapshot_date: PRICING_SNAPSHOT_DATE,
+            day_signature: normalized.day_signature || null,
+          });
+        }
       }
 
       dayTasks.push(() => client.rpc('tr_replace_device_day_events', {
@@ -973,17 +978,18 @@ export async function sbUpdateTokenUsage(
     if (incomingModels.length > 0) {
       const incomingModelTotal = incomingModels.reduce((sum, [, m]: [string, any]) => sum + (Number(m?.total) || 0), 0);
       for (const [mKey, mVal] of incomingModels as Array<[string, any]>) {
-        if (!target.models[mKey]) target.models[mKey] = { total: 0, norm: 0, cost: 0 };
+        const canonicalKey = normalizeModelId(mKey || tool).id;
+        if (!target.models[canonicalKey]) target.models[canonicalKey] = { total: 0, norm: 0, cost: 0 };
         const mTotal = Number(mVal.total) || 0;
         const mNorm = Number(mVal.norm ?? mVal.total) || 0;
         const mCost = Number.isFinite(Number(mVal.cost))
           ? Number(mVal.cost)
           : (Number.isFinite(Number(mVal.out)) || Number.isFinite(Number(mVal.cache_read))
-            ? Number(normalizeToolTokens(mKey, { ...mVal, model: mKey }).cost) || 0
+            ? Number(normalizeToolTokens(canonicalKey, { ...mVal, model: canonicalKey }).cost) || 0
             : (incomingModelTotal > 0 ? cost * (mTotal / incomingModelTotal) : 0));
-        target.models[mKey].total += mTotal;
-        target.models[mKey].norm += mNorm;
-        target.models[mKey].cost += mCost;
+        target.models[canonicalKey].total += mTotal;
+        target.models[canonicalKey].norm += mNorm;
+        target.models[canonicalKey].cost += mCost;
       }
     } else if (total > 0) {
       const modelKey = value.model || 'unknown';
@@ -1188,6 +1194,7 @@ export async function sbGetLeaderboard(
         image: String(base.image || '/icon-512x512.png'),
         tokens: aggregate.tokens,
         metrics: aggregate.metrics,
+        activeDays: aggregate.activeDays,
         createdAt: base.created_at,
         updatedAt: base.updated_at,
       });
