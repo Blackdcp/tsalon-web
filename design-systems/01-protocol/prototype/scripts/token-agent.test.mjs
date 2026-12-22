@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import http from 'node:http';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 
-import { getCodexTokens, mergeHistory, needsScheduleUpgrade } from '../public/scripts/agent.mjs';
+import { getCodexTokens, mergeHistory, needsScheduleUpgrade, parseCliArgs, readSavedCredential, resolveOrCreateGuestCredential } from '../public/scripts/agent.mjs';
 
 test('server-required schedule version upgrades only an already-installed legacy scheduler', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tsalon-schedule-version-'));
@@ -280,4 +281,96 @@ test('history merge keeps multiple tools on the same date and preserves model, m
   assert.equal(target['2026-08-19'].antigravity.day_signature, 'a'.repeat(64));
   assert.equal(target['2026-08-19'].antigravity.models['gemini-4-neon'].total, 60);
   assert.equal(target['2026-08-19'].antigravity.models['gemini-4-carbon'].total, 40);
+});
+
+test('token-free --join registers once, stores credentials privately, reuses profile, and never prints uploadToken', async (t) => {
+  const home = tempHome();
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+
+  const parsed = parseCliArgs(['--join', '--name=Alex', '--host=https://example.test']);
+  assert.equal(parsed.join, true);
+  assert.equal(parsed.name, 'Alex');
+  assert.equal(parsed.host, 'https://example.test');
+
+  let guestCalls = 0;
+  const secretToken = 'secret-guest-token-9999';
+  const mockFetch = async () => {
+    guestCalls += 1;
+    return new Response(JSON.stringify({
+      success: true,
+      userId: 'guest_aabbccddeeff',
+      name: 'Alex',
+      uploadToken: secretToken,
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const first = await resolveOrCreateGuestCredential({ home, host: 'https://example.test/', name: 'Alex', fetcher: mockFetch });
+  assert.equal(guestCalls, 1);
+  assert.equal(first.reused, false);
+  assert.equal(first.userId, 'guest_aabbccddeeff');
+  assert.equal(readSavedCredential(home, 'https://example.test')?.uploadToken, secretToken);
+
+  // Second call for same host reuses existing credential without calling /api/rank/guest/ again
+  const second = await resolveOrCreateGuestCredential({ home, host: 'https://example.test', name: 'OtherName', fetcher: mockFetch });
+  assert.equal(guestCalls, 1);
+  assert.equal(second.reused, true);
+  assert.equal(second.userId, 'guest_aabbccddeeff');
+
+  // End-to-end subprocess test against local mock server: verify uploadToken NEVER leaks to stdout/stderr
+  let srvGuestCalls = 0;
+  let srvUploadTokens = [];
+  const server = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const raw = Buffer.concat(chunks);
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/api/rank/guest/') {
+      srvGuestCalls += 1;
+      res.end(JSON.stringify({ success: true, userId: 'guest_112233445566', name: 'Alex', uploadToken: secretToken }));
+      return;
+    }
+    if (req.url === '/api/rank/upload/') {
+      const gunzipped = req.headers['content-encoding'] === 'gzip'
+        ? (await import('node:zlib')).gunzipSync(raw).toString('utf8')
+        : raw.toString('utf8');
+      const body = JSON.parse(gunzipped);
+      srvUploadTokens.push(body.token);
+      res.end(JSON.stringify({ success: true, user_id: 'guest_112233445566', message: 'Tokens updated' }));
+      return;
+    }
+    res.statusCode = 404;
+    res.end('{}');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const subHome = tempHome();
+  t.after(() => fs.rmSync(subHome, { recursive: true, force: true }));
+  const cwd = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const env = { ...process.env, HOME: subHome, USERPROFILE: subHome, CODEX_BINARY: path.join(subHome, 'missing-codex') };
+
+  const runAgentAsync = (args) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['public/scripts/agent.mjs', ...args], { cwd, env });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d.toString(); });
+    child.stderr.on('data', (d) => { stderr += d.toString(); });
+    child.once('error', reject);
+    child.once('close', (status) => resolve({ status, stdout, stderr }));
+  });
+
+  const joinRun = await runAgentAsync(['--join', '--name=Alex', `--host=${baseUrl}`]);
+  assert.equal(joinRun.status, 0, joinRun.stderr || joinRun.stdout);
+  assert.equal(srvGuestCalls, 1);
+  assert.deepEqual(srvUploadTokens, [secretToken]);
+  assert.equal(joinRun.stdout.includes(secretToken), false, 'uploadToken must NEVER be echoed to stdout');
+  assert.equal(joinRun.stderr.includes(secretToken), false, 'uploadToken must NEVER be echoed to stderr');
+  assert.match(joinRun.stdout, /\/tokenrank\/user\/guest_112233445566\//);
+
+  const syncRun = await runAgentAsync(['--sync', `--host=${baseUrl}`]);
+  assert.equal(syncRun.status, 0, syncRun.stderr || syncRun.stdout);
+  assert.equal(srvGuestCalls, 1, '--sync must reuse ~/.tsalon/credentials.json without re-registering');
+  assert.deepEqual(srvUploadTokens, [secretToken, secretToken]);
+  assert.equal(syncRun.stdout.includes(secretToken), false);
 });

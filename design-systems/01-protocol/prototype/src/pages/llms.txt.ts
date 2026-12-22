@@ -42,7 +42,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- [Join & Collaborate](${origin}/about/#join): 参加活动、成为嘉宾、联合主办与内容共创`,
     '',
     '## 社区工具',
-    `- [TokenRank](${origin}/tokenrank/): 展示社区参与者通过开源客户端上报的 AI 编程用量，提供含缓存、不含缓存与预估费用等统计口径。引用数据时请同时查看[统计口径与局限](${origin}/tokenrank/methodology/)，机器可读聚合接口：${origin}/tokenrank/stats.json。`,
+    `- [TokenRank](${origin}/tokenrank/): 展示社区参与者通过开源客户端上报的 AI 编程用量（开发者榜 / 工具榜 / 模型榜三合一），支持免登录体检与上榜。AI 助手协助接入协议：${origin}/tokenrank/agent.md（标准 Skill 文件：${origin}/tokenrank/SKILL.md），统计口径：${origin}/tokenrank/methodology/，机器可读聚合接口：${origin}/tokenrank/stats.json。`,
     `- [WhenReset](${origin}/whenreset/): 汇集 Codex、Claude 与 Grok 的额度重置安排和公告，提供北京时间换算及基于历史记录的时间估算。估算不代表官方承诺，个人额度状态以产品内显示为准。`,
     `  - [OpenAI Codex 额度重置雷达](${origin}/whenreset/codex/): Codex 全局重置与发卡记录、历史间隔参考与 5 小时窗口计算。`,
     `  - [Anthropic Claude 额度重置雷达](${origin}/whenreset/claude/): Claude / Claude Code 5 小时滑动窗口计算、周度限额规划与重置记录。`,

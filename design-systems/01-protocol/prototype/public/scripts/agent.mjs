@@ -61,6 +61,70 @@ function writeSyncState(home, state, nextAllowedEpochSec = 0) {
   } catch {}
 }
 
+function normalizeHostKey(host) {
+  return String(host || 'https://www.tsalon.tech').trim().replace(/\/+$/, '').toLowerCase();
+}
+
+function readSavedCredential(home, host) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(home, '.tsalon', 'credentials.json'), 'utf8'));
+    const entry = raw?.profiles?.[normalizeHostKey(host)];
+    if (entry && typeof entry.uploadToken === 'string' && entry.uploadToken.trim()) {
+      return entry;
+    }
+  } catch {}
+  return null;
+}
+
+function writeSavedCredential(home, host, cred) {
+  const dir = path.join(home, '.tsalon');
+  const credPath = path.join(dir, 'credentials.json');
+  let store = { version: 1, profiles: {} };
+  try {
+    const existing = JSON.parse(fs.readFileSync(credPath, 'utf8'));
+    if (existing && typeof existing.profiles === 'object' && existing.profiles) {
+      store = { version: 1, profiles: { ...existing.profiles } };
+    }
+  } catch {}
+  store.profiles[normalizeHostKey(host)] = {
+    userId: String(cred.userId || ''),
+    name: String(cred.name || ''),
+    uploadToken: String(cred.uploadToken || ''),
+    savedAt: new Date().toISOString(),
+  };
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(credPath, JSON.stringify(store, null, 2), { mode: 0o600 });
+}
+
+async function resolveOrCreateGuestCredential({ home = os.homedir(), host, name = '', forceNew = false, fetcher = globalThis.fetch } = {}) {
+  const existing = !forceNew ? readSavedCredential(home, host) : null;
+  if (existing) {
+    return { ...existing, reused: true };
+  }
+  const cleanName = String(name || '').trim();
+  if (!cleanName) {
+    throw new Error('Nickname is required for first-time --join (pass --name="YourName").');
+  }
+  const url = `${host.replace(/\/+$/, '')}/api/rank/guest/`;
+  const res = await fetcher(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: cleanName }),
+  });
+  let body = null;
+  try { body = await res.json(); } catch {}
+  if (!res.ok || !body?.success || !body?.uploadToken) {
+    throw new Error(body?.message || `Guest registration failed (HTTP ${res.status})`);
+  }
+  const cred = {
+    userId: String(body.userId),
+    name: String(body.name || cleanName),
+    uploadToken: String(body.uploadToken),
+  };
+  writeSavedCredential(home, host, cred);
+  return { ...cred, reused: false };
+}
+
 function computeContentFingerprint(payload) {
   // Hash actual token data + full Codex ledger record content (including counters,
   // models, and daily buckets — never turn_key-only manifest_hash).
@@ -1477,18 +1541,27 @@ function parseCliArgs(argv) {
   let printJson = false;
   let scheduledRun = false;
   let force = false;
+  let join = false;
+  let sync = false;
+  let newProfile = false;
+  let name = '';
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--dry-run' || arg === '--local') dryRun = true;
     else if (arg === '--json') printJson = true;
     else if (arg === '--scheduled-run') scheduledRun = true;
     else if (arg === '--force') force = true;
+    else if (arg === '--join') join = true;
+    else if (arg === '--sync') sync = true;
+    else if (arg === '--new-profile') newProfile = true;
     else if (arg.startsWith('--token=')) token = arg.slice('--token='.length);
     else if (arg === '--token' && i + 1 < argv.length) token = argv[++i];
     else if (arg.startsWith('--host=')) host = arg.slice('--host='.length);
     else if (arg === '--host' && i + 1 < argv.length) host = argv[++i];
+    else if (arg.startsWith('--name=')) name = arg.slice('--name='.length);
+    else if (arg === '--name' && i + 1 < argv.length) name = argv[++i];
   }
-  return { token, host, dryRun, printJson, scheduledRun, force };
+  return { token, host, dryRun, printJson, scheduledRun, force, join, sync, newProfile, name };
 }
 
 function summarizeRecentDays(history, days = 7, offset = 0) {
@@ -1523,20 +1596,51 @@ function summarizeRecentDays(history, days = 7, offset = 0) {
 }
 
 async function main() {
-  const { token, host, dryRun, printJson, scheduledRun, force } = parseCliArgs(process.argv.slice(2));
+  const cli = parseCliArgs(process.argv.slice(2));
+  let { token } = cli;
+  const { host, dryRun, printJson, scheduledRun, force, join, sync, newProfile, name } = cli;
 
   if (typeof globalThis.fetch !== 'function') {
     console.error(`❌ Error: Node.js 18+ is required (detected ${process.version}). Please upgrade Node.js and retry.`);
     process.exit(1);
   }
 
-  if (!token && !dryRun) {
-    console.error('❌ Error: --token is required (or pass --dry-run for local checkup).');
-    process.exit(1);
+  const home = os.homedir();
+  if (!dryRun && !token) {
+    if (join) {
+      try {
+        const cred = await resolveOrCreateGuestCredential({ home, host, name, forceNew: newProfile });
+        token = cred.uploadToken;
+        if (cred.reused) {
+          console.log(`✓ Reusing saved TokenRank profile "${cred.name}" (from ~/.tsalon/credentials.json).`);
+        } else {
+          console.log(`✓ Created TokenRank profile "${cred.name}" (credentials saved privately to ~/.tsalon/credentials.json).`);
+        }
+      } catch (err) {
+        console.error(`❌ Error: ${err instanceof Error ? err.message : String(err)}`);
+        process.exit(1);
+      }
+    } else if (sync) {
+      const saved = readSavedCredential(home, host);
+      if (!saved) {
+        console.error('❌ Error: No saved TokenRank profile found in ~/.tsalon/credentials.json. Run with --join --name="YourName" first.');
+        process.exit(1);
+      }
+      token = saved.uploadToken;
+      console.log(`✓ Using saved TokenRank profile "${saved.name}".`);
+    } else {
+      const saved = readSavedCredential(home, host);
+      if (saved) {
+        token = saved.uploadToken;
+        console.log(`✓ Using saved TokenRank profile "${saved.name}".`);
+      } else {
+        console.error('❌ Error: --token is required (or pass --dry-run for local checkup, or --join --name="YourName" to join without login).');
+        process.exit(1);
+      }
+    }
   }
 
   console.log(`🚀 [T Salon Token Agent v${AGENT_VERSION}] Starting extraction...`);
-  const home = os.homedir();
 
   const results = {};
   const history = {};
@@ -1711,6 +1815,7 @@ async function main() {
       }
       if (result.user_id) {
         console.log(`🔗 Personal dashboard: ${host.replace(/\/$/, '')}/tokenrank/user/${result.user_id}/`);
+        console.log(`🏆 Leaderboard: ${host.replace(/\/$/, '')}/tokenrank/`);
       }
     } else {
       console.log(`❌ Upload failed: ${result && result.message ? result.message : 'unknown error'}`);
@@ -1729,4 +1834,4 @@ if (safeRealpath(process.argv[1] || '') === safeRealpath(__filename)) {
   });
 }
 
-export { AGENT_VERSION, computeContentFingerprint, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCursorTokens, getOrCreateDeviceId, hasInstalledScheduler, mergeHistory, needsScheduleUpgrade, queueScheduleUpgrade, summarizeRecentDays, usageDelta, usageStats };
+export { AGENT_VERSION, computeContentFingerprint, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCursorTokens, getOrCreateDeviceId, hasInstalledScheduler, mergeHistory, needsScheduleUpgrade, parseCliArgs, queueScheduleUpgrade, readSavedCredential, resolveOrCreateGuestCredential, summarizeRecentDays, usageDelta, usageStats, writeSavedCredential };

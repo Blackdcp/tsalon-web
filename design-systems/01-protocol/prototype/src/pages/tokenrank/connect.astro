@@ -18,6 +18,7 @@ if (session?.user?.id) {
   await saveUserInfo(session.user.id, { name, login, image });
 }
 
+const aiPromptZh = '帮我阅读 https://www.tsalon.tech/tokenrank/agent.md ，先只在本机跑一次只读体检，用人话总结我最近 7 天和历史累计用了多少 AI Token；我看完确认后再决定要不要填昵称上 T Salon 排行榜。';
 const dryRunMac = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run`;
 const dryRunWin = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -dryRun"`;
 const macOneShot = uploadToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${uploadToken}"` : '';
@@ -58,23 +59,37 @@ const sessionClientInfo = session?.user?.id
 
         <section class="dry-run" data-tab-group="dryrun">
           <div>
-            <span class="mono">STEP 1 · 免登录纯本地体检（--dry-run）</span>
-            <span>无需登录 · 不上传数据 · 不装后台进程</span>
+            <span class="mono">STEP 1 · 零门槛体检与上榜（支持 AI 助手代办 / 本地终端）</span>
+            <span>不懂命令行也能用 · 不偷传数据 · 不装后台进程</span>
           </div>
-          <h2>先在终端看一眼你的本地 AI 编程消费小票</h2>
+          <h2>不会用命令行？直接发一句话给你的 AI 助手</h2>
           <p>
-            想先核对自己在 Codex / Antigravity / Claude Code / Cursor 过去 7 天和历史累计到底用了多少 Token？复制下方命令运行一次，纯本地统计并在终端打印清爽消费小票，<strong>算完即退出、零网络上传</strong>：
+            只要你平时在用 <strong>Antigravity / Cursor / Claude Code / Codex / OpenClaw / WorkBuddy</strong>，直接把下面这句话发给它即可——它会先下载可读脚本做纯本地体检并用人话汇报，<strong>等你确认昵称后再帮你免登录上榜</strong>，不触发安全拦截：
           </p>
 
           <div class="tab-buttons">
-            <button type="button" class="tab-btn active" data-tab-btn="dry-mac">Mac / Linux</button>
+            <button type="button" class="tab-btn active" data-tab-btn="dry-ai">交给 AI 助手（小白推荐）</button>
+            <button type="button" class="tab-btn" data-tab-btn="dry-mac">Mac / Linux 终端</button>
             <button type="button" class="tab-btn" data-tab-btn="dry-win">Windows (PowerShell)</button>
           </div>
 
-          <div class="tab-content" data-tab-panel="dry-mac">
+          <div class="tab-content" data-tab-panel="dry-ai">
             <div class="cmd-box">
               <div class="cmd-box-head">
-                <span class="mono">Terminal · Mac / Linux</span>
+                <span class="mono">复制给你的任意 AI 编程助手（Antigravity / Cursor / Claude Code / Codex / OpenClaw）</span>
+                <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-ai">复制这句话</button>
+              </div>
+              <code id="cmd-dry-ai" class="tool-command">{aiPromptZh}</code>
+            </div>
+            <p style="font-size:14px; margin-top:10px;">
+              开源接入说明：<a href="/tokenrank/agent.md"><code>/tokenrank/agent.md</code></a> · 标准 Agent Skill 安装文件：<a href="/tokenrank/SKILL.md"><code>/tokenrank/SKILL.md</code></a>（凭证仅存于本机 <code>~/.tsalon/credentials.json</code>，永不进入对话记录）。
+            </p>
+          </div>
+
+          <div class="tab-content" data-tab-panel="dry-mac" hidden>
+            <div class="cmd-box">
+              <div class="cmd-box-head">
+                <span class="mono">Terminal · Mac / Linux（纯本地 --dry-run，不上传）</span>
                 <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-mac">复制命令</button>
               </div>
               <code id="cmd-dry-mac" class="tool-command">{dryRunMac}</code>
@@ -84,7 +99,7 @@ const sessionClientInfo = session?.user?.id
           <div class="tab-content" data-tab-panel="dry-win" hidden>
             <div class="cmd-box">
               <div class="cmd-box-head">
-                <span class="mono">PowerShell · Windows</span>
+                <span class="mono">PowerShell · Windows（纯本地 -dryRun，不上传）</span>
                 <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-win">复制命令</button>
               </div>
               <code id="cmd-dry-win" class="tool-command">{dryRunWin}</code>

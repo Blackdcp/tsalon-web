@@ -20,6 +20,7 @@ if (session?.user?.id) {
 }
 
 const displayToken = uploadToken || '';
+const aiPromptEn = 'Please read https://www.tsalon.tech/en/tokenrank/agent.md and run a read-only local checkup first, then summarize my last 7 days and lifetime AI token usage in plain English. Wait for my confirmation and display nickname before uploading anything to T Salon TokenRank.';
 const dryRunMac = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run`;
 const dryRunWin = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -dryRun"`;
 const macOneShot = displayToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${displayToken}"` : '';
@@ -60,23 +61,37 @@ const sessionClientInfo = session?.user?.id
 
         <section class="dry-run" data-tab-group="dryrun">
           <div>
-            <span class="mono">STEP 1 · ZERO-LOGIN LOCAL CHECKUP (--dry-run)</span>
-            <span>No sign-in · No upload · No background daemon</span>
+            <span class="mono">STEP 1 · ZERO-FRICTION CHECKUP & JOIN (AI AGENT / TERMINAL)</span>
+            <span>No terminal skills needed · No silent upload · No background daemon</span>
           </div>
-          <h2>Preview your local AI coding token receipt in Terminal</h2>
+          <h2>Prefer not to touch Terminal? Let your AI assistant do it</h2>
           <p>
-            Want to see your 7-day and lifetime Codex, Antigravity, Claude Code, and Cursor token breakdown before joining? Copy and run this once—<strong>it prints a clean receipt locally and exits with zero network uploads</strong>:
+            Copy and paste this single message into <strong>Antigravity, Cursor, Claude Code, Codex, OpenClaw, or WorkBuddy</strong>. It downloads the plain readable scripts (no blind <code>curl | bash</code>), summarizes your 7-day usage locally, and only uploads after you confirm your nickname:
           </p>
 
           <div class="tab-buttons">
-            <button type="button" class="tab-btn active" data-tab-btn="dry-mac">Mac / Linux</button>
+            <button type="button" class="tab-btn active" data-tab-btn="dry-ai">Ask Your AI Agent (Easiest)</button>
+            <button type="button" class="tab-btn" data-tab-btn="dry-mac">Mac / Linux Terminal</button>
             <button type="button" class="tab-btn" data-tab-btn="dry-win">Windows (PowerShell)</button>
           </div>
 
-          <div class="tab-content" data-tab-panel="dry-mac">
+          <div class="tab-content" data-tab-panel="dry-ai">
             <div class="cmd-box">
               <div class="cmd-box-head">
-                <span class="mono">Terminal · Mac / Linux</span>
+                <span class="mono">Paste into any AI coding assistant</span>
+                <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-ai">Copy Prompt</button>
+              </div>
+              <code id="cmd-dry-ai" class="tool-command">{aiPromptEn}</code>
+            </div>
+            <p style="font-size:14px; margin-top:10px;">
+              Agent guide: <a href="/en/tokenrank/agent.md"><code>/en/tokenrank/agent.md</code></a> · Standard Agent Skill: <a href="/tokenrank/SKILL.md"><code>/tokenrank/SKILL.md</code></a> (credentials stay locally in <code>~/.tsalon/credentials.json</code> and never enter chat).
+            </p>
+          </div>
+
+          <div class="tab-content" data-tab-panel="dry-mac" hidden>
+            <div class="cmd-box">
+              <div class="cmd-box-head">
+                <span class="mono">Terminal · Mac / Linux (read-only --dry-run)</span>
                 <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-mac">Copy</button>
               </div>
               <code id="cmd-dry-mac" class="tool-command">{dryRunMac}</code>
@@ -86,7 +101,7 @@ const sessionClientInfo = session?.user?.id
           <div class="tab-content" data-tab-panel="dry-win" hidden>
             <div class="cmd-box">
               <div class="cmd-box-head">
-                <span class="mono">PowerShell · Windows</span>
+                <span class="mono">PowerShell · Windows (read-only -dryRun)</span>
                 <button type="button" class="cmd-copy-btn" data-copy-target="cmd-dry-win">Copy</button>
               </div>
               <code id="cmd-dry-win" class="tool-command">{dryRunWin}</code>
