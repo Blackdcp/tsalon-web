@@ -23,6 +23,7 @@ Help users check their local AI coding token consumption privately or sync aggre
 2. **Local checkup (default first step, zero network upload)**:
    - Run `node --no-warnings ~/.tsalon/agent.mjs --dry-run` (on Windows PowerShell use `$env:USERPROFILE\.tsalon\agent.mjs`).
    - Summarize 7-day total, net tokens, cache read rate, active days, top tool, and lifetime total in concise plain language matching the user's language.
+   - If running in a restricted sandbox that cannot read certain tool folders (such as `~/.gemini` or `~/Library/Application Support`), mention that transparently so the user knows why a tool might be omitted.
 3. **Join or re-sync (only when the user asks to publish/update on TokenRank)**:
    - If the user already has `~/.tsalon/credentials.json` and asks to update, run `node --no-warnings ~/.tsalon/agent.mjs --sync`.
    - For first-time join with user-chosen nickname `<name>`, run `node --no-warnings ~/.tsalon/agent.mjs --join --name="<name>"`.

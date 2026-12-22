@@ -50,6 +50,7 @@ Summarize the output in friendly, plain language for the user (avoid dumping raw
 - Last 7 days total tokens, net tokens (excluding cache), cache read share, active days, and top tool;
 - Lifetime scanned total and detected tools;
 - Reassure the user that everything ran locally and nothing has been uploaded.
+- If you are running inside a restricted OS sandbox (where folders like `~/.gemini`, `~/.claude`, or `~/Library/Application Support` may be inaccessible), let the user know which tool directories could not be read under the sandbox so they can optionally re-run outside the sandbox for full coverage.
 
 ---
 
