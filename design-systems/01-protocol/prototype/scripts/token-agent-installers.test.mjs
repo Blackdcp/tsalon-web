@@ -213,7 +213,19 @@ test('Windows bootstrap locks the whole download and agent run against manual ov
 });
 
 test('Windows bootstrap emits UTF-8 output and suppresses harmless Node warnings', () => {
-  const source = fs.readFileSync('public/scripts/token-agent.ps1', 'utf8');
+  const rawBytes = fs.readFileSync('public/scripts/token-agent.ps1');
+  assert.equal(
+    rawBytes.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])),
+    false,
+    'token-agent.ps1 must NEVER start with a UTF-8 BOM (breaks PowerShell 5.1 irm + ScriptBlock::Create)',
+  );
+  const nonAsciiIndex = rawBytes.findIndex((b) => b >= 0x80);
+  assert.equal(
+    nonAsciiIndex,
+    -1,
+    `token-agent.ps1 must stay pure ASCII for PowerShell 5.1 irm compatibility (found non-ASCII at byte ${nonAsciiIndex})`,
+  );
+  const source = rawBytes.toString('utf8');
   assert.match(source, /\[Console\]::OutputEncoding\s*=\s*\[System\.Text\.UTF8Encoding\]::new\(\$false\)/);
   assert.match(source, /& \$nodeExe --no-warnings \$agentPath/);
 });

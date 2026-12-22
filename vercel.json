@@ -14,6 +14,24 @@
       ]
     },
     {
+      "source": "/scripts/(.*)\\.ps1",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/scripts/(.*)\\.sh",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    {
       "source": "/api/(fix-db|db-maint)(.*)",
       "headers": [
         {

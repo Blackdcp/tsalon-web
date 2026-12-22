@@ -1,8 +1,6 @@
-﻿<#
-  T Salon Token Agent — Windows bootstrap (Node.js).
-  Invoked via (no .ps1 file is written to disk, so ExecutionPolicy never blocks it):
-    powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm 'https://www.tsalon.tech/scripts/token-agent.ps1'))) -token '<token>'"
-#>
+# T Salon Token Agent - Windows bootstrap (Node.js)
+# Pure ASCII, no UTF-8 BOM so Windows PowerShell 5.1 Invoke-RestMethod (irm)
+# parses param() cleanly regardless of HTTP Content-Type or active codepage.
 param(
     [string]$token,
     [string]$host_url = "https://www.tsalon.tech",
@@ -25,7 +23,7 @@ if ($uninstall) {
     Get-ChildItem -LiteralPath $tsalonDir -Filter "schedule-v*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
     Get-ChildItem -LiteralPath $tsalonDir -Filter "schedule-upgrade-v*.ps1" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath (Join-Path $tsalonDir "next-sync-after") -Force -ErrorAction SilentlyContinue
-    Write-Host "✓ T Salon Token Agent scheduled task removed. Local AI tool logs are untouched." -ForegroundColor Green
+    Write-Host "[OK] T Salon Token Agent scheduled task removed. Local AI tool logs are untouched." -ForegroundColor Green
     exit 0
 }
 
@@ -39,7 +37,7 @@ if ($scheduledRun -and (Test-Path -LiteralPath $scheduleV4Path) -and (Test-Path 
         $nextEpoch = [long](Get-Content -LiteralPath $nextSyncPath -TotalCount 1 -ErrorAction Stop).Trim()
         $nowEpoch = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
         if ($nowEpoch -lt $nextEpoch) {
-            Write-Host "⏭️ Cooldown active; skipping scheduled run (0 requests)." -ForegroundColor Yellow
+            Write-Host "[SKIP] Cooldown active; skipping scheduled run (0 requests)." -ForegroundColor Yellow
             exit 0
         }
     } catch {}
@@ -48,7 +46,7 @@ if ($scheduledRun -and (Test-Path -LiteralPath $scheduleV4Path) -and (Test-Path 
 # token: prefer -token, then env (so the one-liner above works)
 if (-not $token) { $token = $env:TSALON_TOKEN }
 if (-not $token -and -not $dryRun) {
-    Write-Host "❌ Missing token. Pass -token <TOKEN>, set `$env:TSALON_TOKEN, or pass -dryRun for local checkup." -ForegroundColor Red
+    Write-Host "[ERROR] Missing token. Pass -token <TOKEN>, set `$env:TSALON_TOKEN, or pass -dryRun for local checkup." -ForegroundColor Red
     exit 1
 }
 
@@ -87,13 +85,13 @@ $nodeExe = Find-Node
 if ($env:TSALON_NODE -and (Test-Path $env:TSALON_NODE)) { $nodeExe = $env:TSALON_NODE }
 
 if (-not $nodeExe) {
-    Write-Host "❌ Node.js not found in PATH or common locations." -ForegroundColor Red
+    Write-Host "[ERROR] Node.js not found in PATH or common locations." -ForegroundColor Red
     Write-Host "   Claude Code / Cursor / VS Code all bundle Node. Either:" -ForegroundColor Yellow
     Write-Host "   1) install Node from https://nodejs.org, or" -ForegroundColor Yellow
     Write-Host "   2) set `$env:TSALON_NODE to the full path of node.exe, then re-run." -ForegroundColor Yellow
     exit 1
 }
-Write-Host "✓ Node found: $nodeExe" -ForegroundColor Green
+Write-Host "[OK] Node found: $nodeExe" -ForegroundColor Green
 
 # ---------- prepare dir ----------
 if (-not (Test-Path $tsalonDir)) { New-Item -ItemType Directory -Path $tsalonDir -Force | Out-Null }
@@ -133,14 +131,14 @@ function Acquire-RunLock {
 }
 
 if (-not (Acquire-RunLock)) {
-    Write-Host "⏭️ Token Agent is already running; skipping this overlapping run." -ForegroundColor Yellow
+    Write-Host "[SKIP] Token Agent is already running; skipping this overlapping run." -ForegroundColor Yellow
     exit 0
 }
 
 try {
 
 # ---------- download agent + ledger + sqlite assets ----------
-Write-Host "⬇️  Downloading Token Agent (Node.js)..." -ForegroundColor Cyan
+Write-Host "[...] Downloading Token Agent (Node.js)..." -ForegroundColor Cyan
 try {
     # agent.mjs imports this sibling module, so download it first and never run
     # the agent if any required fetch fails.
@@ -153,7 +151,7 @@ try {
         Invoke-WebRequest -Uri "$host_url/scripts/sql-wasm.wasm" -OutFile $sqlWasmPath -UseBasicParsing -ErrorAction Stop
     }
 } catch {
-    Write-Host "❌ Could not download required Token Agent files: $_" -ForegroundColor Red
+    Write-Host "[ERROR] Could not download required Token Agent files: $_" -ForegroundColor Red
     exit 1
 }
 
@@ -182,9 +180,9 @@ WScript.Quit exitCode
     try {
         Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($triggerLogon, $triggerDaily) -Principal $principal -Settings $settings -Force -ErrorAction Stop | Out-Null
         Set-Content -LiteralPath $scheduleVersionPath -Value '4' -NoNewline -Encoding Ascii -Force
-        Write-Host "✓ Scheduled task '$taskName' registered (at login + daily at 09:17)." -ForegroundColor Green
+        Write-Host "[OK] Scheduled task '$taskName' registered (at login + daily at 09:17)." -ForegroundColor Green
     } catch {
-        Write-Host "⚠️  Could not register scheduled task: $_" -ForegroundColor Yellow
+        Write-Host "[WARN] Could not register scheduled task: $_" -ForegroundColor Yellow
         Write-Host "   The scan will continue; re-run this command to retry auto-start setup." -ForegroundColor Yellow
     }
 }
@@ -192,7 +190,7 @@ WScript.Quit exitCode
 # ---------- run once, now (output shown in this window AND appended to a shared log) ----------
 # Open the log with FileShare.ReadWrite + Append so a concurrently-running scheduled task
 # (which runs this same script) can't lock the file and crash this run with "file in use".
-Write-Host "🚀 Running agent now..." -ForegroundColor Cyan
+Write-Host "[...] Running agent now..." -ForegroundColor Cyan
 function Open-LogStream {
     $attempts = 0
     while ($true) {
@@ -216,17 +214,17 @@ try {
     if ($dryRun) {
         & $nodeExe --no-warnings $agentPath --dry-run --host=$host_url 2>&1 | ForEach-Object {
             $logWriter.WriteLine($_)
-            $_   # also echo live to this window
+            $_
         }
     } elseif ($scheduledRun) {
         & $nodeExe --no-warnings $agentPath --token=$token --host=$host_url --scheduled-run 2>&1 | ForEach-Object {
             $logWriter.WriteLine($_)
-            $_   # also echo live to this window
+            $_
         }
     } else {
         & $nodeExe --no-warnings $agentPath --token=$token --host=$host_url 2>&1 | ForEach-Object {
             $logWriter.WriteLine($_)
-            $_   # also echo live to this window
+            $_
         }
     }
     $exitCode = $LASTEXITCODE
@@ -234,10 +232,10 @@ try {
     $logWriter.Close()
 }
 if ($exitCode -ne 0) {
-    Write-Host "❌ Agent exited with error (code $exitCode). Last lines of ${actualLogPath}:" -ForegroundColor Red
+    Write-Host "[ERROR] Agent exited with error (code $exitCode). Last lines of ${actualLogPath}:" -ForegroundColor Red
     Get-Content $actualLogPath -Tail 25 | ForEach-Object { Write-Host "   $_" }
 } else {
-    Write-Host "✓ Agent ran successfully. Full log: $actualLogPath" -ForegroundColor Green
+    Write-Host "[OK] Agent ran successfully. Full log: $actualLogPath" -ForegroundColor Green
 }
 
 Write-Host "Done. Refresh the leaderboard in a moment to see your data." -ForegroundColor Cyan
