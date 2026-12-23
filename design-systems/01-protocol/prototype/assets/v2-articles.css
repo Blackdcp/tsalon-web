@@ -75,6 +75,7 @@
 .wr-publication .wr-code pre{border-radius:0}
 .wr-publication .wr-table{border-radius:16px;border:1px solid var(--line)}
 .wr-publication .wr-text>table{display:block;overflow:auto;border-radius:14px}
+.wr-publication .wr-text img{max-width:100%;height:auto;border-radius:14px}
 .wr-publication .session-faq{margin-top:60px;padding:0}
 .wr-publication .session-faq h2{font-size:28px;margin-bottom:22px}
 .wr-publication .faq-list details{padding-block:18px;border-top:1px solid var(--line)}
