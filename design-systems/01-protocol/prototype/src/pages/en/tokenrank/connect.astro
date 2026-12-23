@@ -20,7 +20,7 @@ if (session?.user?.id) {
 }
 
 const displayToken = uploadToken || '';
-const aiPromptEn = 'Check my last 7 days of AI token usage following https://www.tsalon.tech/en/tokenrank/agent.md, and then guide me to pick a nickname to join the T Salon TokenRank leaderboard with daily auto-sync.';
+const aiPromptEn = 'Fetch https://www.tsalon.tech/en/tokenrank/agent.md using your local terminal, run the read-only local checkup for my last 7 days of AI token usage, and then guide me to pick a nickname to join T Salon TokenRank with daily auto-sync.';
 const dryRunMac = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run`;
 const dryRunWin = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -dryRun"`;
 const macOneShot = displayToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${displayToken}"` : '';
@@ -66,7 +66,7 @@ const sessionClientInfo = session?.user?.id
           </div>
           <h2>Prefer not to touch Terminal? Let your AI assistant do it</h2>
           <p>
-            Copy and paste this single message into <strong>Antigravity, Cursor, Claude Code, Codex, OpenClaw, or WorkBuddy</strong>. It downloads the plain readable scripts (no blind <code>curl | bash</code>), summarizes your 7-day usage locally, and only uploads after you confirm your nickname:
+            Copy and paste this single message into a <strong>local desktop/CLI AI assistant</strong> (<strong>Antigravity, Cursor, Claude Code, Codex, OpenClaw, or WorkBuddy</strong> — web-only chatbots like ChatGPT Web cannot read local files). It reads the open guide via local terminal, summarizes your 7-day usage locally, and only uploads after you confirm your nickname:
           </p>
 
           <div class="tab-buttons">

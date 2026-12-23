@@ -18,7 +18,7 @@ if (session?.user?.id) {
   await saveUserInfo(session.user.id, { name, login, image });
 }
 
-const aiPromptZh = '帮我按 https://www.tsalon.tech/tokenrank/agent.md 查一下我最近 7 天用了多少 AI Token，看完后引导我填个昵称上 T Salon 排行榜并开启每天自动更新。';
+const aiPromptZh = '请用本地终端读取 https://www.tsalon.tech/tokenrank/agent.md ，按里面步骤先只读查一下我最近 7 天用了多少 AI Token，再引导我填个昵称上 T Salon 排行榜并开启每天自动更新。';
 const dryRunMac = String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --dry-run`;
 const dryRunWin = `powershell -NoProfile -Command "& ([ScriptBlock]::Create((irm ('https' + '://www.tsalon.tech/scripts/token-agent.ps1?v=9')))) -dryRun"`;
 const macOneShot = uploadToken ? String.raw`bash -c "$(curl -fsSL https':'//www.tsalon.tech/scripts/token-agent.sh\?v=9)" -- --token="${uploadToken}"` : '';
@@ -64,7 +64,7 @@ const sessionClientInfo = session?.user?.id
           </div>
           <h2>不会用命令行？直接发一句话给你的 AI 助手</h2>
           <p>
-            只要你平时在用 <strong>Antigravity / Cursor / Claude Code / Codex / OpenClaw / WorkBuddy</strong>，直接把下面这句话发给它即可——它会先下载可读脚本做纯本地体检并用人话汇报，<strong>等你确认昵称后再帮你免登录上榜</strong>，不触发安全拦截：
+            只要你电脑装了本地 AI 助手（<strong>Antigravity 桌面端 / Cursor / Claude Code / Codex / OpenClaw / WorkBuddy</strong>，注意不是网页版 ChatGPT / 豆包），把下面这句话发给它即可——它会通过本地终端读取开源说明、做纯本地体检并用人话汇报，<strong>等你确认昵称后再帮你免登录上榜</strong>：
           </p>
 
           <div class="tab-buttons">
