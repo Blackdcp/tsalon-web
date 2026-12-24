@@ -12,7 +12,7 @@ const route = (path: string) => localizedPath(path, locale);
 
 const columns = [
   {
-    title: en ? 'Events' : '现场',
+    title: en ? 'Events' : '活动',
     href: route('/events/'),
     links: [
       [route('/events/') + '?view=salon', en ? 'Salons' : '线下沙龙'],
@@ -108,7 +108,7 @@ const columns = [
     <input
       type="search"
       autocomplete="off"
-      placeholder={en ? 'Search essays, speakers, events, and tools' : '搜索文章、分享者、现场和工具'}
+      placeholder={en ? 'Search essays, speakers, events, and tools' : '搜索文章、分享者、活动和工具'}
       aria-label={en ? 'Search' : '搜索'}
     />
     <button type="button" data-close aria-label={en ? 'Close search' : '关闭搜索'}>Esc</button>

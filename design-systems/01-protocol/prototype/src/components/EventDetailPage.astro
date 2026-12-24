@@ -338,7 +338,7 @@ jsonLd.push({
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: t('首页', 'Home'), item: `${origin}${url('/')}` },
-    { '@type': 'ListItem', position: 2, name: t('现场', 'Events'), item: `${origin}${url('/events/')}` },
+    { '@type': 'ListItem', position: 2, name: t('活动', 'Events'), item: `${origin}${url('/events/')}` },
     { '@type': 'ListItem', position: 3, name: displayTitle, item: pageUrl },
   ],
 });
@@ -386,7 +386,7 @@ const detailAlternates =
   <main class="v2-main">
     <article class="wrap archive-detail session-page">
       <nav class="session-crumb" aria-label={t('面包屑', 'Breadcrumb')}>
-        <a href={url('/events/')}>{t('现场', 'Events')}</a>
+        <a href={url('/events/')}>{t('活动', 'Events')}</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{formatLabel}</span>
       </nav>
@@ -885,7 +885,7 @@ const detailAlternates =
 
       {relatedLinks.length > 0 && (
         <section class="session-related">
-          <h2>{t('更多现场活动', 'More events')}</h2>
+          <h2>{t('更多活动', 'More events')}</h2>
           <div>
             {relatedLinks.map((item) => (
               <a href={item.href}>

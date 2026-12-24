@@ -198,7 +198,7 @@ const recordingOnly = initialView === 'recording';
 const displayList = recordingOnly ? sessions.filter((s) => s.views.includes('recording')).sort((a, b) => b.date.localeCompare(a.date)) : ordered;
 
 const viewLabels: Record<string, string> = {
-  all: t('全部现场', 'All events'),
+  all: t('全部活动', 'All events'),
   salon: t('线下沙龙', 'In person'),
   chat: t('T Chat 17 期', 'T Chat · 17'),
   gallery: t('现场相册', 'Gallery'),
@@ -216,7 +216,7 @@ for (const { data } of events) {
   if (slug && !cities.has(slug)) cities.set(slug, cityLabel(data.city));
 }
 
-const heading = pageTitle ?? (initialView === 'all' ? t('现场', 'Events') : viewLabels[initialView]);
+const heading = pageTitle ?? (initialView === 'all' ? t('活动', 'Events') : viewLabels[initialView]);
 const desc =
   pageDescription ??
   (recordingOnly

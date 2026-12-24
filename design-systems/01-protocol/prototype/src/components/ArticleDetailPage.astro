@@ -200,7 +200,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
             <a href={`${url('/articles/')}?domain=${field.id}`} aria-current={field.id === dom ? 'page' : undefined}>{field[locale]}</a>
           ))}
         </nav>
-        {primaryEventHref && <a class="wr-session-link" href={primaryEventHref}>{t('关联现场', 'Related session')}</a>}
+        {primaryEventHref && <a class="wr-session-link" href={primaryEventHref}>{t('关联活动', 'Related session')}</a>}
         {linkedSpeakers.slice(0, 3).map((person) => (
           <a href={url(`/people/${person.slug}/`)}>{speakerName(person, locale)}</a>
         ))}
@@ -221,7 +221,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
             {primaryEventHref && (
               <a class="wr-credit-event" href={primaryEventHref}>
                 <span>
-                  <small>{t('关联现场活动', 'Related event')}</small>
+                  <small>{t('关联活动', 'Related event')}</small>
                   <b>{t('查看对应沙龙 / 对谈完整现场记录', 'View the salon or T Chat session')}</b>
                 </span>
                 <Fragment set:html={chevronSvg} />
@@ -323,7 +323,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
         </nav>
       )}
       <footer class="wr-invite">
-        <a href={url('/events/')}>{t('参与下一次 T Salon 现场', 'Join the next T Salon')}</a>
+        <a href={url('/events/')}>{t('参与下一次 T Salon 活动', 'Join the next T Salon')}</a>
         <a class="pill outline" href={en ? '/en/rss.xml' : '/rss.xml'}>{t('订阅 RSS', 'Subscribe via RSS')}</a>
       </footer>
     </div>
