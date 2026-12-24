@@ -636,6 +636,9 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .session-side-join p {font-size: 13px;line-height: 1.65;color: var(--muted);margin: 0 0 8px}
 .session-side-join a {display: inline-flex;align-items: center;gap: 5px;font-size: 13px;font-weight: 640;color: var(--ink)}
 .session-side-join a:hover {color: var(--red);text-decoration: underline;text-underline-offset: 4px}
+.session-side-feeds {padding-top: 14px;border-top: 1px solid var(--line);display: flex;align-items: center;flex-wrap: wrap;gap: 6px 8px;font-size: 12px;color: var(--muted)}
+.session-side-feeds a {font-weight: 560;color: var(--muted)}
+.session-side-feeds a:hover {color: var(--red);text-decoration: underline;text-underline-offset: 3px}
 
 .session-agenda ol,.session-recordings ol {padding: 0;list-style: none}
 .session-agenda ol {display: grid;grid-template-columns: repeat(2,minmax(0,1fr));gap: 12px}
@@ -1920,4 +1923,493 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 }
 .v2-main .archive-photo img {
   height: auto;
+}
+
+/* Live Salon Jade accents for upcoming multi-city Hackathon & active registration */
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+  flex: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 18%, transparent);
+}
+.pill.pill-jade {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+.pill.pill-jade:hover {
+  background: #005b51;
+  border-color: #005b51;
+}
+
+/* Home Hero restrained announcement pill */
+.hero-announcement {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px 6px 12px;
+  margin-bottom: 20px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--red) 24%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 55%, #fff);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 580;
+  line-height: 1.35;
+  max-width: 100%;
+}
+.hero-announcement:hover {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--red) 42%, var(--line));
+  transform: translateY(-1px);
+}
+.hero-announcement .chevron {
+  color: var(--red);
+  flex: none;
+}
+.story-link.is-live small {
+  color: var(--red);
+  font-weight: 660;
+}
+
+/* Events Hub: poster date badge + active open meta */
+.session-image.is-poster {
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.session-image.is-poster time {
+  left: auto;
+  right: 14px;
+  top: 14px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .08);
+  border: 1px solid rgb(29 31 35 / .06);
+}
+.session-image .archive-poster {
+  object-fit: cover;
+}
+.session-meta.is-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--red);
+  font-weight: 620;
+}
+
+/* Event Detail: 3-City Relay Switcher + Structured Hackathon Sections */
+.city-relay-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--session-tint);
+  border: 1px solid var(--line);
+}
+.city-relay-label {
+  font-size: 12px;
+  font-weight: 680;
+  color: var(--muted);
+  letter-spacing: .04em;
+}
+.city-relay-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.city-relay-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.city-relay-tab strong {
+  font-weight: 660;
+  color: var(--ink);
+}
+.city-relay-tab time {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.city-relay-tab:hover {
+  border-color: var(--red);
+  color: var(--ink);
+}
+.city-relay-tab.is-active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
+  color: var(--red);
+}
+.city-relay-tab.is-active strong,
+.city-relay-tab.is-active time {
+  color: var(--red);
+}
+
+.session-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 680;
+}
+.session-tagline {
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 640;
+  color: var(--red);
+  letter-spacing: .01em;
+}
+.session-tagline + h1 {
+  margin-top: 8px;
+}
+.session-price-note {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.session-status.is-open {
+  gap: 7px;
+  align-items: center;
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--red) 30%, transparent);
+  color: var(--red);
+}
+
+.session-guests,
+.session-prompts,
+.session-prizes,
+.session-tickets,
+.session-credits {
+  margin-top: clamp(40px, 4.5vw, 58px);
+}
+.session-section-lead {
+  font-size: 15px;
+  color: var(--muted);
+  margin: -8px 0 20px;
+  line-height: 1.7;
+}
+.hackathon-guests {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.hackathon-guest-card {
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #fff;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.hackathon-guest-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hackathon-guest-head img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  background: var(--mist);
+  border: 1px solid var(--line);
+}
+.hackathon-guest-head h3 {
+  font-size: 16px;
+  font-weight: 720;
+  line-height: 1.35;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hackathon-guest-head h3 a,
+.hackathon-guest-head h3 span {
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--red);
+  font-family: var(--mono);
+}
+.hackathon-guest-head h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hackathon-guest-head small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.hackathon-guest-card p {
+  font-size: 14px;
+  line-height: 1.72;
+  color: #41454e;
+}
+.hackathon-callout {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--session-tint);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  font-size: 15px;
+  line-height: 1.75;
+  color: #343840;
+}
+
+.hackathon-prompts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.hackathon-prompt-card {
+  padding: 20px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #fff;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.hackathon-prompt-card > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--red);
+  font-family: var(--mono);
+  letter-spacing: .04em;
+}
+.hackathon-prompt-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.hackathon-prompt-card p {
+  font-size: 14px;
+  line-height: 1.72;
+  color: var(--muted);
+}
+.hackathon-prompt-card.is-relay {
+  background: color-mix(in srgb, var(--accent-soft) 48%, #fff);
+  border-color: color-mix(in srgb, var(--red) 28%, var(--line));
+}
+.hackathon-prompt-card.is-relay p {
+  color: #343840;
+}
+
+.hackathon-prizes-box {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fff;
+}
+.hackathon-prizes-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  background: color-mix(in srgb, var(--accent-soft) 52%, #fff);
+  border-bottom: 1px solid var(--line);
+}
+.hackathon-prizes-head small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.hackathon-prizes-head strong {
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1.05;
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
+}
+.hackathon-prizes-head > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.hackathon-prize-list {
+  list-style: none;
+  padding: 0;
+}
+.hackathon-prize-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.hackathon-prize-list strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 690;
+  color: var(--ink);
+}
+.hackathon-prize-list p {
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.hackathon-prize-amount {
+  flex: none;
+  font-size: 16px;
+  font-weight: 740;
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
+}
+.hackathon-prizes-note {
+  padding: 16px 24px;
+  background: var(--session-tint);
+  font-size: 13px;
+  line-height: 1.72;
+  color: var(--muted);
+}
+
+.hackathon-tickets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.hackathon-ticket-card {
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hackathon-ticket-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hackathon-ticket-top strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.hackathon-ticket-price {
+  flex: none;
+  font-size: 14px;
+  font-weight: 720;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.hackathon-ticket-price.is-free {
+  color: var(--red);
+}
+.hackathon-ticket-rule {
+  display: inline-flex;
+  width: max-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mist);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.hackathon-ticket-card p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.hackathon-tickets-cta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-top: 18px;
+}
+.hackathon-tickets-cta > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hackathon-credits-grid {
+  display: grid;
+  gap: 14px;
+  padding: 20px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--session-tint);
+}
+.hackathon-credits-grid > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px 16px;
+  align-items: baseline;
+}
+.hackathon-credits-grid > div + div {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.hackathon-credits-grid dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.hackathon-credits-grid dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hackathon-credits-grid dd span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .hackathon-tickets {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 740px) {
+  .hackathon-guests,
+  .hackathon-prompts {
+    grid-template-columns: 1fr;
+  }
+  .hackathon-credits-grid > div {
+    grid-template-columns: 1fr;
+  }
+  .hero-announcement {
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+}
+@media (max-height: 824px) and (min-width: 801px) {
+  .hero-announcement {
+    margin-bottom: 12px;
+  }
 }

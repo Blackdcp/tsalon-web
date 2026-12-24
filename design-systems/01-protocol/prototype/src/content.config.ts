@@ -23,32 +23,85 @@ const people = defineCollection({
   }),
 });
 
+const eventTicketSchema = z.object({
+  name: z.string(),
+  price: z.number().nonnegative(),
+  priceLabel: z.string(),
+  note: z.string(),
+  reviewRequired: z.boolean().default(false),
+});
+
+const eventGuestSchema = z.object({
+  name: z.string(),
+  handle: z.string().optional(),
+  handleUrl: z.url().optional(),
+  role: z.string(),
+  bio: z.string(),
+  avatar: z.string(),
+});
+
+const eventPromptSchema = z.object({
+  num: z.string(),
+  title: z.string(),
+  body: z.string(),
+});
+
+const eventPrizesSchema = z.object({
+  pool: z.string(),
+  totalPool: z.string().optional(),
+  note: z.string().optional(),
+  items: z.array(z.object({
+    name: z.string(),
+    amount: z.string(),
+    detail: z.string(),
+  })),
+});
+
+const eventRelayNoteSchema = z.object({
+  title: z.string(),
+  body: z.string(),
+});
+
 const events = defineCollection({
   loader: glob({ base: './src/content/events', pattern: '**/*.{md,mdx}' }),
   schema: z.object({
     title: z.string(),
+    tagline: z.string().optional(),
     summary: z.string().min(40).max(220),
     number: z.number().int().positive().optional(),
     series: z.string(),
+    stopOrder: z.number().int().positive().optional(),
+    stopLabel: z.string().optional(),
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),
+    updatedAt: z.coerce.date().optional(),
     timezone: z.string().default('Asia/Shanghai'),
     city: z.string().optional(),
     venue: z.string().optional(),
     address: z.string().optional(),
     attendanceMode: z.enum(['offline', 'online', 'hybrid']),
-    format: z.enum(['salon', 'conference', 'livestream', 'workshop', 'roundtable']),
+    format: z.enum(['salon', 'conference', 'livestream', 'workshop', 'roundtable', 'hackathon']),
     capacity: z.number().int().positive().optional(),
     topics: z.array(z.string()).min(1),
     formats: z.array(z.string()).min(1),
     cover: z.string(),
     coverAlt: z.string().min(10),
     speakers: z.array(reference('people')).default([]),
+    guests: z.array(eventGuestSchema).default([]),
+    guestsNote: z.string().optional(),
+    coOrganizers: z.array(z.string()).default([]),
+    partners: z.array(z.string()).default([]),
+    prompts: z.array(eventPromptSchema).default([]),
+    relayNote: eventRelayNoteSchema.optional(),
+    prizes: eventPrizesSchema.optional(),
     registration: z.object({
       status: z.enum(['open', 'waitlist', 'closed', 'archived']),
       url: z.url().optional(),
+      ctaLabel: z.string().optional(),
+      priceRange: z.string().optional(),
       deadline: z.coerce.date().optional(),
       seatsLeft: z.number().int().nonnegative().optional(),
+      tickets: z.array(eventTicketSchema).default([]),
     }),
     agenda: z.array(z.object({
       time: z.string(),
@@ -68,17 +121,51 @@ const events = defineCollection({
 const eventsEn = defineCollection({
   loader: glob({ base: './src/content/events-en', pattern: '**/*.{md,mdx}' }),
   schema: z.object({
-    title: z.string(), summary: z.string().min(40).max(300), number: z.number().int().positive().optional(), series: z.string(),
-    startDate: z.coerce.date(), endDate: z.coerce.date(), timezone: z.string().default('Asia/Shanghai'), city: z.string().optional(),
-    venue: z.string().optional(), address: z.string().optional(), attendanceMode: z.enum(['offline', 'online', 'hybrid']),
-    format: z.enum(['salon', 'conference', 'livestream', 'workshop', 'roundtable']), capacity: z.number().int().positive().optional(),
-    topics: z.array(z.string()).min(1), formats: z.array(z.string()).min(1), cover: z.string(), coverAlt: z.string().min(10),
+    title: z.string(),
+    tagline: z.string().optional(),
+    summary: z.string().min(40).max(300),
+    number: z.number().int().positive().optional(),
+    series: z.string(),
+    stopOrder: z.number().int().positive().optional(),
+    stopLabel: z.string().optional(),
+    startDate: z.coerce.date(),
+    endDate: z.coerce.date(),
+    updatedAt: z.coerce.date().optional(),
+    timezone: z.string().default('Asia/Shanghai'),
+    city: z.string().optional(),
+    venue: z.string().optional(),
+    address: z.string().optional(),
+    attendanceMode: z.enum(['offline', 'online', 'hybrid']),
+    format: z.enum(['salon', 'conference', 'livestream', 'workshop', 'roundtable', 'hackathon']),
+    capacity: z.number().int().positive().optional(),
+    topics: z.array(z.string()).min(1),
+    formats: z.array(z.string()).min(1),
+    cover: z.string(),
+    coverAlt: z.string().min(10),
     speakers: z.array(reference('people')).default([]),
-    registration: z.object({ status: z.enum(['open', 'waitlist', 'closed', 'archived']), url: z.url().optional(), deadline: z.coerce.date().optional(), seatsLeft: z.number().int().nonnegative().optional() }),
+    guests: z.array(eventGuestSchema).default([]),
+    guestsNote: z.string().optional(),
+    coOrganizers: z.array(z.string()).default([]),
+    partners: z.array(z.string()).default([]),
+    prompts: z.array(eventPromptSchema).default([]),
+    relayNote: eventRelayNoteSchema.optional(),
+    prizes: eventPrizesSchema.optional(),
+    registration: z.object({
+      status: z.enum(['open', 'waitlist', 'closed', 'archived']),
+      url: z.url().optional(),
+      ctaLabel: z.string().optional(),
+      priceRange: z.string().optional(),
+      deadline: z.coerce.date().optional(),
+      seatsLeft: z.number().int().nonnegative().optional(),
+      tickets: z.array(eventTicketSchema).default([]),
+    }),
     agenda: z.array(z.object({ time: z.string(), title: z.string(), description: z.string() })).default([]),
     faq: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
-    featured: z.boolean().default(false), draft: z.boolean().default(true), translationOf: z.string(),
-    translationStatus: z.enum(['draft', 'reviewed']).default('draft'), seo: seoFields,
+    featured: z.boolean().default(false),
+    draft: z.boolean().default(true),
+    translationOf: z.string(),
+    translationStatus: z.enum(['draft', 'reviewed']).default('draft'),
+    seo: seoFields,
   }),
 });
 

@@ -15,8 +15,16 @@ export const GET: APIRoute = async ({ site }) => {
     (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
   );
 
+  const openEvents = await getCollection('events', ({ data }) => !data.draft && data.registration.status === 'open');
   const recordings = await getCollection('recordings');
   const feedEntries = [
+    ...openEvents.map(entry => ({
+      title: `正在报名｜${entry.data.title}`,
+      summary: `${entry.data.summary}${entry.data.registration.url ? ` 报名链接：${entry.data.registration.url}` : ''}`,
+      date: entry.data.updatedAt ?? new Date('2026-12-24T00:00:00Z'),
+      topics: entry.data.topics,
+      url: `${origin}/events/${entry.id}/`,
+    })),
     ...articles.map(entry => ({ title: entry.data.title, summary: entry.data.summary, date: entry.data.publishedAt, topics: entry.data.topics, url: `${origin}/articles/${entry.id}/` })),
     ...recordings.map(entry => ({ title: `视频档案｜${entry.data.title}`, summary: entry.data.summary, date: new Date(entry.data.uploadedAt), topics: entry.data.topics, url: `${origin}/recordings/${entry.id}/` })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());

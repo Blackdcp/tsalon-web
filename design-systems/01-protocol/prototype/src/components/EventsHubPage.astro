@@ -80,25 +80,43 @@ interface HubSession {
   kindLabel: string;
   duration?: string;
   artIdx: number;
+  poster?: string;
+  isOpen?: boolean;
   speakers: typeof SPEAKERS;
 }
+
+const openEvents = events
+  .filter((e) => e.data.registration.status === 'open')
+  .sort((a, b) => (a.data.stopOrder ?? 99) - (b.data.stopOrder ?? 99) || a.data.startDate.getTime() - b.data.startDate.getTime());
 
 const sessions: HubSession[] = [
   ...events
     .filter((e) => e.id !== 'tchat-series-launch')
     .map((e, i) => {
       const c = cityLabel(e.data.city);
+      const isOpen = e.data.registration.status === 'open';
+      const isHackathon = e.data.format === 'hackathon';
       return {
         id: e.id,
         href: url(`/events/${e.id}/`),
-        title: e.data.title.replace(/｜.*$/, '').replace(/\s*\|.*$/, ''),
+        title: e.data.stopLabel
+          ? e.data.title
+          : e.data.title.replace(/｜.*$/, '').replace(/\s*\|.*$/, ''),
         summary: e.data.summary,
         date: e.data.startDate.toISOString().slice(0, 10),
         city: c,
         cityFilter: citySlug(e.data.city),
         views: ['salon'],
-        kindLabel: t('线下沙龙', 'In person'),
+        kindLabel: isHackathon
+          ? isOpen
+            ? t('黑客松 · 正在报名', 'Hackathon · Open')
+            : t('黑客松', 'Hackathon')
+          : isOpen
+            ? t('线下沙龙 · 正在报名', 'In person · Open')
+            : t('线下沙龙', 'In person'),
         artIdx: [0, 3, 0][i % 3],
+        poster: isHackathon || isOpen ? e.data.cover : undefined,
+        isOpen,
         speakers: SPEAKERS.filter((p) => p.events.includes(e.id)),
       };
     }),
@@ -166,10 +184,13 @@ const sessions: HubSession[] = [
   }),
 ];
 
+const openIds = openEvents.map((e) => e.id);
 const featuredIds = ['hdx-7870619038900', 'tchat-17', 'hdx-6704677921900'];
+const pinnedIds = [...openIds, ...featuredIds];
 const ordered = [
+  ...openIds.map((id) => sessions.find((s) => s.id === id)).filter((s): s is HubSession => Boolean(s)),
   ...featuredIds.map((id) => sessions.find((s) => s.id === id)).filter((s): s is HubSession => Boolean(s)),
-  ...sessions.filter((s) => !featuredIds.includes(s.id)).sort((a, b) => b.date.localeCompare(a.date)),
+  ...sessions.filter((s) => !pinnedIds.includes(s.id)).sort((a, b) => b.date.localeCompare(a.date)),
 ];
 
 const recordingOnly = initialView === 'recording';
@@ -218,12 +239,17 @@ const jsonLd = {
   url: `https://www.tsalon.tech${Astro.url.pathname}`,
   inLanguage: en ? 'en' : 'zh-CN',
 };
+const hubAlternates = [
+  { type: 'application/json', title: t('T Salon 活动 JSON 源（Agent 友好）', 'T Salon Events JSON Feed (Agent-ready)'), href: url('/events.json') },
+  { type: 'text/calendar', title: t('T Salon 活动日历订阅 (.ics)', 'T Salon Events Calendar (.ics)'), href: url('/events.ics') },
+];
 ---
 <BaseLayout
   locale={locale}
   title={`${heading} · T Salon`}
   description={desc}
   alternatePath={alternatePath}
+  extraAlternates={hubAlternates}
   jsonLd={jsonLd}
 >
   <main class="v2-main">
@@ -263,14 +289,23 @@ const jsonLd = {
               data-filter={item.cityFilter}
               hidden={!visible}
             >
-              <div class="session-image">
-                <img
-                  class="archive-oil"
-                  alt=""
-                  src={`/images/studio/art-${artFiles[item.artIdx]}.jpg`}
-                  style={`object-position:50% ${15 + ((i * 27) % 78)}%`}
-                  loading="lazy"
-                />
+              <div class:list={['session-image', { 'is-poster': Boolean(item.poster) }]}>
+                {item.poster ? (
+                  <img
+                    class="archive-oil archive-poster"
+                    alt={item.title}
+                    src={item.poster}
+                    loading="lazy"
+                  />
+                ) : (
+                  <img
+                    class="archive-oil"
+                    alt=""
+                    src={`/images/studio/art-${artFiles[item.artIdx]}.jpg`}
+                    style={`object-position:50% ${15 + ((i * 27) % 78)}%`}
+                    loading="lazy"
+                  />
+                )}
                 <time datetime={item.date}>
                   <span>{year}</span>
                   {month}.{day}
@@ -287,7 +322,10 @@ const jsonLd = {
                   </span>
                 )}
               </div>
-              <div class="session-meta">{metaLine}</div>
+              <div class:list={['session-meta', { 'is-open': item.isOpen }]}>
+                {item.isOpen && <span class="live-dot" aria-hidden="true"></span>}
+                {metaLine}
+              </div>
               <h2>
                 <a href={item.href}>{item.title}</a>
               </h2>
@@ -326,6 +364,9 @@ const jsonLd = {
           <div class="archive-end">
             <a href={url('/recordings/')}>{t('浏览全部录像', 'Browse recordings')}</a>
             <a href={url('/events/tchat-series-launch/')}>{t('T Chat 的由来', 'How T Chat began')}</a>
+            <a href={url('/events.json')}>{t('活动 JSON（Agents）', 'Events JSON (Agents)')}</a>
+            <a href={url('/events.ics')}>{t('日历订阅 (.ics)', 'Calendar (.ics)')}</a>
+            <a href={url('/mcp/')}>{t('MCP 接入', 'MCP endpoint')}</a>
           </div>
           <dialog class="archive-lightbox" aria-label={t('现场相册', 'Gallery')}>
             <figure><figcaption></figcaption></figure>

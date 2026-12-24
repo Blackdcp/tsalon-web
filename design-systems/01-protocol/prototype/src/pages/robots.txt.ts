@@ -34,12 +34,17 @@ export const GET: APIRoute = ({ site }) => {
     'Sitemap: ' + origin + '/sitemap-index.xml',
     'Sitemap: ' + origin + '/tools-sitemap.xml',
     '',
-    '# Machine-readable content for developer tools & agents',
+    '# Machine-readable content, tools & event feeds for AI agents',
     '# ' + origin + '/llms.txt',
     '# ' + origin + '/llms-full.txt',
     '# ' + origin + '/en/llms.txt',
     '# ' + origin + '/en/llms-full.txt',
     '# ' + origin + '/tools/catalog.json',
+    '# ' + origin + '/events.json',
+    '# ' + origin + '/en/events.json',
+    '# ' + origin + '/events.ics',
+    '# ' + origin + '/en/events.ics',
+    '# ' + origin + '/api/reset/mcp',
     '',
   ];
   return new Response(lines.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

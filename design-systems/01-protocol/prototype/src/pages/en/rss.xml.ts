@@ -14,18 +14,35 @@ export const GET: APIRoute = async ({ site }) => {
   const articles = (await getCollection('articlesEn', ({ data }) => !data.draft)).sort(
     (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
   );
+  const openEvents = await getCollection('eventsEn', ({ data }) => !data.draft && data.registration.status === 'open');
+  const feedEntries = [
+    ...openEvents.map((entry) => ({
+      title: `Open now | ${entry.data.title}`,
+      summary: `${entry.data.summary}${entry.data.registration.url ? ` Registration: ${entry.data.registration.url}` : ''}`,
+      date: entry.data.updatedAt ?? new Date('2026-12-24T00:00:00Z'),
+      topics: entry.data.topics,
+      url: `${origin}/en/events/${entry.id}/`,
+    })),
+    ...articles.map((entry) => ({
+      title: entry.data.title,
+      summary: entry.data.summary,
+      date: entry.data.publishedAt,
+      topics: entry.data.topics,
+      url: `${origin}/en/articles/${entry.id}/`,
+    })),
+  ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
-  const items = articles
+  const items = feedEntries
     .map((entry) => {
-      const url = `${origin}/en/articles/${entry.id}/`;
+      const url = entry.url;
       return [
         '    <item>',
-        `      <title>${escapeXml(entry.data.title)}</title>`,
+        `      <title>${escapeXml(entry.title)}</title>`,
         `      <link>${url}</link>`,
         `      <guid isPermaLink="true">${url}</guid>`,
-        `      <pubDate>${entry.data.publishedAt.toUTCString()}</pubDate>`,
-        `      <description>${escapeXml(entry.data.summary)}</description>`,
-        `      <category>${escapeXml(entry.data.topics.join(', '))}</category>`,
+        `      <pubDate>${entry.date.toUTCString()}</pubDate>`,
+        `      <description>${escapeXml(entry.summary)}</description>`,
+        `      <category>${escapeXml(entry.topics.join(', '))}</category>`,
         '    </item>',
       ].join('\n');
     })

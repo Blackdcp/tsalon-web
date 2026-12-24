@@ -4,11 +4,15 @@ import topics from '../data/topics.json';
 import { topicSlugFor } from '../lib/topics';
 import { SPEAKERS } from '../lib/community';
 import { fetchApprovedCommunityTools } from '../lib/feishu-bitable';
+import { formatUtc8Iso } from '../lib/events-feed';
 
 export const GET: APIRoute = async ({ site }) => {
   const origin = site?.origin ?? 'https://www.tsalon.tech';
   const series = (await getCollection('eventSeries')).sort((a, b) => a.data.order - b.data.order);
   const events = (await getCollection('events', ({ data }) => !data.draft)).sort((a, b) => b.data.startDate.getTime() - a.data.startDate.getTime());
+  const openEvents = events
+    .filter((e) => e.data.registration.status === 'open' || e.data.registration.status === 'waitlist')
+    .sort((a, b) => (a.data.stopOrder ?? 99) - (b.data.stopOrder ?? 99) || a.data.startDate.getTime() - b.data.startDate.getTime());
   const archiveEvents = (await getCollection('activityArchive')).sort((a, b) => a.data.order - b.data.order);
   const articles = await getCollection('articles', ({ data }) => !data.draft);
   const talks = (await getCollection('talks')).sort((a, b) => b.data.order - a.data.order);
@@ -23,12 +27,33 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     '## 机器可读入口',
     `- 本站 AI 摘要：${origin}/llms.txt（本文件）`,
-    `- 本站文章纯文本：${origin}/llms-full.txt（已发布文章正文与视频目录）`,
+    `- 本站文章与活动纯文本：${origin}/llms-full.txt（含正在报名活动全文、已发布文章正文与视频目录）`,
+    `- 活动结构化 JSON（Agent 推荐优先抓取）：${origin}/events.json（含 upcoming 与 past 数组、票价、奖金、议程与报名直达链接）`,
+    `- 活动日历订阅（iCalendar .ics）：${origin}/events.ics`,
+    `- 远程 MCP 端点（含 list_tsalon_events 活动查询工具）：${origin}/api/reset/mcp`,
     `- 结构化索引：${origin}/content-index.json`,
     `- 工具实时目录 JSON：${origin}/tools/catalog.json`,
     `- 站点地图：${origin}/sitemap-index.xml（社区工具动态地图：${origin}/tools-sitemap.xml）`,
     `- English version: ${origin}/en/llms.txt`,
     '',
+    ...(openEvents.length > 0
+      ? [
+          '## 正在报名活动（Upcoming & Open Registration）',
+          ...openEvents.map((entry) => {
+            const parts = [
+              `时间：${formatUtc8Iso(entry.data.startDate)} ~ ${formatUtc8Iso(entry.data.endDate)}`,
+              entry.data.city ? `城市：${entry.data.city}` : null,
+              entry.data.venue ? `地点：${entry.data.venue}` : null,
+              entry.data.registration.priceRange ? `票价：${entry.data.registration.priceRange}` : null,
+              entry.data.prizes ? `奖金：${entry.data.prizes.pool}` : null,
+              entry.data.registration.url ? `直接报名：${entry.data.registration.url}` : null,
+              `纯文本 Markdown：${origin}/events/${entry.id}.md`,
+            ].filter(Boolean);
+            return `- [${entry.data.title}](${origin}/events/${entry.id}/): ${entry.data.summary} | ${parts.join(' | ')}`;
+          }),
+          '',
+        ]
+      : []),
     '## Official pages',
     `- [Home](${origin}/): 社区定位、活动系列与最新内容`,
     `- [Events](${origin}/events/): 正在报名的合作活动、活动详情、历史回顾与筹备主题`,

@@ -5,6 +5,7 @@ import topics from '../../data/topics.json';
 import { topicSlugFor } from '../../lib/topics';
 import { SPEAKERS } from '../../lib/community';
 import { fetchApprovedCommunityTools } from '../../lib/feishu-bitable';
+import { formatUtc8Iso } from '../../lib/events-feed';
 
 const enText = (value?: string) => (/\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim() || '');
 
@@ -12,6 +13,9 @@ export const GET: APIRoute = async ({ site }) => {
   const origin = site?.origin ?? 'https://www.tsalon.tech';
   const articles = (await getCollection('articlesEn', ({ data }) => !data.draft)).sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
   const events = (await getCollection('eventsEn', ({ data }) => !data.draft)).sort((a, b) => b.data.startDate.getTime() - a.data.startDate.getTime());
+  const openEvents = events
+    .filter((e) => e.data.registration.status === 'open' || e.data.registration.status === 'waitlist')
+    .sort((a, b) => (a.data.stopOrder ?? 99) - (b.data.stopOrder ?? 99) || a.data.startDate.getTime() - b.data.startDate.getTime());
   const archive = (await getCollection('activityArchive')).sort((a, b) => a.data.order - b.data.order);
   const talks = (await getCollection('talks')).sort((a, b) => b.data.order - a.data.order);
   const communityTools = await fetchApprovedCommunityTools();
@@ -24,12 +28,33 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     '## Machine-readable entry points',
     `- Site summary for AI: ${origin}/en/llms.txt (this file)`,
-    `- Article plain text: ${origin}/en/llms-full.txt (published articles and a video directory)`,
+    `- Full text (upcoming events + essays): ${origin}/en/llms-full.txt`,
+    `- Structured Events JSON (recommended for Agents): ${origin}/en/events.json (includes upcoming[], tickets, prizes, observers, and direct registration URLs)`,
+    `- Events Calendar feed (iCalendar .ics): ${origin}/en/events.ics`,
+    `- Remote MCP endpoint (tool: list_tsalon_events): ${origin}/api/reset/mcp`,
     `- Structured index: ${origin}/en/content-index.json`,
     `- Live developer tools catalog JSON: ${origin}/tools/catalog.json`,
     `- Sitemap: ${origin}/sitemap-index.xml (community tools sitemap: ${origin}/tools-sitemap.xml)`,
     `- Chinese version: ${origin}/llms.txt`,
     '',
+    ...(openEvents.length > 0
+      ? [
+          '## Upcoming Events (Registration Open)',
+          ...openEvents.map((entry) => {
+            const parts = [
+              `Time: ${formatUtc8Iso(entry.data.startDate)} to ${formatUtc8Iso(entry.data.endDate)}`,
+              entry.data.city ? `City: ${entry.data.city}` : null,
+              entry.data.venue ? `Venue: ${entry.data.venue}` : null,
+              entry.data.registration.priceRange ? `Admission: ${entry.data.registration.priceRange}` : null,
+              entry.data.prizes ? `Prize pool: ${entry.data.prizes.pool}` : null,
+              entry.data.registration.url ? `Register: ${entry.data.registration.url}` : null,
+              `Markdown: ${origin}/en/events/${entry.id}.md`,
+            ].filter(Boolean);
+            return `- [${entry.data.title}](${origin}/en/events/${entry.id}/): ${entry.data.summary} | ${parts.join(' | ')}`;
+          }),
+          '',
+        ]
+      : []),
     '## Primary pages',
     `- [Home](${origin}/en/): Community positioning, event series, and latest content`,
     `- [Events](${origin}/en/events/): Upcoming and past developer gatherings`,

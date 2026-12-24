@@ -29,6 +29,11 @@ const en = locale === 'en';
 const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 
+const rawEvents = await getCollection(en ? 'eventsEn' : 'events', ({ data }) => !data.draft);
+const openEvents = rawEvents
+  .filter((e) => e.data.registration.status === 'open')
+  .sort((a, b) => a.data.startDate.getTime() - b.data.startDate.getTime());
+
 const rawArticles = await getCollection(en ? 'articlesEn' : 'articles', ({ data }) => !data.draft && !data.seo.noindex);
 const sortedArticles = rawArticles.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
 
@@ -54,9 +59,21 @@ const highlights = ['cui-minghui', 'zhang-zeya', 'ren-kai', 'shao-xiaochun', 'ch
 );
 
 const events = [
-  ['/events/hdx-7870619038900/', '2026', t('上海 · AI 从 Demo 到生产', 'Shanghai · AI from Demo to Production')],
-  ['/events/archive/hdx-3711187585200/', '2023', t('深圳 · 货拉拉移动技术开放日', 'Shenzhen · Lalamove Mobile Open Day')],
-  ['/events/archive/hdx-1703870201300/', '2023', t('北京 · WWDC 之夜', 'Beijing · WWDC Night')],
+  ...(openEvents.length > 0
+    ? [
+        [
+          `/events/${openEvents[0].id}/`,
+          t('开放报名', 'Open now'),
+          t('三城 · AI Memory Mini Hackathon｜烂摊子接力赛', '3 Cities · AI Memory Mini Hackathon: The Handoff'),
+          true,
+        ] as const,
+      ]
+    : []),
+  ['/events/hdx-7870619038900/', '2026', t('上海 · AI 从 Demo 到生产', 'Shanghai · AI from Demo to Production'), false],
+  ['/events/archive/hdx-3711187585200/', '2023', t('深圳 · 货拉拉移动技术开放日', 'Shenzhen · Lalamove Mobile Open Day'), false],
+  ...(openEvents.length === 0
+    ? [['/events/archive/hdx-1703870201300/', '2023', t('北京 · WWDC 之夜', 'Beijing · WWDC Night'), false] as const]
+    : []),
 ] as const;
 
 const featuredTools = BUILTIN_TOOLS.filter((item) => item.featured);
@@ -182,6 +199,18 @@ const albumSlides = [
   <main class="v2-main">
     <section id="hero">
       <div class="intro">
+        {openEvents.length > 0 && (
+          <a class="hero-announcement" href={url('/events/')}>
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>
+              {t(
+                '开放报名 · AI Memory Mini Hackathon（上海 · 北京 · 深圳）',
+                'Open now · AI Memory Mini Hackathon (Shanghai · Beijing · Shenzhen)',
+              )}
+            </span>
+            <Fragment set:html={chevronSvg} />
+          </a>
+        )}
         <h1 set:html={t('把真实的工程经验<br>留在同行之间', 'Real engineering<br>shared peer to peer')} />
         <p
           set:html={t(
@@ -315,8 +344,8 @@ const albumSlides = [
                   'Five cities, 100+ meetups. Bring an unsolved problem on a Saturday—and stay for dinner after.',
                 )}
               </p>
-              {events.map(([href, year, label]) => (
-                <a class="story-link" href={url(href)}>
+              {events.map(([href, year, label, isLive]) => (
+                <a class:list={['story-link', { 'is-live': isLive }]} href={url(href)}>
                   <small>{year}</small>
                   <span>{label}</span>
                 </a>

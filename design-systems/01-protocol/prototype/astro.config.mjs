@@ -162,7 +162,7 @@ export default defineConfig({
         'https://www.tsalon.tech/tokenrank/',
         'https://www.tsalon.tech/en/tokenrank/',
       ],
-      filter: (page) => !['/join/', '/reset/', '/whenrest/', '.png', '.svg'].some((suffix) => page.endsWith(suffix)),
+      filter: (page) => !['/join/', '/reset/', '/whenrest/', '.png', '.svg', '.json', '.ics', '.md'].some((suffix) => page.endsWith(suffix)),
       serialize: (item) => {
         const lastmod = lastmodFor(item.url);
         return lastmod ? { ...item, lastmod } : item;

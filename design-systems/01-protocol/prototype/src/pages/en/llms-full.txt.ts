@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { talkSpeakerEn, talkTitleEn } from '../../data/en';
+import { renderEventMarkdown } from '../../lib/events-feed';
 
 const stripImages = (markdown: string) =>
   markdown
@@ -16,6 +17,9 @@ export const GET: APIRoute = async ({ site }) => {
   const articles = (await getCollection('articlesEn', ({ data }) => !data.draft)).sort(
     (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
   );
+  const openEvents = (await getCollection('eventsEn', ({ data }) => !data.draft && (data.registration.status === 'open' || data.registration.status === 'waitlist'))).sort(
+    (a, b) => (a.data.stopOrder ?? 99) - (b.data.stopOrder ?? 99) || a.data.startDate.getTime() - b.data.startDate.getTime(),
+  );
   const talks = (await getCollection('talks')).sort((a, b) => b.data.order - a.data.order);
 
   const lines: string[] = [
@@ -25,10 +29,17 @@ export const GET: APIRoute = async ({ site }) => {
     '> It covers the Apple developer ecosystem, AI technology and business, embodied intelligence, and broader software engineering practice.',
     '> This collection includes community records and analysis of published technical material. Preserve the attribution and original sources listed in each article; see the site terms for reuse.',
     '',
-    `This file contains published T Salon articles and an interview video directory. For a summary, see ${origin}/en/llms.txt.`,
+    `This file contains upcoming T Salon events, published articles, and an interview video directory. Structured events JSON: ${origin}/en/events.json. Summary: ${origin}/en/llms.txt.`,
     '',
     '---',
     '',
+    ...(openEvents.length > 0
+      ? [
+          '## Upcoming Events (Registration Open)',
+          '',
+          ...openEvents.flatMap((ev) => [renderEventMarkdown(ev, 'en', origin).trim(), '', '---', '']),
+        ]
+      : []),
     '## Published articles',
     '',
   ];

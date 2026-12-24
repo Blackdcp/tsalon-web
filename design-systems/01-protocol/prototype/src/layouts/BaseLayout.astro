@@ -21,6 +21,7 @@ interface Props {
   isHome?: boolean;
   readingProgress?: boolean;
   ogType?: 'website' | 'article';
+  extraAlternates?: Array<{ type: string; title: string; href: string }>;
 }
 
 const {
@@ -36,6 +37,7 @@ const {
   isHome = false,
   readingProgress = false,
   ogType = 'website',
+  extraAlternates = [],
   keywords = locale === 'zh'
     ? 'T Salon, 开发者社区, 技术沙龙, Apple 开发者, iOS 研发, AI Agent, 具身智能, TokenRank, WhenReset, 软件工程'
     : 'T Salon, developer community, tech salon, Apple developers, iOS engineering, AI agents, embodied AI, TokenRank, WhenReset, software engineering',
@@ -97,6 +99,9 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       href={locale === 'zh' ? '/llms-full.txt' : '/en/llms-full.txt'}
     />
     <link rel="help" href={locale === 'zh' ? '/llms.txt' : '/en/llms.txt'} />
+    {extraAlternates.map((alt) => (
+      <link rel="alternate" type={alt.type} title={alt.title} href={alt.href} />
+    ))}
     {alternate && zhUrl && <link rel="alternate" hreflang="zh-Hans" href={zhUrl} />}
     {alternate && enUrl && <link rel="alternate" hreflang="en" href={enUrl} />}
     {alternate && zhUrl && <link rel="alternate" hreflang="x-default" href={zhUrl} />}

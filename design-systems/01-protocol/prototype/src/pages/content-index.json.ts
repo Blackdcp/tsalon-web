@@ -14,7 +14,7 @@ export const GET: APIRoute = async ({ site }) => {
   const latestUpdate = [
     ...articles.map((entry) => entry.data.updatedAt ?? entry.data.publishedAt),
     ...archiveEvents.map((entry) => entry.data.startDate),
-    ...events.map((entry) => entry.data.startDate),
+    ...events.map((entry) => entry.data.updatedAt ?? entry.data.startDate),
   ].reduce((latest, current) => (current.getTime() > latest.getTime() ? current : latest), new Date(0));
   const body = {
     name: 'T Salon',

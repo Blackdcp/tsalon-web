@@ -63,8 +63,8 @@ const llmsUrl = `https://www.tsalon.tech${url('/llms.txt')}`;
 const title = 'MCP & llms.txt';
 const pageTitle = t('MCP 接入与 llms.txt 索引', 'MCP & llms.txt');
 const desc = t(
-  '通过 WhenReset 的远程 MCP 端点查询公开配额重置记录，或通过 llms.txt 索引读取 T Salon 社区工程文章。',
-  'Query live quota reset events over remote MCP, or use llms.txt to let agents index T Salon engineering articles.',
+  '通过 T Salon 远程 MCP 端点查询实时配额重置记录与正在报名的线下活动，或通过 llms.txt 与 events.json 让 Agent 直接检索社区活动与工程文章。',
+  'Query live quota reset events and open T Salon developer events over remote MCP, or use llms.txt and events.json for direct agent indexing.',
 );
 
 const jsonLd = [
@@ -173,6 +173,10 @@ const jsonLd = [
                 <a class="lab-link" href={url('/llms.txt')}>{t('打开 llms.txt 索引', 'Open llms.txt')}</a>
                 {' · '}
                 <a class="lab-link" href={url('/llms-full.txt')}>{t('打开全文镜像 llms-full.txt', 'Open llms-full.txt')}</a>
+                {' · '}
+                <a class="lab-link" href={url('/events.json')}>{t('活动 JSON 源 (events.json)', 'Events JSON feed')}</a>
+                {' · '}
+                <a class="lab-link" href={url('/events.ics')}>{t('日历订阅 (events.ics)', 'Calendar (.ics)')}</a>
               </p>
             </section>
           </div>
@@ -182,8 +186,9 @@ const jsonLd = [
               <section>
                 <h2>{t('适用场景', 'When to use')}</h2>
                 <ul>
+                  <li>{t('让 Agent 调用 list_tsalon_events 按城市查询 T Salon 正在报名的黑客松与沙龙，直接拿到时间、票种与活动行报名链接。', 'Let agents call list_tsalon_events by city to discover open T Salon hackathons and meetups with dates, ticket tiers, and registration links.')}</li>
                   <li>{t('让 Claude Code / Cursor 直接查询 Codex、Claude、Grok 最新配额重置事件。', 'Let Claude Code or Cursor query live Codex, Claude and Grok quota reset events.')}</li>
-                  <li>{t('让 Agent 通过 llms.txt 准确引用 T Salon 的工程复盘原文。', 'Let coding agents cite original T Salon engineering essays via llms.txt.')}</li>
+                  <li>{t('让 Agent 通过 events.json、.md 镜像与 llms.txt 低成本抓取活动和工程复盘原文。', 'Let agents fetch clean events.json, per-event Markdown mirrors, and llms.txt with minimal token overhead.')}</li>
                 </ul>
               </section>
               <section>

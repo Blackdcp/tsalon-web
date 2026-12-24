@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
+import { renderEventMarkdown } from '../lib/events-feed';
 
 const stripImages = (markdown: string) =>
   markdown
@@ -15,6 +16,9 @@ export const GET: APIRoute = async ({ site }) => {
   const articles = (await getCollection('articles', ({ data }) => !data.draft)).sort(
     (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
   );
+  const openEvents = (await getCollection('events', ({ data }) => !data.draft && (data.registration.status === 'open' || data.registration.status === 'waitlist'))).sort(
+    (a, b) => (a.data.stopOrder ?? 99) - (b.data.stopOrder ?? 99) || a.data.startDate.getTime() - b.data.startDate.getTime(),
+  );
   const talks = (await getCollection('talks')).sort((a, b) => b.data.order - a.data.order);
   const recordings = await getCollection('recordings');
 
@@ -25,10 +29,17 @@ export const GET: APIRoute = async ({ site }) => {
     '> 覆盖 Apple 开发者生态、AI 技术与商业、具身智能，以及更广泛的软件工程实践。',
     '> 内容包括社区记录与技术资料解读。引用时请保留文章署名及其列明的原始来源；使用范围见网站许可说明。',
     '',
-    `本文件汇集 T Salon 已发布文章正文及访谈视频目录。摘要版见 ${origin}/llms.txt。`,
+    `本文件汇集 T Salon 正在报名活动详情、已发布文章正文及访谈视频目录。活动结构化 JSON 见 ${origin}/events.json，摘要版见 ${origin}/llms.txt。`,
     '',
     '---',
     '',
+    ...(openEvents.length > 0
+      ? [
+          '## 正在报名活动（Upcoming & Open Registration）',
+          '',
+          ...openEvents.flatMap((ev) => [renderEventMarkdown(ev, 'zh', origin).trim(), '', '---', '']),
+        ]
+      : []),
     '## 已发布文章',
     '',
   ];

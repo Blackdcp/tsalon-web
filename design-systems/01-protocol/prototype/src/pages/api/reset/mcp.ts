@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+import { getCollection } from 'astro:content';
+import { buildEventsJsonPayload, normalizeCitySlug } from '../../../lib/events-feed';
 import { getResetRadarData } from '../../../lib/reset-radar';
 import { calculateResetWindow } from '../../../lib/reset-window';
 
@@ -43,6 +45,31 @@ const TOOLS = [
       required: ['knownStartBeijing'],
     },
   },
+  {
+    name: 'list_tsalon_events',
+    description:
+      'List upcoming open-registration and past T Salon developer events, hackathons, and tech salons in China (Shanghai, Beijing, Shenzhen, and online) with dates, venues, ticket tiers, prize pools, observers, and direct Huodongxing registration links.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        city: {
+          type: 'string',
+          enum: ['all', 'shanghai', 'beijing', 'shenzhen', 'online'],
+          description: 'Filter events by city (default: all)',
+        },
+        status: {
+          type: 'string',
+          enum: ['open', 'all'],
+          description: 'Filter by registration status: open (upcoming/accepting signups, default) or all',
+        },
+        lang: {
+          type: 'string',
+          enum: ['zh', 'en'],
+          description: 'Response language for event titles, summaries, and FAQs (default: zh)',
+        },
+      },
+    },
+  },
 ];
 
 export const OPTIONS: APIRoute = async () => {
@@ -54,7 +81,7 @@ export const GET: APIRoute = async () => {
     JSON.stringify(
       {
         name: 'tsalon-whenreset-mcp',
-        version: '1.1.0',
+        version: '1.2.0',
         protocol: 'mcp-streamable-http',
         endpoint: 'https://www.tsalon.tech/api/reset/mcp/',
         documentation: 'https://www.tsalon.tech/whenreset/',
@@ -98,7 +125,7 @@ export const POST: APIRoute = async ({ request }) => {
         result: {
           protocolVersion: '2024-11-05',
           capabilities: { tools: {} },
-          serverInfo: { name: 'tsalon-whenreset-mcp', version: '1.1.0' },
+          serverInfo: { name: 'tsalon-whenreset-mcp', version: '1.2.0' },
         },
       }),
       { status: 200, headers: CORS_HEADERS }
@@ -144,6 +171,46 @@ export const POST: APIRoute = async ({ request }) => {
                         valid: false,
                         error: 'Invalid knownStartBeijing format. Expected YYYY-MM-DDTHH:mm in UTC+8.',
                       },
+                  null,
+                  2
+                ),
+              },
+            ],
+          },
+        }),
+        { status: 200, headers: CORS_HEADERS }
+      );
+    }
+
+    if (toolName === 'list_tsalon_events') {
+      const lang = String(args.lang || 'zh').toLowerCase() === 'en' ? 'en' : 'zh';
+      const statusFilter = String(args.status || 'open').toLowerCase() === 'all' ? 'all' : 'open';
+      const cityFilter = String(args.city || 'all').toLowerCase();
+      const rawEvents = await getCollection(lang === 'en' ? 'eventsEn' : 'events', ({ data }) => !data.draft);
+      const feed = buildEventsJsonPayload(rawEvents, lang, 'https://www.tsalon.tech');
+      const pool = statusFilter === 'all' ? [...feed.upcoming, ...feed.past] : feed.upcoming;
+      const filtered =
+        cityFilter && cityFilter !== 'all'
+          ? pool.filter((ev) => ev.citySlug === normalizeCitySlug(cityFilter))
+          : pool;
+
+      return new Response(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id,
+          result: {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify(
+                  {
+                    source: 'T Salon',
+                    lang,
+                    filters: { city: cityFilter, status: statusFilter },
+                    count: filtered.length,
+                    events: filtered,
+                    feeds: feed.discovery,
+                  },
                   null,
                   2
                 ),
