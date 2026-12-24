@@ -63,7 +63,7 @@ const cityLabel = (city?: string) => {
 const citySlug = (city?: string) => {
   if (!city) return '';
   const mapped = cityEn[city] ?? city;
-  return mapped.toLowerCase();
+  return mapped.trim().toLowerCase().replace(/\s+/g, '-');
 };
 
 const artFiles = ['events-teal-coral', 'writing-cobalt', 'tchat-ochre', 'topics-amethyst'];
@@ -86,15 +86,17 @@ interface HubSession {
 }
 
 const openEvents = events
-  .filter((e) => e.data.registration.status === 'open')
+  .filter((e) => e.data.registration.status === 'open' && e.data.endDate.getTime() >= Date.now())
   .sort((a, b) => (a.data.stopOrder ?? 99) - (b.data.stopOrder ?? 99) || a.data.startDate.getTime() - b.data.startDate.getTime());
+
+const openIds = openEvents.map((e) => e.id);
 
 const sessions: HubSession[] = [
   ...events
     .filter((e) => e.id !== 'tchat-series-launch')
     .map((e, i) => {
       const c = cityLabel(e.data.city);
-      const isOpen = e.data.registration.status === 'open';
+      const isOpen = openIds.includes(e.id);
       const isHackathon = e.data.format === 'hackathon';
       return {
         id: e.id,
@@ -184,7 +186,6 @@ const sessions: HubSession[] = [
   }),
 ];
 
-const openIds = openEvents.map((e) => e.id);
 const featuredIds = ['hdx-7870619038900', 'tchat-17', 'hdx-6704677921900'];
 const pinnedIds = [...openIds, ...featuredIds];
 const ordered = [
@@ -204,12 +205,16 @@ const viewLabels: Record<string, string> = {
   recording: t('分享录像', 'Recordings'),
 };
 const tabs = (['all', 'salon', 'chat', 'gallery'] as const).map((id) => [id, viewLabels[id]]);
-const cities = [
+const cities = new Map([
   ['beijing', t('北京', 'Beijing')],
   ['shanghai', t('上海', 'Shanghai')],
   ['shenzhen', t('深圳', 'Shenzhen')],
   ['online', t('线上', 'Online')],
-] as const;
+]);
+for (const { data } of events) {
+  const slug = citySlug(data.city);
+  if (slug && !cities.has(slug)) cities.set(slug, cityLabel(data.city));
+}
 
 const heading = pageTitle ?? (initialView === 'all' ? t('现场', 'Events') : viewLabels[initialView]);
 const desc =
@@ -269,7 +274,7 @@ const hubAlternates = [
           <label class="archive-select">
             <select data-archive-select="city" aria-label={t('全部城市', 'All cities')}>
               <option value="">{t('全部城市', 'All cities')}</option>
-              {cities.map(([id, label]) => (
+              {Array.from(cities, ([id, label]) => (
                 <option value={id}>{label}</option>
               ))}
             </select>

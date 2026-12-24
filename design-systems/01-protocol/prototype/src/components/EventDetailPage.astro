@@ -15,6 +15,7 @@ import {
   type Locale,
   type SpeakerProfile,
 } from '../lib/community';
+import { eventCredits } from '../lib/event-display';
 import { localizedPath } from '../lib/i18n';
 
 interface Props {
@@ -79,8 +80,7 @@ let coverAlt = '';
 let sourceUrl = '';
 let ctaLabel = '';
 let priceRange = '';
-let coOrganizers: string[] = [];
-let partners: string[] = [];
+const { hosts, coOrganizers, partners } = eventCredits(event?.data);
 let eventGuests: Array<{ name: string; handle?: string; handleUrl?: string; role: string; bio: string; avatar: string }> = [];
 let guestsNote = '';
 let eventPrompts: Array<{ num: string; title: string; body: string }> = [];
@@ -122,7 +122,8 @@ if (kind === 'event' && event) {
       : event.data.attendanceMode === 'online'
         ? t('线上活动', 'Online event')
         : t('线下沙龙', 'In person');
-  isOpen = event.data.registration.status === 'open';
+  const isExpired = event.data.endDate.getTime() < Date.now();
+  isOpen = event.data.registration.status === 'open' && !isExpired;
   statusLabel = isOpen ? t('正在报名', 'Registration open') : t('已结束 · 活动档案', 'Past event · Archive');
   capacity = event.data.capacity;
   topics = event.data.topics;
@@ -131,8 +132,6 @@ if (kind === 'event' && event) {
   sourceUrl = event.data.registration.url ?? '';
   ctaLabel = event.data.registration.ctaLabel ?? t('立即前往活动行报名', 'Register on Huodongxing');
   priceRange = event.data.registration.priceRange ?? '';
-  coOrganizers = event.data.coOrganizers ?? [];
-  partners = event.data.partners ?? [];
   eventGuests = event.data.guests ?? [];
   guestsNote = event.data.guestsNote ?? '';
   eventPrompts = event.data.prompts ?? [];
@@ -141,9 +140,11 @@ if (kind === 'event' && event) {
   eventTickets = event.data.registration.tickets ?? [];
   agendaSlots = event.data.agenda;
   faqItems = event.data.faq;
-  siblingStops = allEvents
-    .filter((x) => x.data.series === event.data.series && x.id !== 'tchat-series-launch')
-    .sort((a, b) => (a.data.stopOrder ?? 99) - (b.data.stopOrder ?? 99) || a.data.startDate.getTime() - b.data.startDate.getTime());
+  if (event.data.relayId) {
+    siblingStops = allEvents
+      .filter((x) => x.data.relayId === event.data.relayId)
+      .sort((a, b) => (a.data.stopOrder ?? 99) - (b.data.stopOrder ?? 99) || a.data.startDate.getTime() - b.data.startDate.getTime());
+  }
   const refId = (ref: string | { id: string }) => (typeof ref === 'string' ? ref : ref.id);
   relatedNotes = allArticles.filter(
     (a) =>
@@ -238,7 +239,7 @@ const relatedLinks: Array<{ href: string; meta: string; title: string }> =
         }))
     : [
         ...allEvents
-          .filter((x) => x.id !== id && x.id !== 'tchat-series-launch' && !(siblingStops.length > 1 && x.data.series === event?.data.series))
+          .filter((x) => x.id !== id && x.id !== 'tchat-series-launch' && !(event?.data.relayId && x.data.relayId === event.data.relayId))
           .map((x) => ({
             href: url(`/events/${x.id}/`),
             meta: `${x.data.city ? (en ? cityEn[x.data.city] ?? x.data.city : x.data.city) : ''} · ${x.data.startDate.toISOString().slice(0, 10)}`.replace(/^ · /, ''),
@@ -275,7 +276,7 @@ if (videoParts.length > 0) {
   });
 } else {
   const organizers = [
-    { '@type': 'Organization', name: 'T Salon', url: origin },
+    ...hosts.map(({ name }) => ({ '@type': 'Organization', name, ...(name === 'T Salon' ? { url: origin } : {}) })),
     ...coOrganizers.map((name) => ({ '@type': 'Organization', name })),
   ];
   jsonLd.push({
@@ -354,6 +355,15 @@ const ORG_LOGOS: Record<string, { src: string; alt: string }> = {
   VibeFriends: { src: '/images/events/ai-memory-hackathon/logos/vibefriends.png', alt: 'VibeFriends' },
 };
 
+const relayLabel = event?.data.relayLabel ?? t('多城联动', 'Multi-city series');
+const resolveLogo = ({ name, logo }: { name: string; logo?: string }) =>
+  logo ? { src: logo, alt: name } : ORG_LOGOS[name] ?? { src: '', alt: name };
+const creditGroups = [
+  { label: t('主办方', 'Host'), logos: hosts.map(resolveLogo) },
+  { label: t('联合主办', 'Co-host'), logos: coOrganizers.map((name) => resolveLogo({ name })) },
+  { label: t('合作社区', 'Partner communities'), logos: partners.map(resolveLogo) },
+].filter(({ logos }) => logos.length > 0);
+
 const safeTitle = displayTitle.replace(/[。.\uFF0E]+$/, '');
 const detailAlternates =
   kind === 'event' && event
@@ -382,8 +392,8 @@ const detailAlternates =
       </nav>
 
       {siblingStops.length > 1 && (
-        <nav class="city-relay-bar" aria-label={t('三城接力场次切换', 'Switch city stop')}>
-          <span class="city-relay-label">{t('三城接力', '3-city relay')}</span>
+        <nav class="city-relay-bar" aria-label={t('切换城市场次', 'Switch city stop')}>
+          <span class="city-relay-label">{relayLabel}</span>
           <div class="city-relay-tabs">
             {siblingStops.map((stop) => {
               const stopMmdd = stop.data.startDate.toISOString().slice(5, 10).replace('-', '.');
@@ -588,7 +598,7 @@ const detailAlternates =
                 ))}
                 {relayNote && (
                   <article class="hackathon-prompt-card is-relay">
-                    <span>{t('三城接力', 'Relay')}</span>
+                    <span>{relayLabel}</span>
                     <h3>{relayNote.title}</h3>
                     <p>{relayNote.body}</p>
                   </article>
@@ -653,50 +663,26 @@ const detailAlternates =
             </section>
           )}
 
-          {(coOrganizers.length > 0 || partners.length > 0) && (
+          {(event?.data.organizers.length || coOrganizers.length > 0 || partners.length > 0) && (
             <section class="session-credits" id="partners">
               <h2>{t('主办与合作社区', 'Organizers & partner communities')}</h2>
               <dl class="hackathon-credits-grid">
-                <div>
-                  <dt>{t('主办方', 'Host')}</dt>
-                  <dd class="hackathon-logo-row">
-                    <span class="hackathon-logo-tile">
-                      <img src={ORG_LOGOS['T Salon'].src} alt="T Salon" loading="lazy" />
-                    </span>
-                  </dd>
-                </div>
-                {coOrganizers.length > 0 && (
+                {creditGroups.map(({ label, logos }) => (
                   <div>
-                    <dt>{t('联合主办', 'Co-host')}</dt>
+                    <dt>{label}</dt>
                     <dd class="hackathon-logo-row">
-                      {coOrganizers.map((org) =>
-                        ORG_LOGOS[org] ? (
-                          <span class="hackathon-logo-tile" title={ORG_LOGOS[org].alt}>
-                            <img src={ORG_LOGOS[org].src} alt={ORG_LOGOS[org].alt} loading="lazy" />
+                      {logos.map(({ src, alt }) =>
+                        src ? (
+                          <span class="hackathon-logo-tile" title={alt}>
+                            <img src={src} alt={alt} loading="lazy" />
                           </span>
                         ) : (
-                          <span class="hackathon-logo-fallback">{org}</span>
+                          <span class="hackathon-logo-fallback">{alt}</span>
                         ),
                       )}
                     </dd>
                   </div>
-                )}
-                {partners.length > 0 && (
-                  <div>
-                    <dt>{t('合作社区', 'Partner communities')}</dt>
-                    <dd class="hackathon-logo-row">
-                      {partners.map((p) =>
-                        ORG_LOGOS[p] ? (
-                          <span class="hackathon-logo-tile" title={ORG_LOGOS[p].alt}>
-                            <img src={ORG_LOGOS[p].src} alt={ORG_LOGOS[p].alt} loading="lazy" />
-                          </span>
-                        ) : (
-                          <span class="hackathon-logo-fallback">{p}</span>
-                        ),
-                      )}
-                    </dd>
-                  </div>
-                )}
+                ))}
               </dl>
             </section>
           )}

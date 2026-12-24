@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { acceptsRegistrations } from '../lib/event-display';
 import { getCollection } from 'astro:content';
 import { renderEventMarkdown } from '../lib/events-feed';
 
@@ -16,7 +17,7 @@ export const GET: APIRoute = async ({ site }) => {
   const articles = (await getCollection('articles', ({ data }) => !data.draft)).sort(
     (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
   );
-  const openEvents = (await getCollection('events', ({ data }) => !data.draft && (data.registration.status === 'open' || data.registration.status === 'waitlist'))).sort(
+  const openEvents = (await getCollection('events', ({ data }) => !data.draft && acceptsRegistrations(data))).sort(
     (a, b) => (a.data.stopOrder ?? 99) - (b.data.stopOrder ?? 99) || a.data.startDate.getTime() - b.data.startDate.getTime(),
   );
   const talks = (await getCollection('talks')).sort((a, b) => b.data.order - a.data.order);

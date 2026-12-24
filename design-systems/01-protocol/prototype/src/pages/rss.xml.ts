@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { registrationStatus } from '../lib/event-display';
 import { getCollection } from 'astro:content';
 
 const escapeXml = (value: string) =>
@@ -15,7 +16,7 @@ export const GET: APIRoute = async ({ site }) => {
     (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
   );
 
-  const openEvents = await getCollection('events', ({ data }) => !data.draft && data.registration.status === 'open');
+  const openEvents = await getCollection('events', ({ data }) => !data.draft && registrationStatus(data) === 'open');
   const recordings = await getCollection('recordings');
   const feedEntries = [
     ...openEvents.map(entry => ({

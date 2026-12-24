@@ -48,14 +48,13 @@ const TOOLS = [
   {
     name: 'list_tsalon_events',
     description:
-      'List upcoming open-registration and past T Salon developer events, hackathons, and tech salons in China (Shanghai, Beijing, Shenzhen, and online) with dates, venues, ticket tiers, prize pools, observers, and direct Huodongxing registration links.',
+      'List upcoming open-registration and past T Salon developer events, hackathons, and tech salons in China and online with dates, venues, ticket tiers, prize pools, observers, and direct Huodongxing registration links.',
     inputSchema: {
       type: 'object',
       properties: {
         city: {
           type: 'string',
-          enum: ['all', 'shanghai', 'beijing', 'shenzhen', 'online'],
-          description: 'Filter events by city (default: all)',
+          description: 'Filter by city name or citySlug (e.g. shanghai, beijing, shenzhen, online). Defaults to all.',
         },
         status: {
           type: 'string',

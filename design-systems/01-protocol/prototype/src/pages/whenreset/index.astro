@@ -89,16 +89,16 @@ const jsonLd = [
           {[codex, claude, grok, google].map((p) => (
             <div class="provider-dial">
               <div>
-                <strong>{p.name}</strong>
+                <strong class="provider-name">{p.name}</strong>
                 <span class="signal">
                   {p.latestEvent?.categoryLabelZh || (p.dailySchedule ? `每日 ${p.dailySchedule.resetHourBeijing}` : '监控中')}
                 </span>
               </div>
-              <div>
+              <div class="provider-metric">
                 {p.dailySchedule && !p.latestEvent ? (
                   <>下次日清零：<strong>{p.dailySchedule.nextDateBeijing} {p.dailySchedule.nextTimeBeijing}</strong></>
                 ) : (
-                  <>距上次全局重置：<strong>{p.sinceLastReset.textZh}</strong> · 近30天 {p.resets30d} 重置 / {p.cards30d} 发卡</>
+                  <>距上次全局重置：<strong>{p.sinceLastReset.textZh}</strong>近30天 {p.resets30d} 重置 / {p.cards30d} 发卡</>
                 )}
               </div>
               <div>
@@ -148,7 +148,7 @@ const jsonLd = [
         <div class="event-readout">
           <div class="reading">
             <div class="card-label">最近一条事件</div>
-            <div class="card-value highlight">{codex.latestEvent?.typeLabelZh || '暂无记录'}</div>
+            <div class="card-value highlight">{codex.latestEvent?.typeLabelZh.split('（')[0] || '暂无记录'}</div>
             <div class="card-sub">{codex.latestEvent?.timeAgoZh || '—'}</div>
             <div class="card-sub">适用范围：{codex.latestEvent?.scopeZh || '未说明'}</div>
           </div>
@@ -194,7 +194,7 @@ const jsonLd = [
         <div class="event-readout">
           <div class="reading">
             <div class="card-label">最近一条事件</div>
-            <div class="card-value highlight">{claude.latestEvent?.typeLabelZh || '暂无记录'}</div>
+            <div class="card-value highlight">{claude.latestEvent?.typeLabelZh.split('（')[0] || '暂无记录'}</div>
             <div class="card-sub">{claude.latestEvent?.timeAgoZh || '—'}</div>
             <div class="card-sub">适用范围：{claude.latestEvent?.scopeZh || '未说明'}</div>
           </div>
@@ -242,7 +242,7 @@ const jsonLd = [
         <div class="event-readout">
           <div class="reading">
             <div class="card-label">最近一条事件</div>
-            <div class="card-value highlight">{grok.latestEvent?.typeLabelZh || '暂无记录'}</div>
+            <div class="card-value highlight">{grok.latestEvent?.typeLabelZh.split('（')[0] || '暂无记录'}</div>
             <div class="card-sub">{grok.latestEvent?.timeAgoZh || '—'}</div>
             <div class="card-sub">适用范围：{grok.latestEvent?.scopeZh || '未说明'}</div>
           </div>

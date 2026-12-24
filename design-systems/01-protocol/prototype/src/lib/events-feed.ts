@@ -1,4 +1,5 @@
 import type { CollectionEntry } from 'astro:content';
+import { eventCredits, registrationStatus } from './event-display';
 import { cityEn } from '../data/en';
 
 export type AnyEventEntry = CollectionEntry<'events'> | CollectionEntry<'eventsEn'>;
@@ -93,6 +94,7 @@ export function serializeAgentEvent(
   const prefix = en ? '/en' : '';
   const altPrefix = en ? '' : '/en';
   const d = entry.data;
+  const { hosts, coOrganizers, partners } = eventCredits(d);
   const citySlug = normalizeCitySlug(d.city);
   const cityDisplay = d.city ? (en ? cityEn[d.city] ?? d.city : d.city) : en ? 'Online' : '线上';
   const tickets = (d.registration.tickets ?? []).map((tk) => ({
@@ -112,7 +114,7 @@ export function serializeAgentEvent(
     series: d.series,
     stopOrder: d.stopOrder ?? null,
     stopLabel: d.stopLabel ?? null,
-    status: d.registration.status,
+    status: registrationStatus(d),
     format: d.format,
     attendanceMode: d.attendanceMode,
     city: cityDisplay,
@@ -133,8 +135,8 @@ export function serializeAgentEvent(
           items: d.prizes.items,
         }
       : null,
-    organizers: ['T Salon', ...(d.coOrganizers ?? [])],
-    partners: d.partners ?? [],
+    organizers: [...hosts.map(({ name }) => name), ...coOrganizers],
+    partners: partners.map(({ name }) => name),
     observers: (d.guests ?? []).map((g) => ({
       name: g.name,
       handle: g.handle ?? null,

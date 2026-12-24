@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { formatEventDate, formatEventTimeRange, getEventState, getVisibleEventFaq } from '../src/lib/event-display.ts';
+import { eventCredits, registrationStatus, formatEventDate, formatEventTimeRange, getEventState, getVisibleEventFaq } from '../src/lib/event-display.ts';
 
 test('Shanghai date and 13:30 start do not depend on the build host timezone', () => {
   const moduleUrl = new URL('../src/lib/event-display.ts', import.meta.url).href;
@@ -40,6 +40,27 @@ test('ended, archived, closed, and expired registrations never appear open', () 
     assert.equal(state.status, expected);
     assert.equal(state.registrationOpen, ['open','waitlist'].includes(expected));
   }
+});
+
+test('feed registration expires only after the event ends and preserves closed status', () => {
+  const endDate = new Date('2027-01-09T09:30:00Z');
+  for (const status of ['open', 'waitlist', 'closed', 'archived']) {
+    const data = { endDate, registration: { status } };
+    assert.equal(registrationStatus(data, endDate.getTime()), status);
+    assert.equal(registrationStatus(data, endDate.getTime() + 1), status === 'closed' ? 'closed' : 'archived');
+  }
+});
+
+test('event credits prefer supplied logos and retain legacy names once', () => {
+  const data = { organizers: [], coOrganizers: ['Co-host'], partners: ['Partner', 'Community'], partnerLogos: [] };
+  assert.deepEqual(eventCredits(data).hosts, [{ name: 'T Salon' }]);
+  data.organizers = [{ name: 'New host', logo: '/host.svg' }, { name: 'Second host' }];
+  data.partnerLogos = [{ name: 'Partner', logo: '/partner.svg' }];
+  assert.deepEqual(eventCredits(data), {
+    hosts: data.organizers,
+    coOrganizers: data.coOrganizers,
+    partners: [...data.partnerLogos, { name: 'Community' }],
+  });
 });
 
 test('closed registrations hide attendance instructions but retain historical event facts', () => {

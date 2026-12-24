@@ -165,11 +165,14 @@ const jsonLd = [
 
               <form
                 class="submit-form"
+                method="post"
+                action="/api/submit-tool/"
                 data-submit-tool
                 data-endpoint="/api/submit-tool/"
                 data-recipient="a342332978@gmail.com"
                 novalidate
               >
+                <input type="hidden" name="locale" value={locale} />
                 <div class="submit-hp" aria-hidden="true">
                   <label for="tool-website-hp">Website</label>
                   <input id="tool-website-hp" name="website" type="text" tabindex="-1" autocomplete="off" />

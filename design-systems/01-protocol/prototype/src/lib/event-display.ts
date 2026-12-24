@@ -19,6 +19,36 @@ export function formatEventTimeRange(start: Date, end: Date, timeZone = DEFAULT_
 
 type Registration = { status: 'open' | 'waitlist' | 'closed' | 'archived'; deadline?: Date };
 
+type EventRegistration = { endDate: Date; registration: Registration };
+
+export function registrationStatus({ endDate, registration }: EventRegistration, now = Date.now()) {
+  const { status } = registration;
+  return (status === 'open' || status === 'waitlist') && endDate.getTime() < now ? 'archived' : status;
+}
+
+export function acceptsRegistrations(data: EventRegistration) {
+  const status = registrationStatus(data);
+  return status === 'open' || status === 'waitlist';
+}
+
+type EventOrganization = { name: string; logo?: string };
+
+export function eventCredits(data?: {
+  organizers: EventOrganization[];
+  coOrganizers: string[];
+  partnerLogos: EventOrganization[];
+  partners: string[];
+}) {
+  const hosts = data?.organizers.length ? data.organizers : [{ name: 'T Salon' }];
+  const coOrganizers = data?.coOrganizers ?? [];
+  const logos = data?.partnerLogos ?? [];
+  const partners = [
+    ...logos,
+    ...(data?.partners ?? []).filter((name) => !logos.some((p) => p.name === name)).map((name) => ({ name })),
+  ];
+  return { hosts, coOrganizers, partners };
+}
+
 export function getEventState(endDate: Date, registration: Registration, now = Date.now()) {
   const ended = endDate.getTime() <= now || registration.status === 'archived';
   const deadlinePassed = registration.deadline !== undefined && registration.deadline.getTime() <= now;

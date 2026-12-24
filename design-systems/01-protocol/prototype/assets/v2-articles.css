@@ -7,8 +7,8 @@
 .wr-edition-line{margin-top:24px;color:var(--muted);font-size:14px}
 .wr-edition-line .wr-switch,.wr-invite .pill{min-height:38px;padding:0 17px;font-size:13px;color:var(--ink)}
 .wr-kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);flex-wrap:wrap}
-.wr-kicker::before{content:'';width:7px;height:7px;background:#838891;border-radius:50%;flex:none}
-.wr-feature .wr-kicker::before,.wr-masthead .wr-kicker::before{background:var(--accent-muted,#527d76)}
+.wr-kicker::before{content:'';width:7px;height:7px;background:var(--muted);border-radius:50%;flex:none}
+.wr-feature .wr-kicker::before,.wr-masthead .wr-kicker::before{background:var(--ink)}
 .wr-archive:has(:is([data-domain]:not([data-domain='']),[data-genre]:not([data-genre='']))[aria-pressed=true]) .wr-showcase,
 .wr-searching .wr-showcase{display:none}
 .wr-frame{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:22px;background:var(--mist)}
@@ -42,7 +42,7 @@
 .wr-shelf small span{font-size:20px}
 .wr-shelf strong{font-size:22px;letter-spacing:-.03em;line-height:1.25;margin:32px 0 8px}
 .wr-shelf button>span{font-size:14px;color:#efeff3;line-height:1.5}
-.wr-showcase .fade-out{height:clamp(94px,13vw,176px);margin-bottom:38px}
+.fade-out + .wr-catalog{padding-top:clamp(44px, 5vw, 72px)}
 .wr-catalog h2{margin-bottom:20px}
 .wr-catalog .wr-row{grid-template-columns:16% minmax(0,1fr) 176px;padding:26px 0;align-items:center;gap:clamp(20px,3vw,46px)}
 .wr-row .wr-frame{aspect-ratio:16/9;border-radius:14px}
@@ -70,7 +70,7 @@
 .wr-publication .wr-text>:first-child{margin-top:0}
 .wr-publication .wr-text h2{font-weight:760;letter-spacing:-.03em}
 .wr-publication .wr-text h3{font-size:22px;font-weight:700}
-.wr-publication .wr-text blockquote{background:transparent;border-left:3px solid var(--accent-muted,#527d76);padding:.35em 1.25em;color:var(--muted);font-size:1.06em}
+.wr-publication .wr-text blockquote{font-size:1.06em}
 .wr-publication .wr-code,.wr-publication .wr-text pre{background:#14161b!important;color:#f5f5f7;border-radius:18px}
 .wr-publication .wr-code pre{border-radius:0}
 .wr-publication .wr-table{border-radius:16px;border:1px solid var(--line)}

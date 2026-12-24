@@ -31,8 +31,17 @@ const url = (path: string) => localizedPath(path, locale);
 
 const rawEvents = await getCollection(en ? 'eventsEn' : 'events', ({ data }) => !data.draft);
 const openEvents = rawEvents
-  .filter((e) => e.data.registration.status === 'open')
+  .filter((e) => e.data.registration.status === 'open' && e.data.endDate.getTime() >= Date.now())
   .sort((a, b) => a.data.startDate.getTime() - b.data.startDate.getTime());
+
+const nextEvent = openEvents[0];
+const openStops = nextEvent?.data.relayId
+  ? openEvents.filter((e) => e.data.relayId === nextEvent.data.relayId)
+  : [];
+const cities = [...new Set(openStops.map((e) => e.data.city).filter(Boolean))].join(' · ');
+const announcement = cities && openStops.length > 1
+  ? nextEvent.data.series + t(`（${cities}）`, ` (${cities})`)
+  : nextEvent?.data.title;
 
 const rawArticles = await getCollection(en ? 'articlesEn' : 'articles', ({ data }) => !data.draft && !data.seo.noindex);
 const sortedArticles = rawArticles.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
@@ -59,19 +68,21 @@ const highlights = ['cui-minghui', 'zhang-zeya', 'ren-kai', 'shao-xiaochun', 'ch
 );
 
 const events = [
-  ...(openEvents.length > 0
+  ...(nextEvent
     ? [
         [
-          `/events/${openEvents[0].id}/`,
+          `/events/${nextEvent.id}/`,
           t('开放报名', 'Open now'),
-          t('三城 · AI Memory Mini Hackathon｜烂摊子接力赛', '3 Cities · AI Memory Mini Hackathon: The Handoff'),
+          openStops.length > 1 && nextEvent.data.relayLabel
+            ? `${nextEvent.data.relayLabel} · ${nextEvent.data.series}`
+            : nextEvent.data.title,
           true,
         ] as const,
       ]
     : []),
   ['/events/hdx-7870619038900/', '2026', t('上海 · AI 从 Demo 到生产', 'Shanghai · AI from Demo to Production'), false],
   ['/events/archive/hdx-3711187585200/', '2023', t('深圳 · 货拉拉移动技术开放日', 'Shenzhen · Lalamove Mobile Open Day'), false],
-  ...(openEvents.length === 0
+  ...(!nextEvent
     ? [['/events/archive/hdx-1703870201300/', '2023', t('北京 · WWDC 之夜', 'Beijing · WWDC Night'), false] as const]
     : []),
 ] as const;
@@ -199,15 +210,10 @@ const albumSlides = [
   <main class="v2-main">
     <section id="hero">
       <div class="intro">
-        {openEvents.length > 0 && (
+        {nextEvent && (
           <a class="hero-announcement" href={url('/events/')}>
             <span class="live-dot" aria-hidden="true"></span>
-            <span>
-              {t(
-                '开放报名 · AI Memory Mini Hackathon（上海 · 北京 · 深圳）',
-                'Open now · AI Memory Mini Hackathon (Shanghai · Beijing · Shenzhen)',
-              )}
-            </span>
+            <span>{t('开放报名', 'Open now')} · {announcement}</span>
             <Fragment set:html={chevronSvg} />
           </a>
         )}
@@ -253,7 +259,14 @@ const albumSlides = [
                 hidden={cohort > 0}
               >
                 <span class="portrait">
-                  <img alt={name} src={portraitSrc(person.crop)} style={portraitStyle(person.crop)} />
+                  <img
+                    alt={name}
+                    src={portraitSrc(person.crop)}
+                    style={portraitStyle(person.crop)}
+                    loading={cohort === 0 ? 'eager' : 'lazy'}
+                    fetchpriority={cohort === 0 ? 'high' : undefined}
+                    decoding="async"
+                  />
                 </span>
               </a>
             );

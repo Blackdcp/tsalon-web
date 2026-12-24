@@ -55,7 +55,11 @@ const languageHref = hasTranslation && alternatePath ? alternatePath : en ? '/' 
     </a>
     <nav id="navigation" aria-label={en ? 'Main navigation' : '主导航'}>
       {nav.map(([key, label]) => (
-        <a aria-current={key === current ? 'page' : undefined} href={route(`/${key}/`)}>{label}</a>
+        <a
+          aria-current={basePath === `/${key}/` ? 'page' : undefined}
+          data-active={key === current ? 'true' : undefined}
+          href={route(`/${key}/`)}
+        >{label}</a>
       ))}
     </nav>
     <div class="utilities">
@@ -79,6 +83,7 @@ const languageHref = hasTranslation && alternatePath ? alternatePath : en ? '/' 
         href={languageHref}
         hreflang={en ? 'zh-Hans' : 'en'}
         lang={en ? 'zh-CN' : 'en'}
+        aria-label={en ? '中文' : 'English'}
         data-locale-choice={en ? 'zh' : 'en'}
       >
         {en ? '中文' : 'EN'}

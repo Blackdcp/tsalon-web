@@ -3,6 +3,8 @@ title: "AI Memory Mini Hackathon · Beijing"
 tagline: "The Handoff · Stop Re-explaining · 3-City Relay (Stop 2)"
 summary: "Second stop in Haidian, Beijing on Saturday, Jan 16, 2027. Bring your own stalled AI project or pick up an unfinished Shanghai build from the shared showcase, add persistent memory with MemOS in 90 minutes, and demo live."
 series: "AI Memory Mini Hackathon"
+relayId: "ai-memory-hackathon-2027"
+relayLabel: "3-city relay"
 stopOrder: 2
 stopLabel: "Beijing"
 startDate: 2027-01-16T14:00:00+08:00

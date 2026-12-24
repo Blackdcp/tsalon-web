@@ -3,6 +3,8 @@ title: "AI Memory Mini Hackathon｜上海站"
 tagline: "The Handoff · 别从头讲了 · 烂摊子接力赛（第一棒）"
 summary: "2027 年 1 月 9 日（周六）落地上海徐汇。带上做了一半的「烂摊子」，90 分钟用 MemOS 为项目接入持久化记忆，6 位上海观察员现场试玩点评，并开启三城共享线上作品集第一棒。"
 series: "AI Memory Mini Hackathon"
+relayId: "ai-memory-hackathon-2027"
+relayLabel: "三城接力"
 stopOrder: 1
 stopLabel: "上海站"
 startDate: 2027-01-09T14:00:00+08:00

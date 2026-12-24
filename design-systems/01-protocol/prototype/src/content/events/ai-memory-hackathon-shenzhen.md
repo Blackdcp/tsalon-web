@@ -3,6 +3,8 @@ title: "AI Memory Mini Hackathon｜深圳站"
 tagline: "The Handoff · 别从头讲了 · 烂摊子接力赛（三城收官站）"
 summary: "2027 年 1 月 23 日（周六）落地广东深圳，作为三城接力赛收官站：你可以接过上海、北京前两站留下的「烂摊子」继续迭代，也可以从零做一款带 MemOS 长期记忆的 Demo 或场景验证。"
 series: "AI Memory Mini Hackathon"
+relayId: "ai-memory-hackathon-2027"
+relayLabel: "三城接力"
 stopOrder: 3
 stopLabel: "深圳站"
 startDate: 2027-01-23T14:00:00+08:00

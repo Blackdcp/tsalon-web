@@ -3,6 +3,8 @@ title: "AI Memory Mini Hackathon · Shanghai"
 tagline: "The Handoff · Stop Re-explaining · 3-City Relay (Stop 1)"
 summary: "Opening stop in Xuhui, Shanghai on Saturday, Jan 9, 2027. Bring an unfinished project, wire persistent memory with MemOS in 90 minutes, get live feedback from six Shanghai observers, and pass the baton to Beijing and Shenzhen."
 series: "AI Memory Mini Hackathon"
+relayId: "ai-memory-hackathon-2027"
+relayLabel: "3-city relay"
 stopOrder: 1
 stopLabel: "Shanghai"
 startDate: 2027-01-09T14:00:00+08:00

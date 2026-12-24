@@ -125,10 +125,10 @@ const jsonLd = {
           return (
             <article class="tool-card" data-category={String(tool.group)} data-label={catLabel}>
               <a class="tool-main" href={url(tool.path)}>
-                <h2>
+                <h3>
                   <Fragment set:html={toolIconSvg(tool.symbol)} />
                   {en ? tool.nameEn : tool.nameZh}
-                </h2>
+                </h3>
                 <p>{en ? tool.descEn : tool.descZh}</p>
               </a>
               {links.length > 0 ? (
@@ -176,10 +176,10 @@ const jsonLd = {
                 data-search={searchMeta}
               >
                 <a class="tool-main" href={url(`/tools/${tool.slug}/`)}>
-                  <h2>
+                  <h3>
                     <Fragment set:html={toolIconSvg('code')} />
                     {(localText(tool.name) || tool.slug).replace(/[.。]+$/, '')}
-                  </h2>
+                  </h3>
                   <p>{en ? localText(tool.taglineEn) || localText(tool.tagline) || 'View this community tool' : tool.tagline}</p>
                 </a>
                 <div class="maker-card-foot">

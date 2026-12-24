@@ -89,16 +89,16 @@ const jsonLd = [
           {[codex, claude, grok, google].map((p) => (
             <div class="provider-dial">
               <div>
-                <strong>{p.name}</strong>
+                <strong class="provider-name">{p.name}</strong>
                 <span class="signal">
                   {p.latestEvent?.categoryLabelEn || (p.dailySchedule ? `Daily ${p.dailySchedule.resetHourBeijing}` : 'Tracking')}
                 </span>
               </div>
-              <div>
+              <div class="provider-metric">
                 {p.dailySchedule && !p.latestEvent ? (
                   <>Next daily RPD reset: <strong>{p.dailySchedule.nextDateBeijing} {p.dailySchedule.nextTimeBeijing}</strong></>
                 ) : (
-                  <>Since global reset: <strong>{p.sinceLastReset.textEn}</strong> · 30d: {p.resets30d} resets / {p.cards30d} cards</>
+                  <>Since global reset: <strong>{p.sinceLastReset.textEn}</strong>30d: {p.resets30d} resets / {p.cards30d} cards</>
                 )}
               </div>
               <div>
@@ -148,7 +148,7 @@ const jsonLd = [
         <div class="event-readout">
           <div class="reading">
             <div class="card-label">Latest Event</div>
-            <div class="card-value highlight">{codex.latestEvent?.typeLabelEn || 'No records'}</div>
+            <div class="card-value highlight">{codex.latestEvent?.typeLabelEn.split(' (')[0] || 'No records'}</div>
             <div class="card-sub">{codex.latestEvent?.timeAgoEn || '—'}</div>
             <div class="card-sub">Scope: {codex.latestEvent?.scopeEn || 'Not specified'}</div>
           </div>
@@ -194,7 +194,7 @@ const jsonLd = [
         <div class="event-readout">
           <div class="reading">
             <div class="card-label">Latest Event</div>
-            <div class="card-value highlight">{claude.latestEvent?.typeLabelEn || 'No records'}</div>
+            <div class="card-value highlight">{claude.latestEvent?.typeLabelEn.split(' (')[0] || 'No records'}</div>
             <div class="card-sub">{claude.latestEvent?.timeAgoEn || '—'}</div>
             <div class="card-sub">Scope: {claude.latestEvent?.scopeEn || 'Not specified'}</div>
           </div>
@@ -242,7 +242,7 @@ const jsonLd = [
         <div class="event-readout">
           <div class="reading">
             <div class="card-label">Latest Event</div>
-            <div class="card-value highlight">{grok.latestEvent?.typeLabelEn || 'No records'}</div>
+            <div class="card-value highlight">{grok.latestEvent?.typeLabelEn.split(' (')[0] || 'No records'}</div>
             <div class="card-sub">{grok.latestEvent?.timeAgoEn || '—'}</div>
             <div class="card-sub">Scope: {grok.latestEvent?.scopeEn || 'Not specified'}</div>
           </div>

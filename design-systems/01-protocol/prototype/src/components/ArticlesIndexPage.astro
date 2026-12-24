@@ -154,9 +154,9 @@ const otherEdition = alternatePath ?? (en ? '/articles/' : '/en/articles/');
             </div>
           </div>
         </section>
-        <div class="fade-out"></div>
       </div>
     )}
+    <div class="fade-out"></div>
     <section class="wrap wr-catalog" id="archive">
       <h2>{t('文章归档', 'Archive')}</h2>
       <div class="wr-domain" role="group" aria-label={t('按领域筛选', 'Filter by field')}>
@@ -220,18 +220,15 @@ const otherEdition = alternatePath ?? (en ? '/articles/' : '/en/articles/');
       const search = catalog.querySelector('input');
       const sync = () => archive.classList.toggle('wr-searching', Boolean(search.value.trim()));
       document.addEventListener('DOMContentLoaded', sync);
-      const revealCatalog = () => {
-        sync();
-        catalog.scrollIntoView({ behavior: 'instant' });
-      };
-      search.addEventListener('input', revealCatalog);
+      search.addEventListener('input', sync);
       archive.addEventListener('click', event => {
-        if (event.target.closest('[data-domain], [data-genre], .wr-empty button')) revealCatalog();
+        if (event.target.closest('[data-domain], [data-genre], .wr-empty button')) sync();
         const jump = event.target.closest('[data-jump-domain]');
         if (jump) {
           const target = catalog.querySelector(`[data-domain="${jump.dataset.jumpDomain}"]`);
           target.click();
           target.focus({ preventScroll: true });
+          catalog.scrollIntoView({ behavior: 'smooth' });
         }
       });
     })();

@@ -3,6 +3,8 @@ title: "AI Memory Mini Hackathon｜北京站"
 tagline: "The Handoff · 别从头讲了 · 烂摊子接力赛（第二棒）"
 summary: "2027 年 1 月 16 日（周六）落地北京海淀。三城接力第二棒：既可以带着自己的 AI 项目现场接入 MemOS，也可以接手上海站留下的「烂摊子」继续推进，90 分钟真刀真枪做演示。"
 series: "AI Memory Mini Hackathon"
+relayId: "ai-memory-hackathon-2027"
+relayLabel: "三城接力"
 stopOrder: 2
 stopLabel: "北京站"
 startDate: 2027-01-16T14:00:00+08:00

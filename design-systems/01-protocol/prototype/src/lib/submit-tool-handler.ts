@@ -109,9 +109,12 @@ export const handleSubmitToolGet: APIRoute = async () => {
 export const handleSubmitToolPost: APIRoute = async ({ request, clientAddress }) => {
   let raw: Record<string, unknown>;
   try {
-    raw = (await request.json()) as Record<string, unknown>;
+    const contentType = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+    raw = contentType === 'application/x-www-form-urlencoded'
+      ? Object.fromEntries(await request.formData())
+      : (await request.json()) as Record<string, unknown>;
   } catch {
-    return json({ ok: false, error: 'Invalid JSON payload.' }, 400);
+    return json({ ok: false, error: 'Invalid submission payload.' }, 400);
   }
 
   // Honeypot anti-spam trap: bots filling hidden "website" field receive silent 200.

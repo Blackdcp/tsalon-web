@@ -3,6 +3,8 @@ title: "AI Memory Mini Hackathon · Shenzhen"
 tagline: "The Handoff · Stop Re-explaining · 3-City Relay Finale"
 summary: "Finale stop in Shenzhen on Saturday, Jan 23, 2027. Pick up unfinished builds handed down from Shanghai and Beijing or build a new MemOS-powered demo in 90 minutes, competing for Shenzhen's ¥3,000 prize pool."
 series: "AI Memory Mini Hackathon"
+relayId: "ai-memory-hackathon-2027"
+relayLabel: "3-city relay"
 stopOrder: 3
 stopLabel: "Shenzhen"
 startDate: 2027-01-23T14:00:00+08:00

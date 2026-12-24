@@ -63,10 +63,10 @@ try {
   });
   await test('TokenRank canonical/hreflang are clean while both language switches retain resolved filters', async () => {
     const cases = [
-      ['', 'today', 'total'],
+      ['', '7d', 'total'],
       ['?time=7d&metric=cost', '7d', 'cost'],
       ['?time=90d&metric=norm', '90d', 'norm'],
-      ['?time=invalid&metric=invalid', 'today', 'total'],
+      ['?time=invalid&metric=invalid', '7d', 'total'],
       ['?time=all&mode=cost', 'all', 'cost'],
     ];
     for (const locale of ['zh', 'en']) {

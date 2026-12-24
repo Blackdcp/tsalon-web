@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { registrationStatus } from '../lib/event-display';
 import { getCollection } from 'astro:content';
 import { fetchApprovedCommunityTools } from '../lib/feishu-bitable';
 
@@ -53,7 +54,7 @@ export const GET: APIRoute = async ({ site }) => {
       startDate: entry.data.startDate.toISOString(),
       endDate: entry.data.endDate.toISOString(),
       attendanceMode: entry.data.attendanceMode,
-      registrationStatus: entry.data.registration.status,
+      registrationStatus: registrationStatus(entry.data),
       url: `${origin}/events/${entry.id}/`,
       registrationUrl: entry.data.registration.url,
     })),

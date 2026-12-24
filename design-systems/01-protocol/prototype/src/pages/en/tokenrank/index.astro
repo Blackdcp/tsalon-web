@@ -230,7 +230,7 @@ const clientBoardPayload = {
           <div class="page-title-main">
             <h1>Token Leaderboard</h1>
             <p class="page-subtitle">Real AI coding token telemetry across developers, tools, and models</p>
-            <p><a href="/en/tokenrank/methodology/">Methodology & data definitions →</a></p>
+            <p><a class="methodology-link" href="/en/tokenrank/methodology/">Methodology & data definitions<svg class="chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 2.75 9.25 7 5 11.25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
           </div>
           <div class="page-title-side">
             <a href="/en/tokenrank/connect/" class="pill">Checkup / Join Now</a>
@@ -302,7 +302,7 @@ const clientBoardPayload = {
           <a rel="nofollow" href={`?time=${timeFilter}&metric=norm`} class={`pill-item ${metricFilter === 'norm' ? 'active' : ''}`}>No cache</a>
           <a rel="nofollow" href={`?time=${timeFilter}&metric=cost`} class={`pill-item ${metricFilter === 'cost' ? 'active' : ''}`}>Estimated cost</a>
         </div>
-        <div class="date-display">Updated {updatedBeijing} (UTC+8)</div>
+        <time class="date-display" datetime={updatedBeijing.replace(' ', 'T') + '+08:00'}>Updated {updatedBeijing} (UTC+8)</time>
       </div>
 
       <div class="board-header-bar">

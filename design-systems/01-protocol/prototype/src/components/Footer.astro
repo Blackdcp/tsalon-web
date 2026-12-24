@@ -103,7 +103,7 @@ const columns = [
     </div>
   </div>
 </footer>
-<dialog id="search">
+<dialog id="search" aria-label={en ? 'Site search' : '全站搜索'}>
   <div class="search-head">
     <input
       type="search"
@@ -111,8 +111,8 @@ const columns = [
       placeholder={en ? 'Search essays, speakers, events, and tools' : '搜索文章、分享者、现场和工具'}
       aria-label={en ? 'Search' : '搜索'}
     />
-    <button type="button" data-close>Esc</button>
+    <button type="button" data-close aria-label={en ? 'Close search' : '关闭搜索'}>Esc</button>
   </div>
-  <div class="hits"></div>
+  <div class="hits" aria-live="polite"></div>
 </dialog>
 <div id="toast" role="status"></div>
