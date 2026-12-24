@@ -1,7 +1,7 @@
 /* T Salon v2 Design System — ported cleanly into Astro 7 production */
-:root{--ink:#1d1f23;--muted:#60646c;--line:#e8e8ed;--mist:#f5f5f7;--red:var(--ink);--accent-muted:var(--muted);--accent-soft:var(--mist);--dark:#0a0b0d;--panel:#14161b;--edge:#242730;--gutter:clamp(22px,5vw,80px);--mono:"SFMono-Regular",Consolas,monospace;--ease:cubic-bezier(.22,1,.36,1)}
+:root{--ink:#1d1f23;--muted:#60646c;--line:#e8e8ed;--mist:#f5f5f7;--red:var(--ink);--accent-muted:var(--muted);--accent-soft:var(--mist);--signal:#0ea584;--signal-halo:rgb(14 165 132 / .22);--dark:#0a0b0d;--panel:#14161b;--edge:#242730;--gutter:clamp(22px,5vw,80px);--mono:"SFMono-Regular",Consolas,monospace;--ease:cubic-bezier(.22,1,.36,1)}
 #mast.night{--red:#fff}
-.theatre,[data-dark]{--red:#5dd6bc;--accent-muted:#5dd6bc}
+.theatre,[data-dark]{--red:#5dd6bc;--accent-muted:#5dd6bc;--signal:#5dd6bc;--signal-halo:rgb(93 214 188 / .26)}
 *{box-sizing:border-box}
 html{scroll-padding-top:96px;-webkit-text-size-adjust:100%}
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Inter,"Segoe UI Variable Display","Segoe UI Variable Text","Noto Sans SC","PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
@@ -977,8 +977,7 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .lab-status { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; color: #4f535d; font-size: 12px; font-weight: 600; }
 .lab-status span { display: inline-flex; align-items: center; white-space: nowrap; }
 .lab-status span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; margin-right: 6px; background: #6b7586; }
-.lab-status span:first-child::before { background: var(--ink); }
-.theatre .lab-status span:first-child::before { background: #5dd6bc; }
+.lab-status span:first-child::before { background: var(--signal); box-shadow: 0 0 0 3px var(--signal-halo); }
 .lab-heading .lab-cta { min-height: 42px; padding-inline: 19px; margin-top: 6px; white-space: nowrap; font-size: 14px; }
 .lab-layout { display: grid; grid-template-columns: minmax(0,1.94fr) minmax(0,1fr); gap: 22px; align-items: start; margin-top: 30px; }
 .lab-workbench { padding: clamp(18px,2.35vw,32px); min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 14px 54px #25253b0a, 0 2px 9px #25253b06; scroll-margin-top: 16px; }
@@ -1926,22 +1925,32 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   height: auto;
 }
 
-/* Monochrome editorial accents for upcoming multi-city Hackathon & active registration */
+/* Semantic jade live-signal pulse dot matching dark telemetry accents */
+@keyframes live-signal-pulse {
+  0% { box-shadow: 0 0 0 0 var(--signal-halo), 0 0 0 3px var(--signal-halo); }
+  70% { box-shadow: 0 0 0 7px transparent, 0 0 0 3px var(--signal-halo); }
+  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 3px var(--signal-halo); }
+}
 .live-dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-halo);
+  animation: live-signal-pulse 2.4s ease-out infinite;
   flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
 }
 
 /* Home Hero restrained announcement pill */
 .hero-announcement {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 14px 6px 12px;
+  gap: 10px;
+  padding: 6px 14px 6px 13px;
   margin-bottom: 20px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -1962,8 +1971,20 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   flex: none;
 }
 .story-link.is-live small {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--ink);
   font-weight: 660;
+}
+.story-link.is-live small::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-halo);
+  flex: none;
 }
 
 /* Events Hub: poster date badge + active open meta */
@@ -1984,7 +2005,8 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .session-meta.is-open {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
+  padding-left: 3px;
   color: var(--ink);
   font-weight: 600;
 }
@@ -2052,8 +2074,8 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .session-live-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 3px 10px;
+  gap: 8px;
+  padding: 3px 11px 3px 10px;
   border-radius: 999px;
   background: var(--mist);
   border: 1px solid var(--line);
@@ -2077,8 +2099,9 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   color: var(--muted);
 }
 .session-status.is-open {
-  gap: 7px;
+  gap: 8px;
   align-items: center;
+  padding-inline: 11px;
   background: #fff;
   border-color: #d5d7dd;
   color: var(--ink);
