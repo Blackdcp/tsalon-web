@@ -342,6 +342,18 @@ jsonLd.push({
   ],
 });
 
+const ORG_LOGOS: Record<string, { src: string; alt: string }> = {
+  'T Salon': { src: '/images/events/ai-memory-hackathon/logos/tsalon.png', alt: 'T Salon' },
+  '记忆张量 MemTensor': { src: '/images/events/ai-memory-hackathon/logos/memtensor.png', alt: '记忆张量 MemTensor' },
+  'MemTensor (MemOS)': { src: '/images/events/ai-memory-hackathon/logos/memtensor.png', alt: 'MemTensor (MemOS)' },
+  Datawhale: { src: '/images/events/ai-memory-hackathon/logos/datawhale.png', alt: 'Datawhale' },
+  OpenBuild: { src: '/images/events/ai-memory-hackathon/logos/openbuild.png', alt: 'OpenBuild' },
+  '商汤小浣熊 Raccoon Work': { src: '/images/events/ai-memory-hackathon/logos/raccoon-work.png', alt: '商汤小浣熊 Raccoon Work' },
+  'Raccoon Work (SenseTime)': { src: '/images/events/ai-memory-hackathon/logos/raccoon-work.png', alt: 'Raccoon Work (SenseTime)' },
+  'Data for AI': { src: '/images/events/ai-memory-hackathon/logos/data-for-ai.png', alt: 'Data for AI' },
+  VibeFriends: { src: '/images/events/ai-memory-hackathon/logos/vibefriends.png', alt: 'VibeFriends' },
+};
+
 const safeTitle = displayTitle.replace(/[。.\uFF0E]+$/, '');
 const detailAlternates =
   kind === 'event' && event
@@ -410,7 +422,7 @@ const detailAlternates =
           {placeLine && <div class="session-venue">{placeLine}{hours ? ` · ${hours} (UTC+8)` : ''}</div>}
           {isOpen && sourceUrl && (
             <div class="session-actions">
-              <a class="pill pill-jade" href={sourceUrl} target="_blank" rel="noopener noreferrer">
+              <a class="pill" href={sourceUrl} target="_blank" rel="noopener noreferrer">
                 {ctaLabel}
                 <Fragment set:html={smallChevron} />
               </a>
@@ -544,12 +556,7 @@ const detailAlternates =
                           <div>
                             <h3>
                               {guest.name}
-                              {guest.handle &&
-                                (guest.handleUrl ? (
-                                  <a href={guest.handleUrl} target="_blank" rel="noopener noreferrer">{guest.handle}</a>
-                                ) : (
-                                  <span>{guest.handle}</span>
-                                ))}
+                              {guest.handle && <span>{guest.handle}</span>}
                             </h3>
                             <small>{guest.role}</small>
                           </div>
@@ -636,7 +643,7 @@ const detailAlternates =
               </div>
               {isOpen && sourceUrl && (
                 <div class="hackathon-tickets-cta">
-                  <a class="pill pill-jade" href={sourceUrl} target="_blank" rel="noopener noreferrer">
+                  <a class="pill" href={sourceUrl} target="_blank" rel="noopener noreferrer">
                     {ctaLabel}
                     <Fragment set:html={smallChevron} />
                   </a>
@@ -652,18 +659,42 @@ const detailAlternates =
               <dl class="hackathon-credits-grid">
                 <div>
                   <dt>{t('主办方', 'Host')}</dt>
-                  <dd><span>T Salon</span></dd>
+                  <dd class="hackathon-logo-row">
+                    <span class="hackathon-logo-tile">
+                      <img src={ORG_LOGOS['T Salon'].src} alt="T Salon" loading="lazy" />
+                    </span>
+                  </dd>
                 </div>
                 {coOrganizers.length > 0 && (
                   <div>
                     <dt>{t('联合主办', 'Co-host')}</dt>
-                    <dd>{coOrganizers.map((org) => <span>{org}</span>)}</dd>
+                    <dd class="hackathon-logo-row">
+                      {coOrganizers.map((org) =>
+                        ORG_LOGOS[org] ? (
+                          <span class="hackathon-logo-tile" title={ORG_LOGOS[org].alt}>
+                            <img src={ORG_LOGOS[org].src} alt={ORG_LOGOS[org].alt} loading="lazy" />
+                          </span>
+                        ) : (
+                          <span class="hackathon-logo-fallback">{org}</span>
+                        ),
+                      )}
+                    </dd>
                   </div>
                 )}
                 {partners.length > 0 && (
                   <div>
                     <dt>{t('合作社区', 'Partner communities')}</dt>
-                    <dd>{partners.map((p) => <span>{p}</span>)}</dd>
+                    <dd class="hackathon-logo-row">
+                      {partners.map((p) =>
+                        ORG_LOGOS[p] ? (
+                          <span class="hackathon-logo-tile" title={ORG_LOGOS[p].alt}>
+                            <img src={ORG_LOGOS[p].src} alt={ORG_LOGOS[p].alt} loading="lazy" />
+                          </span>
+                        ) : (
+                          <span class="hackathon-logo-fallback">{p}</span>
+                        ),
+                      )}
+                    </dd>
                   </div>
                 )}
               </dl>
@@ -793,7 +824,7 @@ const detailAlternates =
             <div class="session-side-actions">
               {isOpen && sourceUrl ? (
                 <>
-                  <a class="pill pill-jade" href={sourceUrl} target="_blank" rel="noopener noreferrer">
+                  <a class="pill" href={sourceUrl} target="_blank" rel="noopener noreferrer">
                     {ctaLabel}
                     <Fragment set:html={smallChevron} />
                   </a>

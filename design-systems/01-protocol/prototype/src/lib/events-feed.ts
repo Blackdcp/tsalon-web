@@ -40,7 +40,7 @@ export interface AgentEventRecord {
   } | null;
   organizers: string[];
   partners: string[];
-  observers: Array<{ name: string; handle: string | null; handleUrl: string | null; role: string; bio: string }>;
+  observers: Array<{ name: string; handle: string | null; role: string; bio: string }>;
   prompts: Array<{ num: string; title: string; body: string }>;
   agenda: Array<{ time: string; title: string; description: string }>;
   faq: Array<{ question: string; answer: string }>;
@@ -138,7 +138,6 @@ export function serializeAgentEvent(
     observers: (d.guests ?? []).map((g) => ({
       name: g.name,
       handle: g.handle ?? null,
-      handleUrl: g.handleUrl ?? null,
       role: g.role,
       bio: g.bio,
     })),
