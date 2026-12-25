@@ -197,7 +197,7 @@ export function portraitStyle(_crop: CropSpec) {
 
 export function portraitSrc(crop: CropSpec) {
   const slug = CROP_TO_SLUG.get(crop);
-  return slug ? `/images/avatars/${slug}.webp` : `/images/avatars/${avatarKey(crop)}.webp`;
+  return slug ? `/images/avatars/${slug}.webp?v=2` : `/images/avatars/${avatarKey(crop)}.webp?v=2`;
 }
 
 export const PEER_QUESTIONS: Array<[slug: string, zh: string, en: string]> = [
