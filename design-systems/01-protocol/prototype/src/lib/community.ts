@@ -64,7 +64,7 @@ export const ORGANIZERS: Organizer[] = [...teamData]
     name: item.name,
     enName: organizerEnNames[item.id] ?? item.name,
     handle: (item as { handle?: string }).handle,
-    avatar: item.avatar,
+    avatar: `/images/team/${item.id}-sm.webp`,
     order: item.order,
   }));
 
@@ -181,14 +181,17 @@ export function speakerRole(p: SpeakerProfile, locale: Locale) {
   return locale === 'en' ? p.roleEn : p.roleZh;
 }
 
-export function portraitStyle(crop: CropSpec) {
-  const [, width, x, y, size] = crop;
-  const pct = (n: number) => `${((100 * n) / size).toFixed(5)}%`;
-  return `width:${pct(width)};left:${pct(size / 2 - x)};top:${pct(size / 2 - y)}`;
+function avatarKey([src, width, x, y, size]: CropSpec): string {
+  const base = src.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
+  return `${base}-${width}-${x}-${y}-${size}`;
+}
+
+export function portraitStyle(_crop: CropSpec) {
+  return 'width:100%;height:100%;left:0;top:0;object-fit:cover';
 }
 
 export function portraitSrc(crop: CropSpec) {
-  return `/images/${crop[0]}`;
+  return `/images/avatars/${avatarKey(crop)}.webp`;
 }
 
 export const PEER_QUESTIONS: Array<[slug: string, zh: string, en: string]> = [

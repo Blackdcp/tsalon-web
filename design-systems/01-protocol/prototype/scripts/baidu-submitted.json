@@ -251,7 +251,17 @@
     "https://www.tsalon.tech/whenreset/claude/",
     "https://www.tsalon.tech/whenreset/codex/",
     "https://www.tsalon.tech/whenreset/grok/",
-    "https://www.tsalon.tech/whenreset/quotas/"
+    "https://www.tsalon.tech/whenreset/quotas/",
+    "https://www.tsalon.tech/whenreset/google/",
+    "https://www.tsalon.tech/whenreset/claude-5-hour-calculator/",
+    "https://www.tsalon.tech/whenreset/cursor-fast-requests/",
+    "https://www.tsalon.tech/articles/prompt-caching-cost-and-quota-guide/",
+    "https://www.tsalon.tech/articles/long-horizon-agent-refactoring-within-5-hour-limit/",
+    "https://www.tsalon.tech/articles/tsalon-astro-geo-and-tokenrank-architecture/",
+    "https://www.tsalon.tech/tools/",
+    "https://www.tsalon.tech/submit/",
+    "https://www.tsalon.tech/mcp/",
+    "https://www.tsalon.tech/articles/agent-memory-migration-across-model-swaps/"
   ],
   "history": [
     {
@@ -701,6 +711,23 @@
         "https://www.tsalon.tech/en/events/ai-memory-hackathon-shenzhen/",
         "https://www.tsalon.tech/events/",
         "https://www.tsalon.tech/en/events/"
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "count": 10,
+      "remainAfter": 0,
+      "urls": [
+        "https://www.tsalon.tech/whenreset/google/",
+        "https://www.tsalon.tech/whenreset/claude-5-hour-calculator/",
+        "https://www.tsalon.tech/whenreset/cursor-fast-requests/",
+        "https://www.tsalon.tech/articles/prompt-caching-cost-and-quota-guide/",
+        "https://www.tsalon.tech/articles/long-horizon-agent-refactoring-within-5-hour-limit/",
+        "https://www.tsalon.tech/articles/tsalon-astro-geo-and-tokenrank-architecture/",
+        "https://www.tsalon.tech/tools/",
+        "https://www.tsalon.tech/submit/",
+        "https://www.tsalon.tech/mcp/",
+        "https://www.tsalon.tech/articles/agent-memory-migration-across-model-swaps/"
       ]
     }
   ]

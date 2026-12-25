@@ -192,9 +192,9 @@ const checklist = t(
   ['Export memory', 'Check write order', 'Replay the query'],
 );
 const albumSlides = [
-  ['community-dinner.jpeg', t('围桌夜聊', 'Over dinner'), 'T Salon'],
-  ['swift-2018-group.png', t('Swift 开发者相聚', 'Swift developers'), '2018'],
-  ['gallery/gallery-17.jpeg', t('第一年的相聚', 'Our first year'), '2016'],
+  ['community-dinner-sm.webp', t('围桌夜聊', 'Over dinner'), 'T Salon'],
+  ['swift-2018-group-sm.webp', t('Swift 开发者相聚', 'Swift developers'), '2018'],
+  ['gallery/gallery-17-sm.webp', t('第一年的相聚', 'Our first year'), '2016'],
 ] as const;
 ---
 <BaseLayout
@@ -263,8 +263,10 @@ const albumSlides = [
                     alt={name}
                     src={portraitSrc(person.crop)}
                     style={portraitStyle(person.crop)}
+                    width="256"
+                    height="256"
                     loading={cohort === 0 ? 'eager' : 'lazy'}
-                    fetchpriority={cohort === 0 ? 'high' : undefined}
+                    fetchpriority={i === 1 ? 'high' : undefined}
                     decoding="async"
                   />
                 </span>
@@ -372,7 +374,7 @@ const albumSlides = [
         <div class="easel">
           <div class="paintings">
             <div class="painting" data-art="0">
-              <img loading="lazy" src="/images/studio/art-writing-cobalt.jpg" alt="" />
+              <img loading="lazy" decoding="async" src="/images/studio/art-writing-cobalt-sm.webp" alt="" />
               <div class="glass paper">
                 <div class="glass-tabs">
                   {t(['日志排查', '限流预算', '记忆迁移'], ['Logs', 'Budget', 'Memory']).map((label, i) => (
@@ -414,7 +416,7 @@ const albumSlides = [
             </div>
 
             <div class="painting" data-art="1">
-              <img loading="lazy" src="/images/studio/art-tchat-ochre.jpg" alt="" />
+              <img loading="lazy" decoding="async" src="/images/studio/art-tchat-ochre-sm.webp" alt="" />
               <div class="glass studio">
                 <div class="glass-tabs">
                   {['Webpack', 'PAG', 'LLVM'].map((label, i) => (
@@ -424,7 +426,11 @@ const albumSlides = [
                 {hosts.map((p, i) => (
                   <div data-panel="studio" hidden={i !== 0}>
                     <div class="episode">
-                      <a href={url(`/people/${p.slug}/`)} aria-label={speakerName(p, locale)} data-onair={p.slug}></a>
+                      <a href={url(`/people/${p.slug}/`)} aria-label={speakerName(p, locale)} data-onair={p.slug}>
+                        <span class="portrait">
+                          <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} width="256" height="256" loading="lazy" decoding="async" />
+                        </span>
+                      </a>
                       <div>
                         <small>T Chat {t(`第 ${p.episode} 期`, `Episode ${p.episode}`)}</small>
                         <b>{speakerName(p, locale)}</b>
@@ -448,11 +454,11 @@ const albumSlides = [
             </div>
 
             <div class="painting" data-art="2">
-              <img loading="lazy" src="/images/studio/art-events-teal-coral.jpg" alt="" />
+              <img loading="lazy" decoding="async" src="/images/studio/art-events-teal-coral-sm.webp" alt="" />
               <div class="glass album">
                 {albumSlides.map(([src, caption, year], i) => (
                   <figure data-panel="album" hidden={i !== 0}>
-                    <img loading="lazy" src={`/images/${src}`} alt={caption} />
+                    <img loading="lazy" decoding="async" src={`/images/${src}`} alt={caption} />
                     <figcaption>{year}</figcaption>
                     <b>{caption}</b>
                   </figure>
@@ -595,7 +601,7 @@ const albumSlides = [
       <div>
         {partnersData.map((p) => {
           const pName = en ? partnerEn[p.id] ?? p.name : p.name;
-          return <img src={p.logo} alt={pName} title={pName} />;
+          return <img src={p.logo} alt={pName} title={pName} loading="lazy" decoding="async" />;
         })}
       </div>
     </section>
@@ -605,7 +611,7 @@ const albumSlides = [
       <a class="invitation-organizers" href={`${url('/about/')}#organizers`}>
         <span class="organizer-faces" aria-hidden="true">
           {ORGANIZERS.map((person) => (
-            <img class="organizer-avatar" src={person.avatar} width="30" height="30" alt="" />
+            <img class="organizer-avatar" src={person.avatar} width="30" height="30" alt="" loading="lazy" decoding="async" />
           ))}
         </span>
         <span>{t('由 MM、EyreFree 与 Black 持续维护', 'Run by MM, EyreFree, and Black')}</span>

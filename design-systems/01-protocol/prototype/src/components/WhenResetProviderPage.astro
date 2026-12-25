@@ -16,6 +16,7 @@ const radarData = await getResetRadarData();
 const { updatedAtBeijing, status } = radarData;
 const pData = radarData[provider];
 Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600');
+Astro.response.headers.set('Vercel-CDN-Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
 
 const stripTags = (html: string) => html.replace(/<[^>]*>/g, '');
 

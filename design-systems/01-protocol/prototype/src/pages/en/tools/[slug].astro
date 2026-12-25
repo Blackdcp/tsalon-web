@@ -9,5 +9,6 @@ if (!tool) {
   return new Response('Not found', { status: 404 });
 }
 Astro.response.headers.set('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+Astro.response.headers.set('Vercel-CDN-Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
 ---
 <CommunityToolDetailPage locale="en" tool={tool} />

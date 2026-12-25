@@ -252,6 +252,7 @@ async function getTenantAccessToken(appId: string, appSecret: string): Promise<s
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ app_id: appId, app_secret: appSecret }),
+    signal: AbortSignal.timeout(2500),
   });
   const data = (await res.json()) as { code?: number; msg?: string; tenant_access_token?: string; expire?: number };
   if (!res.ok || data.code !== 0 || !data.tenant_access_token) {
@@ -426,6 +427,7 @@ export async function fetchApprovedCommunityTools(): Promise<CommunityToolItem[]
       `${FEISHU_HOST}/open-apis/bitable/v1/apps/${encodeURIComponent(cfg.appToken)}/tables/${encodeURIComponent(cfg.tableId)}/records?page_size=200`,
       {
         headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(2500),
       },
     );
     const data = (await res.json()) as {

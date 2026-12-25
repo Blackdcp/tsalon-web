@@ -1,11 +1,9 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { localeFromPath, localizedPath, type SiteLocale } from '../lib/i18n';
-import '../../assets/pages.css';
+import { localeFromPath, localizedPath, withoutLocale, type SiteLocale } from '../lib/i18n';
+import '../../assets/tokens.css';
 import '../../assets/v2.css';
-import '../../assets/v2-tools.css';
-import '../../assets/v2-articles.css';
 
 interface Props {
   title: string;
@@ -65,11 +63,33 @@ const metaDescription =
     : 'T Salon (tsalon.tech) is an independent developer community since 2016 sharing hands-on engineering practice and open developer tools.');
 
 const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const cleanRoute = withoutLocale(Astro.url.pathname);
+const topSegment = cleanRoute.replace(/^\/+|\/+$/g, '').split('/')[0] || '';
+const TOOL_SEGMENTS = new Set([
+  'tools', 'submit', 'mcp', 'whenreset', 'tokenrank',
+  'calculator', 'compare', 'errors', 'reports', 'templates',
+  'privacy', 'terms',
+]);
+const needsArticlesCss = topSegment === 'articles' || topSegment === 'topics' || topSegment === 'tools';
+const needsToolsCss = TOOL_SEGMENTS.has(topSegment);
+const needsLegacyCss =
+  needsToolsCss ||
+  (topSegment === 'events' && cleanRoute !== '/events/') ||
+  topSegment === 'recordings';
 ---
 <!doctype html>
 <html lang={locale === 'zh' ? 'zh-CN' : 'en'} data-locale={locale}>
   <head>
     <meta charset="utf-8" />
+    {autoDetectLocale && locale === 'zh' && (
+      <script is:inline>
+        (() => {
+          try { if (localStorage.getItem('tsalon-locale')) return; } catch {}
+          const preferred = (navigator.languages?.[0] || navigator.language || '').toLowerCase();
+          if (preferred.startsWith('en')) location.replace('/en/');
+        })();
+      </script>
+    )}
     <meta name="baidu-site-verification" content="codeva-V09RTo12fc" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -123,6 +143,7 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     {jsonLdList.map((schema) => (
       <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     ))}
+    {needsLegacyCss && <link rel="stylesheet" href="/assets/subpages-legacy.min.css?v=3" />}
     <script is:inline src="/assets/v2.js" defer></script>
     <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga4MeasurementId}`} />
     <script is:inline define:vars={{ ga4MeasurementId }}>
@@ -158,6 +179,8 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     </script>
   </head>
   <body class={isHome ? 'is-home' : ''}>
+    {needsToolsCss && <link rel="stylesheet" href="/assets/v2-tools.min.css?v=3" />}
+    {needsArticlesCss && <link rel="stylesheet" href="/assets/v2-articles.min.css?v=3" />}
     <a class="skip" href="#main-content">{locale === 'zh' ? '跳至正文' : 'Skip to content'}</a>
     <Header
       locale={locale}
@@ -167,21 +190,14 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     />
     <div id="main-content" tabindex="-1"><slot /></div>
     <Footer locale={locale} />
-    <script is:inline define:vars={{ autoDetectLocale, locale }}>
+    <script is:inline>
       (() => {
         const preferenceKey = 'tsalon-locale';
-        const readPreference = () => {
-          try { return localStorage.getItem(preferenceKey); } catch { return null; }
-        };
-        const writePreference = (value) => {
-          try { localStorage.setItem(preferenceKey, value); } catch {}
-        };
         document.querySelectorAll('[data-locale-choice]').forEach((link) => {
-          link.addEventListener('click', () => writePreference(link.dataset.localeChoice));
+          link.addEventListener('click', () => {
+            try { localStorage.setItem(preferenceKey, link.dataset.localeChoice); } catch {}
+          });
         });
-        if (!autoDetectLocale || locale !== 'zh' || readPreference()) return;
-        const preferred = (navigator.languages?.[0] || navigator.language || '').toLowerCase();
-        if (preferred.startsWith('en')) location.replace('/en/');
       })();
     </script>
   </body>

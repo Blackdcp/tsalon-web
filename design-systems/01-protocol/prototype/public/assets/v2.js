@@ -765,15 +765,6 @@ const galleryObserver=new IntersectionObserver(([entry])=>{
 galleryObserver.observe(stage)
 syncCycle()
 
-// Each guest owns exactly one photograph. Hand it between stages while off-screen.
-const photos=peers.map(p=>({home:p,face:p.firstElementChild,seat:$('[data-onair="'+p.dataset.peer+'"]')})).filter(p=>p.seat)
-function seatGuests(){
-  const back=$('#hero').getBoundingClientRect().bottom>0
-  for(const {home,face,seat} of photos){
-    const host=back?home:seat
-    if(host!==face.parentElement)host.append(face)
-  }
-}
 function show(name,i){
   all('[data-panel="'+name+'"]').forEach((p,j)=>p.hidden=i!==j)
   pressed(all('[data-switch="'+name+'"]'),i)
@@ -830,7 +821,6 @@ all('.stat').forEach(stat=>reelObserver.observe(stat))
 let ticking=false
 function frame(){
   ticking=false
-  seatGuests()
   const focus=innerHeight/2+36
   chooseScene(scenes.reduce((i,s,j)=>s.getBoundingClientRect().top<=focus?j:i,0))
 }
@@ -855,8 +845,9 @@ const box=selector=>{
   const {top,bottom,left,right}=document.querySelector(selector).getBoundingClientRect()
   return {top:top+scrollY,bottom:bottom+scrollY,left,right}
 }
-let keys, night, fade, ctx, raf=0, last=0, position=0, tail=[], painted=false
+let keys, night, fade, ctx, raf=0, measureRaf=0, last=0, position=0, tail=[], painted=false, lastLightPct=-1, lastCw=0, lastCh=0
 function measure(){
+  measureRaf=0
   if(!enabled.matches)return
   const h=innerHeight, w=document.documentElement.clientWidth, mid=w/2
   const hero=box('.peer-stage'), heading=box('.story-head h2'), intro=box('.story-head p')
@@ -914,11 +905,16 @@ function measure(){
   }
   for(let i=1;i<keys.length;i++)keys[i].s=Math.max(keys[i-1].s+1,keys[i].s)
   const scale=Math.min(devicePixelRatio,2)
-  canvas.width=Math.round(w*scale)
-  canvas.height=Math.round(h*scale)
-  ctx=canvas.getContext('2d')
-  ctx.setTransform(scale,0,0,scale,0,0)
-  tail=[];position=scrollY;painted=false
+  const cw=Math.round(w*scale), ch=Math.round(h*scale)
+  if(!ctx||cw!==lastCw||ch!==lastCh){
+    lastCw=cw;lastCh=ch
+    canvas.width=cw
+    canvas.height=ch
+    ctx=canvas.getContext('2d')
+    ctx.setTransform(scale,0,0,scale,0,0)
+    painted=false
+  }
+  tail=[];position=scrollY
   queue()
 }
 function point(s){
@@ -975,11 +971,14 @@ function frame(time){
   if(Math.abs(scrollY-position)<.1)position=scrollY
   const p=point(position)
   const rest=1-clamp(position/95)
-  const top=p.y-scrollY+rest*3*Math.sin(time/680)
-  const light=polarity(p.y)
+  const top=p.y-scrollY
+  const lightPct=Math.round(polarity(p.y)*100)
   badge.style.transform='translate3d('+(p.x-20)+'px,'+(top-20)+'px,0)'
-  badge.style.setProperty('--stone','color-mix(in srgb,#0a0b0d,white '+light*100+'%)')
-  badge.style.setProperty('--glyph','color-mix(in srgb,white,#0a0b0d '+light*100+'%)')
+  if(lightPct!==lastLightPct){
+    lastLightPct=lightPct
+    badge.style.setProperty('--stone','color-mix(in srgb,#0a0b0d,white '+lightPct+'%)')
+    badge.style.setProperty('--glyph','color-mix(in srgb,white,#0a0b0d '+lightPct+'%)')
+  }
   // Follow the actual curve between frames even when the wheel delivers a large delta.
   if(Math.abs(position-before)>innerHeight*.65)tail=[]
   else if(position!==before){
@@ -987,26 +986,29 @@ function frame(time){
     for(let i=1;i<=steps;i++)tail.push({...point(before+(position-before)*i/steps),time:time-dt*(1-i/steps)})
   }
   drawTrail(time)
-  if(rest||position!==scrollY||tail.length>1)queue()
+  const moving=position!==scrollY||tail.length>1
+  badge.classList.toggle('resting',rest>.05&&!moving)
+  if(moving)queue()
 }
 function queue(){if(!raf&&enabled.matches)raf=requestAnimationFrame(frame)}
-const observer=new ResizeObserver(measure)
+function scheduleMeasure(){if(!measureRaf&&enabled.matches)measureRaf=requestAnimationFrame(measure)}
+const observer=new ResizeObserver(scheduleMeasure)
 function toggle(){
   layer.hidden=!enabled.matches
   cancelAnimationFrame(raf);raf=0
+  cancelAnimationFrame(measureRaf);measureRaf=0
   observer.disconnect()
   if(enabled.matches){
     observer.observe(document.querySelector('main'))
     observer.observe(document.querySelector('#foot'))
-    observer.observe(document.querySelector('.peer-stage'))
     measure()
   }else{
-    canvas.width=canvas.height=0
+    canvas.width=canvas.height=0;lastCw=lastCh=0;lastLightPct=-1
     tail=[]
   }
 }
 enabled.addEventListener('change',toggle)
-addEventListener('resize',measure)
+addEventListener('resize',scheduleMeasure)
 addEventListener('pageshow',measure)
 addEventListener('scroll',queue,{passive:true})
 toggle()
