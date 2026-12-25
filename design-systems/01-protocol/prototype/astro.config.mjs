@@ -98,8 +98,12 @@ for (const p of ['/en/', '/en/articles/', '/en/events/', '/en/events/series/t-ch
 for (const p of [
   '/tools/', '/en/tools/', '/submit/', '/en/submit/', '/mcp/', '/en/mcp/',
   '/whenreset/', '/whenreset/codex/', '/whenreset/claude/', '/whenreset/grok/', '/whenreset/google/',
+  '/whenreset/antigravity/', '/whenreset/copilot/', '/whenreset/kimi/', '/whenreset/windsurf/', '/whenreset/deepseek/',
+  '/whenreset/alerts/', '/whenreset/timezone/', '/whenreset/claude-weekly-pacing/',
   '/whenreset/claude-5-hour-calculator/', '/whenreset/cursor-fast-requests/', '/whenreset/quotas/',
   '/en/whenreset/', '/en/whenreset/codex/', '/en/whenreset/claude/', '/en/whenreset/grok/', '/en/whenreset/google/',
+  '/en/whenreset/antigravity/', '/en/whenreset/copilot/', '/en/whenreset/kimi/', '/en/whenreset/windsurf/', '/en/whenreset/deepseek/',
+  '/en/whenreset/alerts/', '/en/whenreset/timezone/', '/en/whenreset/claude-weekly-pacing/',
   '/en/whenreset/claude-5-hour-calculator/', '/en/whenreset/cursor-fast-requests/', '/en/whenreset/quotas/',
   '/compare/', '/en/compare/',
   '/compare/claude-code-vs-codex-vs-cursor-vs-antigravity/', '/en/compare/claude-code-vs-codex-vs-cursor-vs-antigravity/',
@@ -107,9 +111,18 @@ for (const p of [
   '/compare/chatgpt-plus-vs-pro-for-codex/', '/en/compare/chatgpt-plus-vs-pro-for-codex/',
   '/compare/sonnet-vs-codex-vs-deepseek-vs-gemini-coding-cost/', '/en/compare/sonnet-vs-codex-vs-deepseek-vs-gemini-coding-cost/',
   '/compare/cursor-500-fast-requests-vs-claude-5-hour-window/', '/en/compare/cursor-500-fast-requests-vs-claude-5-hour-window/',
+  '/compare/antigravity-vs-codex/', '/en/compare/antigravity-vs-codex/',
+  '/compare/mem0-vs-zep/', '/en/compare/mem0-vs-zep/',
+  '/compare/memos-vs-mem0/', '/en/compare/memos-vs-mem0/',
+  '/compare/mem0-vs-zep-vs-letta-personal-ai/', '/en/compare/mem0-vs-zep-vs-letta-personal-ai/',
+  '/compare/claude-code-vs-codex/', '/en/compare/claude-code-vs-codex/',
+  '/compare/cursor-vs-antigravity/', '/en/compare/cursor-vs-antigravity/',
+  '/compare/grok-vs-claude-vs-codex-resets/', '/en/compare/grok-vs-claude-vs-codex-resets/',
   '/templates/', '/en/templates/',
   '/calculator/', '/en/calculator/',
+  '/calculator/team-budget/', '/en/calculator/team-budget/',
   '/reports/', '/en/reports/',
+  '/reports/ai-subscription-index/', '/en/reports/ai-subscription-index/',
   '/errors/', '/en/errors/',
   '/errors/claude-5-hour-limit-reached/', '/en/errors/claude-5-hour-limit-reached/',
   '/errors/claude-weekly-limit-exhausted/', '/en/errors/claude-weekly-limit-exhausted/',
@@ -120,6 +133,18 @@ for (const p of [
   '/errors/claude-code-context-window-full/', '/en/errors/claude-code-context-window-full/',
   '/errors/openai-codex-sandbox-limit/', '/en/errors/openai-codex-sandbox-limit/',
   '/errors/gemini-cli-quota-exceeded-429/', '/en/errors/gemini-cli-quota-exceeded-429/',
+  '/errors/antigravity-429-third-party-quota-reached/', '/en/errors/antigravity-429-third-party-quota-reached/',
+  '/errors/grok-image-imagine-video-quota-reset/', '/en/errors/grok-image-imagine-video-quota-reset/',
+  '/errors/claude-on-pace-hit-weekly-limit-early/', '/en/errors/claude-on-pace-hit-weekly-limit-early/',
+  '/errors/models-still-locked-after-quota-reset/', '/en/errors/models-still-locked-after-quota-reset/',
+  '/errors/claude-5-hour-limit-gone-fast-drain/', '/en/errors/claude-5-hour-limit-gone-fast-drain/',
+  '/errors/prompt-cache-expired-higher-cost-expected/', '/en/errors/prompt-cache-expired-higher-cost-expected/',
+  '/errors/github-copilot-ai-credits-reset-limit/', '/en/errors/github-copilot-ai-credits-reset-limit/',
+  '/errors/claude-weekly-limit-api-fallback-reset-card/', '/en/errors/claude-weekly-limit-api-fallback-reset-card/',
+  '/errors/gemini-ai-studio-free-tier-rpd-reset-time/', '/en/errors/gemini-ai-studio-free-tier-rpd-reset-time/',
+  '/errors/codex-global-reset-history-tibo-tracker/', '/en/errors/codex-global-reset-history-tibo-tracker/',
+  '/errors/chatgpt-codex-cloud-sandbox-timeout-cpu-limits/', '/en/errors/chatgpt-codex-cloud-sandbox-timeout-cpu-limits/',
+  '/errors/codex-reset-card-not-received-ip-change/', '/en/errors/codex-reset-card-not-received-ip-change/',
   '/tokenrank/', '/tokenrank/methodology/', '/tokenrank/connect/',
   '/en/tokenrank/', '/en/tokenrank/methodology/', '/en/tokenrank/connect/',
 ]) {
@@ -162,7 +187,16 @@ export default defineConfig({
         'https://www.tsalon.tech/tokenrank/',
         'https://www.tsalon.tech/en/tokenrank/',
       ],
-      filter: (page) => !['/join/', '/reset/', '/whenrest/', '.png', '.svg', '.json', '.ics', '.md'].some((suffix) => page.endsWith(suffix)),
+      filter: (page) => {
+        if (['/join/', '/reset/', '/whenrest/', '.png', '.svg', '.json', '.ics', '.md'].some((suffix) => page.endsWith(suffix))) {
+          return false;
+        }
+        // Keep /people/ and /en/people/ directories in sitemap, but exclude thin individual /people/<slug>/ stubs
+        if (/\/(?:en\/)?people\/[^/]+\/$/.test(page)) {
+          return false;
+        }
+        return true;
+      },
       serialize: (item) => {
         const lastmod = lastmodFor(item.url);
         return lastmod ? { ...item, lastmod } : item;

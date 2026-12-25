@@ -134,13 +134,23 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         const el = e.target instanceof Element ? e.target.closest('button, a') : null;
         if (!el || typeof window.gtag !== 'function') return;
         const id = el.id || '';
-        if (/calculate|fivehour-btn|cursor-btn|preset-btn|import-tokenrank-btn/.test(id) || el.classList.contains('preset-btn')) {
+        if (/calculate|fivehour-btn|cursor-btn|preset-btn|import-tokenrank-btn|alert-enable-btn/.test(id) || el.classList.contains('preset-btn')) {
           window.gtag('event', 'tool_calculate', { element_id: id || el.textContent?.trim()?.slice(0, 32) });
-        } else if (/copy|tr-copy-btn/.test(id) || el.classList.contains('tr-copy-btn')) {
-          window.gtag('event', 'tool_copy', { element_id: id || 'badge_md' });
+        } else if (/copy-mcp|mcp/.test(id)) {
+          window.gtag('event', 'mcp_copy_config', { element_id: id });
+        } else if (/tr-copy-btn|tokenrank/.test(id) || el.classList.contains('tr-copy-btn')) {
+          window.gtag('event', 'tokenrank_copy_cmd', { element_id: id || 'badge_md' });
+        } else if (/copy|tb-download-csv/.test(id) || el.classList.contains('copy-btn') || el.hasAttribute('data-copy-target')) {
+          window.gtag('event', 'tool_copy', { element_id: id || el.getAttribute('data-copy-target') || 'copy_btn' });
         } else if (el.tagName === 'A') {
           const href = el.getAttribute('href') || '';
-          if (/\/(whenreset|calculator|errors|tokenrank|reports|tools|submit)\//.test(href)) {
+          if (/huodongxing\.com/.test(href)) {
+            window.gtag('event', 'event_register_click', { target_url: href });
+          } else if (/#join/.test(href)) {
+            window.gtag('event', 'community_join_click', { target_path: href });
+          } else if (/\/submit\//.test(href)) {
+            window.gtag('event', 'tool_submit_click', { target_path: href });
+          } else if (/\/(whenreset|calculator|errors|tokenrank|reports|tools|compare)\//.test(href)) {
             window.gtag('event', 'tool_navigation', { target_path: href });
           }
         }

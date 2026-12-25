@@ -3,7 +3,7 @@ title: "AI Quota Reset Radar: How to Track Codex, Claude & Grok Limits"
 summary: "A practical guide to T Salon's AI Quota Reset Radar (WhenReset). Learn how rolling limits work across Codex, Claude, and Grok, how to project recovery times, and how to pace your weekly budget."
 type: guide
 publishedAt: 2026-10-01
-updatedAt: 2026-10-01
+updatedAt: 2026-12-25
 readingMinutes: 6
 author: editorial-team
 topics:
@@ -29,8 +29,8 @@ faq:
   - question: "How does the weekly quota planner prevent teams from burning out early?"
     answer: "Given your current consumption percentage and target reset date, the planner computes an allowable daily budget for the remaining days and flags early-exhaustion risks with an exact predicted cutoff date."
 seo:
-  title: "Codex & Claude Reset Tracker: 5-Hour Limit & Quota Radar Guide"
-  description: "Track OpenAI Codex, ChatGPT, Claude Code, Grok, and Gemini quota resets with T Salon Reset Radar. Calculate 5-hour recovery times and plan weekly budgets."
+  title: "ChatGPT, Codex & Claude Reset Tracker: Check Next Reset"
+  description: "Check when OpenAI Codex, ChatGPT, Claude Code, Grok, and Gemini quotas reset. Includes live reset alerts, 5-hour calculator, weekly pacing, and timezone converter."
   noindex: false
 citations:
   - label: "T Salon AI Quota Reset Radar"

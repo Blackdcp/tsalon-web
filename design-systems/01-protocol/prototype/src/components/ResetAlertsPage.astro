@@ -1,0 +1,398 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CommunityConversionCard from './CommunityConversionCard.astro';
+
+interface Props {
+  locale: 'zh' | 'en';
+}
+
+const { locale } = Astro.props;
+const isEn = locale === 'en';
+const prefix = isEn ? '/en' : '';
+const pagePath = `${prefix}/whenreset/alerts/`;
+const altPath = isEn ? '/whenreset/alerts/' : '/en/whenreset/alerts/';
+const canonicalUrl = new URL(pagePath, Astro.site).toString();
+const rssUrl = isEn ? 'https://www.tsalon.tech/en/whenreset/rss.xml' : 'https://www.tsalon.tech/whenreset/rss.xml';
+const apiUrl = 'https://www.tsalon.tech/api/reset/data/';
+const mcpUrl = 'https://www.tsalon.tech/api/reset/mcp';
+
+const title = isEn
+  ? 'AI Quota Reset Alerts: Get Notified When Claude, Codex or Gemini Resets | T Salon'
+  : 'AI 额度重置提醒中心：第一时间通知 Codex、Claude、Gemini 与 Grok 重置消息 | T Salon';
+const description = isEn
+  ? 'Get instant free notifications when OpenAI Codex, Anthropic Claude, xAI Grok, or Google Gemini resets quotas or drops Reset Cards. Supports Browser Alerts, RSS 2.0, Feishu/Slack/Discord/Telegram Webhooks, and MCP.'
+  : '免费配置 OpenAI Codex（Tibo）、Claude、Gemini 与 Grok 额度重置与发卡实时提醒：支持浏览器桌面弹窗、RSS 订阅、微信(Bark)/飞书/Telegram/Slack 群机器人脚本与 MCP 接入。';
+
+const scriptLabels = isEn
+  ? {
+      copied: 'Copied!',
+      scriptCopied: 'Script Copied!',
+      configCopied: 'Config Copied!',
+      unsupported: 'Status: Browser does not support Notifications API.',
+      active: 'Status: Active — polling /api/reset/data/ every 5 minutes in this tab.',
+      denied: 'Status: Permission denied. Allow notifications in site settings.',
+      testTitle: 'T Salon WhenReset · Test Alert',
+      testBody: 'Notifications are active. You will see new Codex / Claude / Grok resets here.',
+    }
+  : {
+      copied: '已复制 ✓',
+      scriptCopied: '脚本已复制 ✓',
+      configCopied: '配置已复制 ✓',
+      unsupported: '状态：当前浏览器不支持桌面通知接口。',
+      active: '状态：监听中 — 本页每 5 分钟静默同步一次官方重置记录。',
+      denied: '状态：通知权限被拒绝，请在浏览器地址栏设置中允许通知。',
+      testTitle: 'T Salon WhenReset · 测试通知',
+      testBody: '桌面通知已就绪，发现新重置或发卡记录时会第一时间提醒你。',
+    };
+
+const faqList = isEn
+  ? [
+      {
+        q: 'Is it possible to get a notification when Claude or Codex gets a reset?',
+        a: 'Yes. You can enable zero-login browser alerts on this page, subscribe to our RSS 2.0 feed in Slack/Discord/Feedly/IFTTT, run our free 5-minute GitHub Actions webhook script against /api/reset/data/, or connect our remote MCP endpoint inside Claude Code and Cursor.',
+      },
+      {
+        q: 'Do these alerts require my OpenAI, Anthropic, or Google API keys?',
+        a: 'No. Every alert channel reads public official reset and Reset Card records aggregated by WhenReset—never your private account tokens or API keys.',
+      },
+      {
+        q: 'How fast do reset notifications fire after @thsottiaux or Anthropic announces a reset?',
+        a: 'Our public JSON endpoint (/api/reset/data/) refreshes every 5 minutes with edge caching. A 5–10 minute RSS or GitHub Actions polling interval catches verified global resets and bonus Reset Cards within minutes.',
+      },
+    ]
+  : [
+      {
+        q: '如何第一时间收到 Gemini、Claude、Codex（Tibo）重置或发卡消息？',
+        a: '本页提供 4 种完全免费的零成本提醒方案：① 开启浏览器桌面通知；② 订阅标准 RSS 2.0 源（支持微信 RSS 推送、Follow、Slack 等）；③ 复制下方飞书/微信 Bark/Telegram/Discord Webhook 脚本配合 GitHub Actions 定时推送；④ 在 Claude Code / Cursor 中直连远程 MCP 端点。',
+      },
+      {
+        q: '配置通知需要提供我的 ChatGPT、Claude 或 API Key 吗？',
+        a: '完全不需要。所有提醒通道仅读取公开的官方重置与重置卡（Reset Card）记录接口（/api/reset/data/），绝不触碰任何个人账号或密钥。',
+      },
+      {
+        q: '能不能直接推送到微信或飞书群？',
+        a: '可以。在下方脚本生成器选择「飞书群机器人」或「微信 / Bark (iOS)」，替换你的 Webhook 地址后放到免费 GitHub Actions（每 10 分钟检查一次）或本地 crontab，发现新事件自动推送且不重复刷屏。',
+      },
+    ];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: isEn ? 'WhenReset AI Quota Reset Alerts Hub' : 'WhenReset AI 额度重置提醒配置中心',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    url: canonicalUrl,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : '首页', item: new URL(`${prefix}/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 2, name: isEn ? 'WhenReset Radar' : 'WhenReset 重置雷达', item: new URL(`${prefix}/whenreset/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 3, name: isEn ? 'Reset Alerts' : '重置提醒中心', item: canonicalUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqList.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} alternatePath={altPath} languageSwitchPath={altPath} locale={locale} jsonLd={jsonLd}>
+  <main class="v2-main instruments window-lab">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <nav class="tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
+          <a href={`${prefix}/tools/`}>{isEn ? 'Tools' : '工具'}</a>
+          <span>/</span>
+          <a href={`${prefix}/whenreset/`}>WhenReset</a>
+          <span>/</span>
+          <span>{isEn ? 'Reset Alerts' : '重置提醒中心'}</span>
+        </nav>
+
+        <header class="tool-head">
+          <span class="mono lt-badge">{isEn ? 'FREE ALERT HUB · ZERO LOGIN' : '免费推送配置 · 无需登录'}</span>
+          <h1>{isEn ? 'Get Notified When Claude, Codex, Grok or Gemini Resets' : 'AI 额度重置与发卡实时提醒配置中心'}</h1>
+          <p class="lt-direct">
+            {isEn
+              ? 'Stop manually refreshing X or status threads. Wire verified global resets and @thsottiaux Reset Cards directly into Browser Notifications, RSS, Slack, Discord, Telegram, Feishu, WeChat (Bark), or MCP.'
+              : '不用再反复刷 X 或论坛打听重置消息。1 分钟把 Codex（@thsottiaux 发卡）、Claude、Gemini 与 Grok 的官方重置事件接到浏览器弹窗、RSS、飞书、微信/Bark、Telegram 或 MCP。'}
+          </p>
+        </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+
+    <div class="wrap studio">
+      <!-- Channel 1 & 2: Browser Alerts + RSS -->
+      <section aria-label={isEn ? 'Instant notification channels' : '即开即用提醒通道'}>
+        <h2>{isEn ? '1. Zero-Setup Channels (Browser Desktop Alert & RSS 2.0)' : '一、零代码即开即用通道（浏览器桌面弹窗 & RSS 2.0）'}</h2>
+        <div class="hub-cards-grid">
+          <article class="hub-card">
+            <div class="hub-card-header">
+              <span class="hub-tag mono">{isEn ? 'BROWSER DESKTOP ALERT' : '浏览器桌面通知'}</span>
+            </div>
+            <h3>{isEn ? 'Live Browser Watcher (This Device)' : '本机浏览器实时监听弹窗'}</h3>
+            <p>
+              {isEn
+                ? 'Enable native browser notifications to watch /api/reset/data/ every 5 minutes while this tab stays pinned. Triggers immediately when a new Codex, Claude, Grok, or Google reset timestamp lands.'
+                : '固定本标签页并授权桌面通知后，前端每 5 分钟静默核对一次 /api/reset/data/，检测到 Codex、Claude、Grok 或 Gemini 新事件立即弹出桌面提醒。'}
+            </p>
+            <div class="hub-action">
+              <button type="button" id="alert-enable-btn" class="pill">{isEn ? 'Enable Desktop Alerts' : '开启桌面通知监听'}</button>
+              <button type="button" id="alert-test-btn" class="pill outline">{isEn ? 'Send Test Alert' : '发一条测试通知'}</button>
+            </div>
+            <p id="alert-browser-status" class="mono" style="font-size:13px;" aria-live="polite">
+              {isEn ? 'Status: idle (click Enable to subscribe locally)' : '状态：未开启（点击按钮授权本设备通知）'}
+            </p>
+          </article>
+
+          <article class="hub-card">
+            <div class="hub-card-header">
+              <span class="hub-tag mono">RSS 2.0 · FEEDLY / SLACK / IFTTT</span>
+            </div>
+            <h3>{isEn ? 'Standard RSS Feed Subscription' : '标准 RSS 2.0 订阅源（适配任意阅读器/机器人）'}</h3>
+            <p>
+              {isEn
+                ? 'Drop this RSS URL into Slack (/feed subscribe), Discord RSS bots, Follow, NetNewsWire, or IFTTT/Zapier to trigger email, phone push, or team channel messages automatically.'
+                : '将下方 RSS 地址粘贴到 Follow、NetNewsWire、Slack（/feed subscribe）、IFTTT 或微信 RSS 机器人，即可全自动接收每一次全局重置与重置卡更新。'}
+            </p>
+            <div class="hub-action">
+              <input type="text" readonly value={rssUrl} id="alert-rss-input" aria-label="RSS Feed URL" />
+              <button type="button" class="pill" data-copy-target="alert-rss-input">{isEn ? 'Copy RSS URL' : '复制 RSS 地址'}</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Channel 3: Interactive Webhook Script Generator -->
+      <section aria-label={isEn ? 'Webhook script generator' : '群机器人与推送脚本生成器'}>
+        <h2>{isEn ? '2. Ready-to-Run Webhook Notifier (Feishu, WeChat/Bark, Telegram, Slack, Discord)' : '二、一键生成 Webhook 推送脚本（飞书 / 微信 Bark / Telegram / Slack / Discord）'}</h2>
+        <p class="section-desc">
+          {isEn
+            ? 'Pick your target messaging channel below and copy the lightweight Node/shell poller. Run it in a free GitHub Actions cron (every 10 min) or local crontab—it deduplicates by event ID so it never spams.'
+            : '选择你常用的接收端，复制下方零依赖脚本放入免费 GitHub Actions（每 10 分钟定时运行）或本地服务器 crontab；脚本自动记录上次事件时间，只在真正出现新重置/发卡时推送。'}
+        </p>
+
+        <div class="lt-card">
+          <div class="preset-row" id="webhook-channel-tabs" role="group" aria-label={isEn ? 'Select channel' : '选择推送通道'}>
+            <button type="button" class="preset-btn active" data-channel="feishu">{isEn ? 'Feishu / Lark' : '飞书群机器人'}</button>
+            <button type="button" class="preset-btn" data-channel="bark">{isEn ? 'WeChat / iOS Bark' : '微信 / Bark (iOS)'}</button>
+            <button type="button" class="preset-btn" data-channel="telegram">Telegram Bot</button>
+            <button type="button" class="preset-btn" data-channel="slack">Slack Webhook</button>
+            <button type="button" class="preset-btn" data-channel="discord">Discord Webhook</button>
+          </div>
+
+          <div class="lt-form-row" style="margin-top:20px;">
+            <label for="webhook-provider-select">{isEn ? 'Provider Filter' : '监听平台范围'}</label>
+            <select id="webhook-provider-select" style="border-radius:14px;border:1px solid var(--line);padding:12px;background:white;min-height:48px;font-size:15px;">
+              <option value="all">{isEn ? 'All 4 live providers (Codex + Claude + Grok + Google)' : '全部 4 个实时平台（Codex + Claude + Grok + Google）'}</option>
+              <option value="codex">OpenAI Codex (@thsottiaux / Reset Cards)</option>
+              <option value="claude">Anthropic Claude / Claude Code</option>
+              <option value="grok">xAI Grok / SuperGrok</option>
+              <option value="google">Google Gemini / Antigravity</option>
+            </select>
+          </div>
+
+          <pre class="rep-cite-pre" style="margin-top:20px;overflow:auto;"><code id="webhook-code-output"></code></pre>
+          <div class="lt-actions">
+            <button type="button" id="copy-webhook-script" class="pill">{isEn ? 'Copy Polling Script' : '复制推送脚本'}</button>
+            <a class="pill outline" href={apiUrl} target="_blank" rel="noreferrer">{isEn ? 'Inspect Live JSON (/api/reset/data/)' : '查看实时 JSON 接口'}</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Channel 4: MCP Config -->
+      <section aria-label={isEn ? 'AI agent MCP alerts' : 'AI 编程助手 MCP 接入'}>
+        <h2>{isEn ? '3. Query Resets Inside Claude Code, Codex CLI or Cursor via MCP' : '三、在 Claude Code / Codex CLI / Cursor 中直接用 MCP 查重置'}</h2>
+        <p class="section-desc">
+          {isEn
+            ? 'Add T Salon’s public Streamable HTTP MCP server to your coding agent so you can ask "Did Codex or Claude reset today?" right from your terminal.'
+            : '将 T Salon 公开远程 MCP 端点加入你的 .mcp.json，以后直接在终端问一句“今天 Codex 或 Claude 重置了吗？”即可秒级获取权威记录。'}
+        </p>
+        <div class="lt-card">
+          <pre class="rep-cite-pre" style="overflow:auto;"><code id="mcp-snippet-code">{JSON.stringify(
+            {
+              mcpServers: {
+                'tsalon-whenreset': {
+                  type: 'http',
+                  url: mcpUrl,
+                },
+              },
+            },
+            null,
+            2,
+          )}</code></pre>
+          <div class="lt-actions">
+            <button type="button" id="copy-mcp-snippet" class="pill">{isEn ? 'Copy .mcp.json Config' : '复制 .mcp.json 配置'}</button>
+            <a class="pill outline" href={`${prefix}/mcp/`}>{isEn ? 'Full MCP Documentation →' : '查看完整 MCP 接入指南 →'}</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-faq-section">
+        <h2>{isEn ? 'Frequently Asked Questions' : '重置提醒常见问题'}</h2>
+        <div class="calc-faq-grid">
+          {faqList.map((item) => (
+            <article class="calc-faq-card">
+              <h3>{item.q}</h3>
+              <p>{item.a}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="lt-links">
+        <h2>{isEn ? 'Companion Quota Tools' : '配套配额工具'}</h2>
+        <div class="lt-link-grid">
+          <a class="lt-link-card" href={`${prefix}/whenreset/`}>{isEn ? 'Live WhenReset Radar Dashboard →' : '打开 WhenReset 实时重置雷达 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/whenreset/timezone/`}>{isEn ? 'AI Quota Timezone & DST Converter →' : 'AI 配额时区与夏/冬令时换算器 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/whenreset/claude-weekly-pacing/`}>{isEn ? 'Claude Weekly Pacing & 5h Nudge Tool →' : 'Claude 周限额配速与 5h 唤醒工具 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/errors/codex-global-reset-history-tibo-tracker/`}>{isEn ? 'Codex & Tibo (@thsottiaux) Reset Tracker Guide →' : 'Codex 与 Tibo (@thsottiaux) 发卡追踪指南 →'}</a>
+        </div>
+      </section>
+
+      <CommunityConversionCard locale={locale} context="whenreset" />
+    </div>
+  </main>
+</BaseLayout>
+
+<script is:inline define:vars={{ scriptLabels, apiUrl }}>
+  (() => {
+    const channelTabs = document.querySelectorAll('#webhook-channel-tabs .preset-btn');
+    const providerSelect = document.getElementById('webhook-provider-select');
+    const codeOut = document.getElementById('webhook-code-output');
+    const copyWebhookBtn = document.getElementById('copy-webhook-script');
+    const copyMcpBtn = document.getElementById('copy-mcp-snippet');
+    const enableBtn = document.getElementById('alert-enable-btn');
+    const testBtn = document.getElementById('alert-test-btn');
+    const statusEl = document.getElementById('alert-browser-status');
+
+    let activeChannel = 'feishu';
+
+    const buildScript = (channel, provider) => {
+      const providersArr = provider === 'all' ? "['codex', 'claude', 'grok', 'google']" : `['${provider}']`;
+      const sendBlock = {
+        feishu: `  // Replace with your Feishu / Lark Custom Bot Webhook URL\n  const WEBHOOK = process.env.FEISHU_WEBHOOK;\n  await fetch(WEBHOOK, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ msg_type: 'text', content: { text: msg } })\n  });`,
+        bark: `  // Works with iOS Bark app or WeChat push relays (ServerChan / PushPlus)\n  const BARK_URL = process.env.BARK_URL; // e.g. https://api.day.app/YOUR_KEY/\n  await fetch(\`\${BARK_URL}\${encodeURIComponent('AI Quota Reset')}/\${encodeURIComponent(msg)}\`);`,
+        telegram: `  const { TG_BOT_TOKEN, TG_CHAT_ID } = process.env;\n  await fetch(\`https://api.telegram.org/bot\${TG_BOT_TOKEN}/sendMessage\`, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ chat_id: TG_CHAT_ID, text: msg })\n  });`,
+        slack: `  const WEBHOOK = process.env.SLACK_WEBHOOK;\n  await fetch(WEBHOOK, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ text: msg })\n  });`,
+        discord: `  const WEBHOOK = process.env.DISCORD_WEBHOOK;\n  await fetch(WEBHOOK, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ content: msg })\n  });`,
+      }[channel];
+
+      return `// Node 18+ zero-dependency poller (run every 10m via GitHub Actions or crontab)
+import fs from 'node:fs';
+
+const STATE_FILE = '.whenreset-seen.json';
+const PROVIDERS = ${providersArr};
+const seen = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) : {};
+
+const res = await fetch('${apiUrl}');
+const data = await res.json();
+
+for (const key of PROVIDERS) {
+  const ev = data?.[key]?.latestEvent;
+  if (!ev?.landedAtIso || seen[key] === ev.landedAtIso) continue;
+  const msg = \`[WhenReset] \${key.toUpperCase()} \${ev.typeLabelEn || ev.type} · \${ev.landedAtBeijing} (UTC+8) · \${ev.postUrl || 'https://www.tsalon.tech/whenreset/'}\`;
+${sendBlock}
+  seen[key] = ev.landedAtIso;
+}
+fs.writeFileSync(STATE_FILE, JSON.stringify(seen, null, 2));`;
+    };
+
+    const renderScript = () => {
+      if (codeOut) codeOut.textContent = buildScript(activeChannel, providerSelect?.value || 'all');
+    };
+
+    channelTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        channelTabs.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeChannel = btn.dataset.channel || 'feishu';
+        renderScript();
+      });
+    });
+    providerSelect?.addEventListener('change', renderScript);
+    renderScript();
+
+    const copyText = async (text, btn, doneLabel) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        const prev = btn.textContent;
+        btn.textContent = doneLabel;
+        setTimeout(() => { btn.textContent = prev; }, 1800);
+      } catch {}
+    };
+
+    document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.getAttribute('data-copy-target'));
+        if (input) copyText(input.value, btn, scriptLabels.copied);
+      });
+    });
+
+    copyWebhookBtn?.addEventListener('click', () => {
+      if (codeOut) copyText(codeOut.textContent || '', copyWebhookBtn, scriptLabels.scriptCopied);
+    });
+
+    copyMcpBtn?.addEventListener('click', () => {
+      const el = document.getElementById('mcp-snippet-code');
+      if (el) copyText(el.textContent || '', copyMcpBtn, scriptLabels.configCopied);
+    });
+
+    let pollTimer = null;
+    const pollOnce = async () => {
+      try {
+        const r = await fetch(apiUrl);
+        if (!r.ok) return;
+        const data = await r.json();
+        const prev = JSON.parse(localStorage.getItem('tsalon-alert-seen') || '{}');
+        const next = { ...prev };
+        for (const p of ['codex', 'claude', 'grok', 'google']) {
+          const iso = data?.[p]?.latestEvent?.landedAtIso;
+          if (!iso) continue;
+          if (prev[p] && prev[p] !== iso && Notification.permission === 'granted') {
+            new Notification(`WhenReset · ${p.toUpperCase()}`, {
+              body: `${data[p].latestEvent.typeLabelEn || data[p].latestEvent.typeLabelZh} (${data[p].latestEvent.landedAtBeijing})`,
+            });
+          }
+          next[p] = iso;
+        }
+        localStorage.setItem('tsalon-alert-seen', JSON.stringify(next));
+      } catch {}
+    };
+
+    enableBtn?.addEventListener('click', async () => {
+      if (!('Notification' in window)) {
+        if (statusEl) statusEl.textContent = scriptLabels.unsupported;
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        await pollOnce();
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(pollOnce, 300000);
+        if (statusEl) statusEl.textContent = scriptLabels.active;
+      } else {
+        if (statusEl) statusEl.textContent = scriptLabels.denied;
+      }
+    });
+
+    testBtn?.addEventListener('click', async () => {
+      if (!('Notification' in window)) return;
+      const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (perm === 'granted') {
+        new Notification(scriptLabels.testTitle, { body: scriptLabels.testBody });
+      }
+    });
+  })();
+</script>

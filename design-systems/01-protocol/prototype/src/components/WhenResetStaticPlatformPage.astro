@@ -1,0 +1,263 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CommunityConversionCard from './CommunityConversionCard.astro';
+import { STATIC_WHENRESET_PLATFORMS, type StaticPlatformSpec } from '../data/whenreset-platforms';
+
+interface Props {
+  slug: StaticPlatformSpec['slug'];
+  locale: 'zh' | 'en';
+}
+
+const { slug, locale } = Astro.props;
+const spec = STATIC_WHENRESET_PLATFORMS[slug];
+const isEn = locale === 'en';
+const prefix = isEn ? '/en' : '';
+const pagePath = `${prefix}/whenreset/${spec.slug}/`;
+const altPath = isEn ? `/whenreset/${spec.slug}/` : `/en/whenreset/${spec.slug}/`;
+const canonicalUrl = new URL(pagePath, Astro.site).toString();
+const faqs = isEn ? spec.faqEn : spec.faqZh;
+const otherPlatforms = Object.values(STATIC_WHENRESET_PLATFORMS).filter((p) => p.slug !== spec.slug);
+
+const scriptLabels = isEn
+  ? {
+      localeTag: 'en-US',
+      personalDate: 'Personal billing date',
+      personalSub: 'Every 30 days from subscription start',
+      cycle30: '30d cycle',
+      bjPrefix: 'Beijing: ',
+      dUnit: 'd ',
+      hUnit: 'h ',
+      mUnit: 'm',
+      hOnlyUnit: 'h ',
+    }
+  : {
+      localeTag: 'zh-CN',
+      personalDate: '按个人账单日',
+      personalSub: '自订阅日起每 30 天刷新',
+      cycle30: '30 天周期',
+      bjPrefix: '北京时间：',
+      dUnit: '天 ',
+      hUnit: '时 ',
+      mUnit: '分',
+      hOnlyUnit: '小时 ',
+    };
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: isEn ? spec.titleEn : spec.titleZh,
+    url: canonicalUrl,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    description: isEn ? spec.descEn : spec.descZh,
+    publisher: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
+    inLanguage: isEn ? 'en-US' : 'zh-CN',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : '首页', item: new URL(`${prefix}/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 2, name: 'WhenReset', item: new URL(`${prefix}/whenreset/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 3, name: isEn ? spec.nameEn : spec.nameZh, item: canonicalUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={isEn ? spec.seoTitleEn : spec.seoTitleZh}
+  description={isEn ? spec.descEn : spec.descZh}
+  alternatePath={altPath}
+  languageSwitchPath={altPath}
+  locale={locale}
+  jsonLd={jsonLd}
+>
+  <main class="v2-main instruments window-lab">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <nav class="tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
+          <a href={`${prefix}/tools/`}>{isEn ? 'Tools' : '工具'}</a>
+          <span>/</span>
+          <a href={`${prefix}/whenreset/`}>WhenReset</a>
+          <span>/</span>
+          <span>{isEn ? spec.nameEn : spec.nameZh}</span>
+        </nav>
+
+        <header class="tool-head">
+          <span class="mono lt-badge">{spec.badge}</span>
+          <h1>{isEn ? spec.titleEn : spec.titleZh}</h1>
+          <div class="direct-answer-box">
+            <p class="mono">{isEn ? 'Direct Answer' : '一句话配额结论'}</p>
+            <p class="direct-answer-text">{isEn ? spec.directAnswerEn : spec.directAnswerZh}</p>
+            <a href={`${prefix}/whenreset/timezone/`} class="pill">
+              {isEn ? 'Convert to Any Local Timezone →' : '按任意本地时区精确换算 →'}
+            </a>
+          </div>
+        </header>
+
+        <div class="event-readout" style="margin-top:34px;">
+          <div class="reading">
+            <div class="card-label">{isEn ? 'Reset Cadence Rule' : '重置机制规则'}</div>
+            <div class="card-value highlight" style="font-size:clamp(20px,1.8vw,26px);">{isEn ? spec.resetRuleEn : spec.resetRuleZh}</div>
+          </div>
+          <div class="reading">
+            <div class="card-label">{isEn ? 'Next Scheduled Reset (Local)' : '下次固定刷新（本机时区）'}</div>
+            <div class="card-value" id="sp-next-local">—</div>
+            <div class="card-sub" id="sp-next-bj">—</div>
+          </div>
+          <div class="reading">
+            <div class="card-label">{isEn ? 'Live Countdown' : '实时倒计时'}</div>
+            <div class="card-value" id="sp-countdown" style="color:var(--red);">—</div>
+            <div class="card-hint">{isEn ? 'Calculated locally in browser · 0 server latency' : '浏览器本地实时计算 · 零延迟'}</div>
+          </div>
+          <div class="reading">
+            <div class="card-label">{isEn ? 'Related 429 & Comparison' : '关联排障与横评'}</div>
+            <div class="card-sub" style="margin-top:12px;">
+              <a href={`${prefix}/errors/${spec.relatedErrorSlug}/`} class="card-link">{isEn ? '429 Troubleshooting Guide →' : '429 报错排查指南 →'}</a>
+            </div>
+            <div class="card-sub" style="margin-top:8px;">
+              <a href={`${prefix}/compare/${spec.relatedCompareSlug}/`} class="card-link">{isEn ? 'Side-by-Side Comparison →' : '深度对比横评 →'}</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+
+    <div class="wrap studio">
+      <section>
+        <h2>{isEn ? `1. ${spec.nameEn} Plan Quotas & Reset Matrix` : `一、${spec.nameZh} 各档位配额与重置规则表`}</h2>
+        <div class="tool-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{isEn ? 'Plan / Tier' : '套餐档位'}</th>
+                <th>{isEn ? 'Price' : '定价参考'}</th>
+                <th>{isEn ? 'Quota & Rate-Limit Rules' : '额度与限流规则'}</th>
+                <th>{isEn ? 'Reset Schedule' : '重置周期'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {spec.tiers.map((row) => (
+                <tr>
+                  <td><strong>{isEn ? row.planEn : row.planZh}</strong></td>
+                  <td class="mono">{isEn ? row.priceEn : row.priceZh}</td>
+                  <td>{isEn ? row.quotaEn : row.quotaZh}</td>
+                  <td>{isEn ? row.resetEn : row.resetZh}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="table-footnote">
+          <strong>{isEn ? 'Public Evidence vs. Unknowns: ' : '公开证据与未知边界：'}</strong>
+          {isEn ? spec.evidenceEn : spec.evidenceZh}
+        </p>
+      </section>
+
+      <section class="calc-faq-section">
+        <h2>{isEn ? '2. Frequently Asked Questions' : '二、常见额度与重置问题'}</h2>
+        <div class="calc-faq-grid">
+          {faqs.map((item) => (
+            <article class="calc-faq-card">
+              <h3>{item.q}</h3>
+              <p>{item.a}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="lt-links">
+        <h2>{isEn ? 'All Platforms Tracked on WhenReset' : 'WhenReset 覆盖的全部 AI 平台'}</h2>
+        <div class="lt-link-grid">
+          <a class="lt-link-card" href={`${prefix}/whenreset/codex/`}>OpenAI Codex →</a>
+          <a class="lt-link-card" href={`${prefix}/whenreset/claude/`}>Anthropic Claude →</a>
+          <a class="lt-link-card" href={`${prefix}/whenreset/grok/`}>xAI Grok →</a>
+          <a class="lt-link-card" href={`${prefix}/whenreset/google/`}>Google Gemini →</a>
+          <a class="lt-link-card" href={`${prefix}/whenreset/cursor-fast-requests/`}>Cursor 500 Fast Requests →</a>
+          {otherPlatforms.map((p) => (
+            <a class="lt-link-card" href={`${prefix}/whenreset/${p.slug}/`}>{isEn ? p.nameEn : p.nameZh} →</a>
+          ))}
+        </div>
+      </section>
+
+      <CommunityConversionCard locale={locale} context="whenreset" />
+    </div>
+  </main>
+</BaseLayout>
+
+<script is:inline define:vars={{ clockType: spec.clockType, scriptLabels }}>
+  (() => {
+    const localEl = document.getElementById('sp-next-local');
+    const bjEl = document.getElementById('sp-next-bj');
+    const cdEl = document.getElementById('sp-countdown');
+    const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+    const getOffsetMin = (tz, date) => {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+      }).formatToParts(date);
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      const asUtc = Date.UTC(Number(map.year), Number(map.month) - 1, Number(map.day), Number(map.hour) % 24, Number(map.minute), Number(map.second));
+      return Math.round((asUtc - date.getTime()) / 60000);
+    };
+
+    const nextDaily = (tz, h, m) => {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+      const map = Object.fromEntries(parts.map((p) => [p.type, Number(p.value)]));
+      const mk = (dOff) => {
+        const rough = new Date(Date.UTC(map.year, map.month - 1, map.day + dOff, h, m, 0));
+        const pass1 = new Date(rough.getTime() - getOffsetMin(tz, rough) * 60000);
+        return new Date(rough.getTime() - getOffsetMin(tz, pass1) * 60000);
+      };
+      const t = mk(0);
+      return t.getTime() > now.getTime() ? t : mk(1);
+    };
+
+    const fmt = (date, tz) => new Intl.DateTimeFormat(scriptLabels.localeTag, {
+      timeZone: tz, month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short',
+    }).format(date);
+
+    const tick = () => {
+      let target = null;
+      if (clockType === 'midnight-pt') target = nextDaily('America/Los_Angeles', 0, 0);
+      else if (clockType === 'midnight-cn') target = nextDaily('Asia/Shanghai', 0, 0);
+      else if (clockType === 'offpeak-utc') target = nextDaily('UTC', 16, 30);
+      else if (clockType === 'monthly-utc') {
+        const now = new Date();
+        target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0));
+      }
+
+      if (!target) {
+        if (localEl) localEl.textContent = scriptLabels.personalDate;
+        if (bjEl) bjEl.textContent = scriptLabels.personalSub;
+        if (cdEl) cdEl.textContent = scriptLabels.cycle30;
+        return;
+      }
+
+      const mins = Math.max(0, Math.floor((target.getTime() - Date.now()) / 60000));
+      const d = Math.floor(mins / 1440);
+      const h = Math.floor((mins % 1440) / 60);
+      const m = mins % 60;
+      if (localEl) localEl.textContent = fmt(target, localTz);
+      if (bjEl) bjEl.textContent = scriptLabels.bjPrefix + fmt(target, 'Asia/Shanghai');
+      if (cdEl) cdEl.textContent = d > 0 ? `${d}${scriptLabels.dUnit}${h}${scriptLabels.hUnit}${m}${scriptLabels.mUnit}` : `${h}${scriptLabels.hOnlyUnit}${m}${scriptLabels.mUnit}`;
+    };
+
+    tick();
+    setInterval(tick, 60000);
+  })();
+</script>

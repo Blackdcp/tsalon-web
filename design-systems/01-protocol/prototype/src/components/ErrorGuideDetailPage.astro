@@ -15,7 +15,10 @@ const pagePath = `${prefix}/errors/${entry.slug}/`;
 const altPath = isEn ? `/errors/${entry.slug}/` : `/en/errors/${entry.slug}/`;
 const pageUrl = new URL(pagePath, Astro.site).toString();
 const faqList = isEn ? entry.faqEn : entry.faqZh;
-const others = ERROR_GUIDES.filter((item) => item.slug !== entry.slug).slice(0, 3);
+const others = [
+  ...ERROR_GUIDES.filter((item) => item.slug !== entry.slug && item.product.split(' ')[0] === entry.product.split(' ')[0]),
+  ...ERROR_GUIDES.filter((item) => item.slug !== entry.slug && item.product.split(' ')[0] !== entry.product.split(' ')[0]),
+].slice(0, 4);
 const relatedArticle = isEn ? entry.relatedArticleEn : entry.relatedArticleZh;
 
 const jsonLd = [
@@ -24,6 +27,8 @@ const jsonLd = [
     '@type': 'TechArticle',
     headline: isEn ? entry.titleEn : entry.titleZh,
     description: isEn ? entry.descEn : entry.descZh,
+    datePublished: '2026-11-18',
+    dateModified: '2026-12-25',
     url: pageUrl,
     inLanguage: isEn ? 'en-US' : 'zh-CN',
     publisher: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
@@ -139,7 +144,7 @@ const jsonLd = [
           <ol class="steps-list">
             {(isEn ? entry.stepsEn : entry.stepsZh).map((s) => (
               <li>
-                <strong>{s.step}</strong>
+                <strong>{s.step.replace(/^\d+\.\s*/, '')}</strong>
                 <p>{s.detail}</p>
               </li>
             ))}
@@ -148,7 +153,7 @@ const jsonLd = [
       </div>
 
       {relatedArticle && (
-        <aside class="related-deep-guide">
+        <aside class="related-deep-guide" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
           <span class="mono">{isEn ? 'Deep dive' : '关联深度指南'}</span>
           <a href={relatedArticle.path}>{relatedArticle.title} →</a>
         </aside>

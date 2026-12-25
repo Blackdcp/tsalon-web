@@ -17,7 +17,7 @@ const canonicalUrl = new URL(pagePath, Astro.site).toString();
 const faqs = isEn ? entry.faqEn : entry.faqZh;
 const columns = isEn ? entry.columnsEn : entry.columnsZh;
 const choices = isEn ? entry.whenToChooseEn : entry.whenToChooseZh;
-const others = COMPARISONS.filter((c) => c.slug !== entry.slug);
+const others = COMPARISONS.filter((c) => c.slug !== entry.slug).slice(0, 6);
 
 const jsonLd = [
   {
@@ -26,7 +26,7 @@ const jsonLd = [
     headline: isEn ? entry.titleEn : entry.titleZh,
     description: isEn ? entry.descEn : entry.descZh,
     datePublished: '2026-11-18',
-    dateModified: '2026-11-18',
+    dateModified: '2026-12-25',
     url: canonicalUrl,
     author: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
     publisher: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },

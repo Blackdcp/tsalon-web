@@ -260,6 +260,14 @@ export const BUILTIN_TOOLS: BuiltinTool[] = [
       ['/whenreset/claude/', 'Anthropic Claude 重置', 'Anthropic Claude resets'],
       ['/whenreset/grok/', 'xAI Grok 重置', 'xAI Grok resets'],
       ['/whenreset/google/', 'Google Gemini 清零', 'Google Gemini resets'],
+      ['/whenreset/antigravity/', 'Antigravity 配额池', 'Antigravity quotas'],
+      ['/whenreset/copilot/', 'GitHub Copilot Credits', 'GitHub Copilot credits'],
+      ['/whenreset/kimi/', 'Kimi 每日重置', 'Kimi daily reset'],
+      ['/whenreset/windsurf/', 'Windsurf Credits', 'Windsurf credits'],
+      ['/whenreset/deepseek/', 'DeepSeek 错峰优惠', 'DeepSeek off-peak'],
+      ['/whenreset/alerts/', '重置提醒推送中心', 'Reset alerts & webhooks'],
+      ['/whenreset/timezone/', '时区与夏/冬令时换算', 'Timezone & DST converter'],
+      ['/whenreset/claude-weekly-pacing/', 'Claude 周配速诊断', 'Claude weekly pacing'],
       ['/whenreset/claude-5-hour-calculator/', '5 小时窗口计算器', '5-hour window calculator'],
       ['/whenreset/cursor-fast-requests/', 'Cursor 快速请求', 'Cursor fast requests'],
       ['/whenreset/quotas/', '2026 配额总表', '2026 quota cheat sheet'],
@@ -288,6 +296,10 @@ export const BUILTIN_TOOLS: BuiltinTool[] = [
     descZh: '对比按量 API、Prompt Cache 命中率与订阅套餐的真实月度花费',
     descEn: 'Compare metered API bills, prompt cache savings, and monthly subscription plans.',
     featured: true,
+    subLinks: [
+      ['/calculator/', '个人 API vs 订阅计算器', 'Personal API vs subscription'],
+      ['/calculator/team-budget/', '团队席位 + Token 预算器', 'Team seat + token budget'],
+    ],
   },
   {
     path: '/errors/',
@@ -317,6 +329,10 @@ export const BUILTIN_TOOLS: BuiltinTool[] = [
     nameEn: 'Cost benchmarks',
     descZh: '用同一份工作量横向对比八组主流编程模型 API 价格与缓存成本',
     descEn: 'Compare eight coding models side by side on an identical engineering workload.',
+    subLinks: [
+      ['/reports/', 'Token 与缓存基准报告', 'Token & cache benchmark'],
+      ['/reports/ai-subscription-index/', '订阅每美元 API 价值榜', 'AI subscription value index'],
+    ],
   },
   {
     path: '/compare/',

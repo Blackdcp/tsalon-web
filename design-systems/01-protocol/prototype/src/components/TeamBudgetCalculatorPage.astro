@@ -1,0 +1,437 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CommunityConversionCard from './CommunityConversionCard.astro';
+import { PRICING_SNAPSHOT_DATE } from '../lib/token-pricing.mjs';
+import { CALCULATOR_MODELS } from '../lib/cost-calculator.mjs';
+
+interface Props {
+  locale: 'zh' | 'en';
+}
+
+const { locale } = Astro.props;
+const isEn = locale === 'en';
+const prefix = isEn ? '/en' : '';
+const pagePath = `${prefix}/calculator/team-budget/`;
+const altPath = isEn ? '/calculator/team-budget/' : '/en/calculator/team-budget/';
+const canonicalUrl = new URL(pagePath, Astro.site).toString();
+const models = CALCULATOR_MODELS;
+
+const title = isEn
+  ? 'Team AI Coding Budget Calculator: Seat Subscriptions + LLM Token Spend | T Salon'
+  : '团队 AI 编程预算计算器：订阅席位费 + API Token 消耗联合测算 | T Salon';
+const description = isEn
+  ? 'Estimate a complete monthly and annual AI coding budget for 5, 12, 30, or 100+ engineers—combining subscription seat licenses (Claude Max, Codex, Cursor, Copilot) with metered LLM token spend and prompt cache hit rates.'
+  : '专为研发负责人与 CTO 设计的团队 AI 编程预算计算器：把人头订阅席位费（Claude / Codex / Cursor / Copilot）与 API Token 溢出消耗、Prompt Cache 缓存命中率合并算清，一键导出月度/年度财务预算表。';
+
+const scriptLabels = isEn
+  ? {
+      perMo: ' / mo',
+      seatsLbl: 'Seats',
+      apiLbl: 'API Tokens',
+      inputNotePrefix: 'Fresh input = ',
+      inputNoteSuffix: '% of token bill',
+      bePrefix: 'Break-even check (',
+      beAt: 'at',
+      beCacheApprox: '% cache ≈ $',
+      bePer1M: '/1M raw tokens): a $',
+      bePays: '/mo seat pays for itself above ',
+      beUnit: 'M raw tokens/dev/day.',
+      pureApiNoteA: 'Pure API mode ($0 fixed seats): ',
+      pureApiNoteB: ' at ',
+      pureApiNoteC: '% cache ≈ $',
+      pureApiNoteD: '/1M raw tokens (no fixed seat fee).',
+      mdCopied: 'Markdown Copied!',
+    }
+  : {
+      perMo: ' / 月',
+      seatsLbl: '席位费占',
+      apiLbl: 'Token 费占',
+      inputNotePrefix: '新输入占 Token 账单 ',
+      inputNoteSuffix: '%',
+      bePrefix: '回本线参考（',
+      beAt: '在',
+      beCacheApprox: '% 缓存下综合约 $',
+      bePer1M: '/百万 Token）：人均日消耗超过 ',
+      bePays: 'M Token 时，$',
+      beUnit: '/月订阅即比纯 API 划算。',
+      pureApiNoteA: '纯 API 模式（$0 固定席位）：',
+      pureApiNoteB: '在 ',
+      pureApiNoteC: '% 缓存下综合单价约 $',
+      pureApiNoteD: '/百万 Token，无固定月费门槛。',
+      mdCopied: '已复制 Markdown ✓',
+    };
+
+const faqList = isEn
+  ? [
+      {
+        q: 'Why do most AI coding tool budgets underestimate real monthly spend?',
+        a: 'List-price seat comparisons ($20–$40/engineer) ignore metered API overflow, CI/PR review agents, and cache-miss surges. A 12-engineer team on $40 seats ($480/mo) can easily add $1,500–$4,000/mo in token spend if overflow APIs run without prompt caching.',
+      },
+      {
+        q: 'What percentage of AI coding API cost comes from input tokens vs output tokens?',
+        a: 'At 85% prompt cache hit rate and 2% output share on Claude Sonnet ($3 in / $0.30 cache / $15 out), fresh input accounts for ~41% of the bill, cached reads ~27%, and output ~32%. If cache hit drops to 0%, uncached input surges to ~91% of total spend.',
+      },
+      {
+        q: 'How do you calculate the break-even volume where a flat-rate seat beats pay-as-you-go API?',
+        a: 'Divide the monthly seat fee by your blended API cost per 1M raw tokens (accounting for your cache hit rate and output share). On Sonnet at 85% cache, blended cost is ~$0.945/1M tokens—so a $100 seat breaks even at ~106M raw tokens/month (~4.8M/day over 22 working days).',
+      },
+    ]
+  : [
+      {
+        q: '为什么只按人头算订阅费，团队 AI 编程预算几乎一定会严重超支？',
+        a: '只看 $20–$40/人的牌价会漏掉三大真实成本：① 订阅触顶后的按量 API 溢出；② 自动化 PR 审查 / CI Agent 调用；③ 缓存未命中导致的 3 倍账单波动。把席位费和 Token 费放进同一张预算表才能向财务准确立项。',
+      },
+      {
+        q: 'AI 编程 API 费用里，输入 Token（Input）到底占多少比例？',
+        a: '在 85% 缓存命中、2% 输出占比的 Sonnet 负载下，新输入占总费用的 ~41%、缓存读占 ~27%、输出占 ~32%；一旦缓存失效（0% 命中），全价输入费用会暴涨到占总账单的 91%。',
+      },
+      {
+        q: '怎么算团队“买包月订阅”比“纯按量 API”划算的盈亏平衡点？',
+        a: '用「单人月订阅费 ÷ 当前缓存命中率下的综合每百万 Token 成本」即可算出回本线。以 Sonnet 85% 缓存（约 $0.945/百万 Token）计，每名工程师只要日均超过 480 万 Token，买 $100 档位就比纯 API 省钱。',
+      },
+    ];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: isEn ? 'Team AI Coding Seat + Token Spend Budget Calculator' : '团队 AI 编程席位与 Token 联合预算计算器',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web',
+    url: canonicalUrl,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description,
+    publisher: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : '首页', item: new URL(`${prefix}/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 2, name: isEn ? 'Cost Calculator' : '成本计算器', item: new URL(`${prefix}/calculator/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 3, name: isEn ? 'Team Seat + Token Budget' : '团队联合预算计算器', item: canonicalUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqList.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} alternatePath={altPath} languageSwitchPath={altPath} locale={locale} jsonLd={jsonLd}>
+  <main class="v2-main instruments cost-lab">
+    <div class="wrap studio daylight">
+      <nav class="calc-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+        <a href={`${prefix}/tools/`}>{isEn ? 'Tools' : '工具'}</a>
+        <span aria-hidden="true">/</span>
+        <a href={`${prefix}/calculator/`}>{isEn ? 'Cost Calculator' : '成本计算器'}</a>
+        <span aria-hidden="true">/</span>
+        <span>{isEn ? 'Team Seat + Token Budget' : '团队联合预算计算器'}</span>
+      </nav>
+
+      <header class="calc-hero tool-head">
+        <h1>{isEn ? 'Team AI Coding Budget Calculator (Seats + LLM Token Spend)' : '团队 AI 编程联合预算计算器（席位订阅 + API Token 消耗）'}</h1>
+        <p class="calc-lead">
+          {isEn
+            ? 'Built for engineering managers and CTOs rolling out AI coding tools across a team. Model fixed seat licenses alongside metered LLM API token spend, prompt cache hit rates, and break-even thresholds—then export a ready-to-share budget sheet.'
+            : '面向研发团队负责人与技术管理者：一次算清“固定订阅席位费 + API 溢出/自动化 Token 消耗”的完整月度与年度预算、人均综合成本及订阅回本线，支持一键复制 Markdown 汇报表格。'}
+        </p>
+
+        <div class="preset-row" id="team-presets" role="group" aria-label={isEn ? 'Team rollout presets' : '典型团队规模预设'}>
+          <span class="mono preset-label">{isEn ? 'Rollout presets:' : '团队规模预设：'}</span>
+          <button type="button" class="preset-btn" data-seats="5" data-seat-price="40" data-daily="8" data-cache="85" data-model="claude-3-5-sonnet">
+            {isEn ? '5-Dev Startup ($40 seats + light API)' : '5 人初创团队 ($40 席位 + 轻度 API)'}
+          </button>
+          <button type="button" class="preset-btn active" data-seats="12" data-seat-price="40" data-daily="15" data-cache="85" data-model="claude-3-5-sonnet">
+            {isEn ? '12-Engineer Rollout ($40 seats + 15M/dev API)' : '12 人研发团队 ($40 席位 + 15M/人 API)'}
+          </button>
+          <button type="button" class="preset-btn" data-seats="12" data-seat-price="100" data-daily="5" data-cache="85" data-model="claude-3-5-sonnet">
+            {isEn ? '12-Eng Heavy Max ($100 seats + low overflow)' : '12 人重度订阅 ($100 席位 + 低溢出)'}
+          </button>
+          <button type="button" class="preset-btn" data-seats="30" data-seat-price="0" data-daily="25" data-cache="85" data-model="deepseek-v3">
+            {isEn ? '30-Eng Pure API (DeepSeek V3/R1)' : '30 人纯 API 路线 (DeepSeek V3/R1)'}
+          </button>
+        </div>
+      </header>
+
+      <section class="calc-workspace" aria-label={isEn ? 'Team budget inputs and totals' : '团队预算参数与结果'}>
+        <div class="calc-controls-panel">
+          <div class="control-item">
+            <label for="tb-seats">
+              <span>{isEn ? 'Number of Engineers (Seats)' : '研发工程师人数（席位数）'}</span>
+              <strong id="tb-seats-val" class="mono">12</strong>
+            </label>
+            <input type="range" id="tb-seats" min="1" max="150" step="1" value="12" />
+          </div>
+
+          <div class="control-item">
+            <label for="tb-seat-price">
+              <span>{isEn ? 'Monthly Subscription License per Engineer ($/mo)' : '人均固定订阅席位费（$/人/月）'}</span>
+              <strong id="tb-seat-price-val" class="mono">$40</strong>
+            </label>
+            <input type="range" id="tb-seat-price" min="0" max="240" step="5" value="40" />
+            <p class="control-hint">
+              {isEn ? '$0 = Pure API · $19 = Copilot Business · $20 = Plus/Pro · $40 = Cursor Business · $100/$200 = Claude Max / ChatGPT Pro.' : '$0=纯 API · $19=Copilot Business · $20=Plus/Pro · $40=Cursor Business · $100/$200=Claude Max / ChatGPT Pro。'}
+            </p>
+          </div>
+
+          <div class="control-item">
+            <label for="tb-model">
+              <span>{isEn ? 'Metered Overflow / CI API Model' : '按量溢出 / 自动化 Agent 所用 API 模型'}</span>
+            </label>
+            <select id="tb-model" style="border-radius:14px;border:1px solid var(--line);padding:12px;background:white;min-height:48px;font-size:15px;margin-top:8px;width:100%;">
+              {models.map((m) => (
+                <option value={m.id} selected={m.id === 'claude-3-5-sonnet'}>
+                  {m.label} (${m.pricing.input} / ${m.pricing.cacheRead} / ${m.pricing.output} per 1M)
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="control-item">
+            <label for="tb-daily">
+              <span>{isEn ? 'Metered API Token Volume per Engineer (M/day)' : '人均每日额外按量 API Token（百万/人/天）'}</span>
+              <strong id="tb-daily-val" class="mono">15M</strong>
+            </label>
+            <input type="range" id="tb-daily" min="0" max="120" step="1" value="15" />
+            <p class="control-hint">
+              {isEn ? 'Covers API overflow after seat limits, CI code review bots, or pure-API coding agents (22 working days/mo).' : '包含订阅触顶后的 API 溢出、CI 代码评审与纯 API 编码负载（按每月 22 个工作日计）。'}
+            </p>
+          </div>
+
+          <div class="control-item">
+            <label for="tb-cache">
+              <span>{isEn ? 'Prompt Cache Hit Rate (%)' : 'Prompt Cache 缓存命中率（%）'}</span>
+              <strong id="tb-cache-val" class="mono">85%</strong>
+            </label>
+            <input type="range" id="tb-cache" min="0" max="95" step="1" value="85" />
+          </div>
+
+          <div class="share-actions">
+            <button type="button" id="tb-copy-md" class="pill">{isEn ? 'Copy Markdown Budget Sheet' : '复制 Markdown 预算汇报单'}</button>
+            <button type="button" id="tb-download-csv" class="pill outline">{isEn ? 'Export CSV' : '导出 CSV 表格'}</button>
+          </div>
+        </div>
+
+        <div class="calc-summary-panel theatre">
+          <div class="bill-headline" aria-live="polite">
+            <div class="kpi-box">
+              <span class="kpi-label">{isEn ? 'Combined Monthly Team Budget (Seats + Tokens)' : '团队每月总预算（席位费 + Token 费）'}</span>
+              <strong id="tb-total-mo" class="kpi-value">$—</strong>
+            </div>
+          </div>
+
+          <div class="summary-kpis">
+            <div class="kpi-box">
+              <span class="kpi-label">{isEn ? 'Fixed Seat Licenses / mo' : '固定席位订阅费 / 月'}</span>
+              <strong id="tb-seat-mo" class="kpi-value">$—</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">{isEn ? 'Metered LLM Token Spend / mo' : '按量 LLM Token 费用 / 月'}</span>
+              <strong id="tb-token-mo" class="kpi-value">$—</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">{isEn ? 'Blended Cost / Engineer / mo · Annualized' : '人均综合月成本 · 年度总预算'}</span>
+              <strong id="tb-per-eng" class="kpi-value">$—</strong>
+            </div>
+          </div>
+
+          <div class="cost-split-card">
+            <div class="cost-split-head">
+              <span class="mono">{isEn ? 'Budget Composition (Seats vs API Input / Cache / Output)' : '总预算构成拆解（席位费 vs API 输入/缓存/输出）'}</span>
+              <span id="tb-split-text" class="mono">—</span>
+            </div>
+            <div class="cost-split-bar" aria-hidden="true">
+              <div id="tb-bar-seats" class="bar-seg seg-in" style="width:30%;"></div>
+              <div id="tb-bar-token" class="bar-seg seg-cache" style="width:70%;"></div>
+            </div>
+            <p id="tb-breakeven-note" class="mono" style="margin-top:14px;font-size:13px;color:var(--quiet);">—</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="price-matrix">
+        <h2>{isEn ? 'Compare All Models for This Exact Team Rollout' : '同等团队负载下，各主流模型 API 组合总成本横向对比'}</h2>
+        <div class="table-wrap tool-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{isEn ? 'API Model Family' : '溢出 / 自动化 API 模型'}</th>
+                <th>{isEn ? 'Fixed Seats / mo' : '固定席位费 / 月'}</th>
+                <th>{isEn ? 'API Token Spend / mo' : 'API Token 费 / 月'}</th>
+                <th>{isEn ? 'Combined Total / mo' : '团队月总预算'}</th>
+                <th>{isEn ? 'Per Engineer / mo' : '人均综合月成本'}</th>
+                <th>{isEn ? 'Annualized (12 mo)' : '年度总预算 (12月)'}</th>
+              </tr>
+            </thead>
+            <tbody id="tb-compare-body"></tbody>
+          </table>
+        </div>
+        <p class="table-footnote">
+          {isEn
+            ? `Pricing snapshot: ${PRICING_SNAPSHOT_DATE} (22 active working days/month, 2% generated output share). Pair this with our individual Cost Calculator or 2026 AI Subscription Value-per-Dollar Index.`
+            : `定价快照：${PRICING_SNAPSHOT_DATE}（按每月 22 个工作日、2% 输出占比计算）。可搭配个人成本计算器与《AI 编程订阅每美元 API 价值榜》交叉评估。`}
+        </p>
+      </section>
+
+      <section class="calc-faq-section">
+        <h2>{isEn ? 'Team AI Budgeting FAQ' : '团队 AI 编程预算常见问答'}</h2>
+        <div class="calc-faq-grid">
+          {faqList.map((item) => (
+            <article class="calc-faq-card">
+              <h3>{item.q}</h3>
+              <p>{item.a}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="lt-links">
+        <h2>{isEn ? 'Related Budgeting & Comparison Tools' : '关联成本与选型工具'}</h2>
+        <div class="lt-link-grid">
+          <a class="lt-link-card" href={`${prefix}/calculator/`}>{isEn ? 'Individual AI Cost & Cache Calculator →' : '个人 AI 成本与缓存计算器 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/reports/ai-subscription-index/`}>{isEn ? 'AI Subscription Value-per-Dollar Index →' : 'AI 编程订阅每美元 API 价值排行榜 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/compare/claude-code-vs-codex/`}>{isEn ? 'Claude Code vs OpenAI Codex CLI →' : 'Claude Code vs OpenAI Codex CLI 对比 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/compare/antigravity-vs-codex/`}>{isEn ? 'Google Antigravity vs OpenAI Codex →' : 'Google Antigravity vs OpenAI Codex 对比 →'}</a>
+        </div>
+      </section>
+
+      <CommunityConversionCard locale={locale} context="calculator" />
+    </div>
+  </main>
+</BaseLayout>
+
+<script is:inline define:vars={{ models, isEn, scriptLabels }}>
+  (() => {
+    const seatsEl = document.getElementById('tb-seats');
+    const seatPriceEl = document.getElementById('tb-seat-price');
+    const modelEl = document.getElementById('tb-model');
+    const dailyEl = document.getElementById('tb-daily');
+    const cacheEl = document.getElementById('tb-cache');
+    const copyMdBtn = document.getElementById('tb-copy-md');
+    const csvBtn = document.getElementById('tb-download-csv');
+    const days = 22;
+    const outPct = 2;
+
+    let latestState = {};
+
+    const calcModelCost = (m, totalMonthlyM, cachePct) => {
+      const inPct = Math.max(0, 100 - cachePct - outPct);
+      const inCost = totalMonthlyM * (inPct / 100) * m.pricing.input;
+      const cacheCost = totalMonthlyM * (cachePct / 100) * m.pricing.cacheRead;
+      const outCost = totalMonthlyM * (outPct / 100) * m.pricing.output;
+      return { total: inCost + cacheCost + outCost, inCost, cacheCost, outCost };
+    };
+
+    const fmtUsd = (n) => '$' + Math.round(n).toLocaleString('en-US');
+
+    const update = () => {
+      const seats = Number(seatsEl.value) || 1;
+      const seatPrice = Number(seatPriceEl.value) || 0;
+      const dailyM = Number(dailyEl.value) || 0;
+      const cachePct = Number(cacheEl.value) || 0;
+      const selectedModel = models.find((m) => m.id === modelEl.value) || models[0];
+
+      document.getElementById('tb-seats-val').textContent = String(seats);
+      document.getElementById('tb-seat-price-val').textContent = `$${seatPrice}`;
+      document.getElementById('tb-daily-val').textContent = `${dailyM}M`;
+      document.getElementById('tb-cache-val').textContent = `${cachePct}%`;
+
+      const seatMo = seats * seatPrice;
+      const teamMonthlyRawM = seats * dailyM * days;
+      const apiRes = calcModelCost(selectedModel, teamMonthlyRawM, cachePct);
+      const totalMo = seatMo + apiRes.total;
+      const perEngMo = totalMo / seats;
+      const annualTotal = totalMo * 12;
+
+      document.getElementById('tb-total-mo').textContent = fmtUsd(totalMo) + scriptLabels.perMo;
+      document.getElementById('tb-seat-mo').textContent = fmtUsd(seatMo);
+      document.getElementById('tb-token-mo').textContent = fmtUsd(apiRes.total);
+      document.getElementById('tb-per-eng').textContent = `${fmtUsd(perEngMo)}/dev · ${fmtUsd(annualTotal)}/yr`;
+
+      const seatShare = totalMo > 0 ? (seatMo / totalMo) * 100 : 50;
+      const tokenShare = 100 - seatShare;
+      document.getElementById('tb-bar-seats').style.width = `${seatShare.toFixed(1)}%`;
+      document.getElementById('tb-bar-token').style.width = `${tokenShare.toFixed(1)}%`;
+
+      const inShare = apiRes.total > 0 ? Math.round((apiRes.inCost / apiRes.total) * 100) : 0;
+      document.getElementById('tb-split-text').textContent =
+        `${scriptLabels.seatsLbl} ${seatShare.toFixed(0)}% · ${scriptLabels.apiLbl} ${tokenShare.toFixed(0)}% (${scriptLabels.inputNotePrefix}${inShare}${scriptLabels.inputNoteSuffix})`;
+
+      const per1M = calcModelCost(selectedModel, 1, cachePct).total;
+      if (seatPrice <= 0) {
+        document.getElementById('tb-breakeven-note').textContent =
+          `${scriptLabels.pureApiNoteA}${selectedModel.label} ${scriptLabels.pureApiNoteB}${cachePct}${scriptLabels.pureApiNoteC}${per1M.toFixed(2)}${scriptLabels.pureApiNoteD}`;
+      } else {
+        const breakEvenDailyM = per1M > 0 ? (seatPrice / per1M / days).toFixed(1) : '0';
+        document.getElementById('tb-breakeven-note').textContent = isEn
+          ? `${scriptLabels.bePrefix}${selectedModel.label} ${scriptLabels.beAt} ${cachePct}${scriptLabels.beCacheApprox}${per1M.toFixed(2)}${scriptLabels.bePer1M}${seatPrice}${scriptLabels.bePays}${breakEvenDailyM}${scriptLabels.beUnit}`
+          : `${scriptLabels.bePrefix}${selectedModel.label} ${scriptLabels.beAt} ${cachePct}${scriptLabels.beCacheApprox}${per1M.toFixed(2)}${scriptLabels.bePer1M}${breakEvenDailyM}${scriptLabels.bePays}${seatPrice}${scriptLabels.beUnit}`;
+      }
+
+      const tbody = document.getElementById('tb-compare-body');
+      if (tbody) {
+        tbody.innerHTML = models.map((m) => {
+          const r = calcModelCost(m, teamMonthlyRawM, cachePct);
+          const tot = seatMo + r.total;
+          const mark = m.id === selectedModel.id ? ' style="background:var(--mist);"' : '';
+          return `<tr${mark}>
+            <td><strong>${m.label}</strong></td>
+            <td class="mono">${fmtUsd(seatMo)}</td>
+            <td class="mono">${fmtUsd(r.total)}</td>
+            <td class="mono"><strong>${fmtUsd(tot)}</strong></td>
+            <td class="mono">${fmtUsd(tot / seats)}</td>
+            <td class="mono">${fmtUsd(tot * 12)}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      latestState = { seats, seatPrice, dailyM, cachePct, model: selectedModel.label, seatMo, tokenMo: apiRes.total, totalMo, perEngMo, annualTotal };
+    };
+
+    [seatsEl, seatPriceEl, modelEl, dailyEl, cacheEl].forEach((el) => el?.addEventListener('input', update));
+    modelEl?.addEventListener('change', update);
+
+    document.querySelectorAll('#team-presets .preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#team-presets .preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        seatsEl.value = btn.dataset.seats;
+        seatPriceEl.value = btn.dataset.seatPrice;
+        dailyEl.value = btn.dataset.daily;
+        cacheEl.value = btn.dataset.cache;
+        if (btn.dataset.model) modelEl.value = btn.dataset.model;
+        update();
+      });
+    });
+
+    copyMdBtn?.addEventListener('click', async () => {
+      const s = latestState;
+      const md = `| Metric | Value |\n|---|---|\n| Team Size | ${s.seats} engineers |\n| Seat Licenses ($${s.seatPrice}/dev) | ${fmtUsd(s.seatMo)}/mo |\n| Overflow API (${s.model}, ${s.dailyM}M/dev/day @ ${s.cachePct}% cache) | ${fmtUsd(s.tokenMo)}/mo |\n| **Total Monthly Budget** | **${fmtUsd(s.totalMo)}/mo** |\n| Blended Cost / Engineer | ${fmtUsd(s.perEngMo)}/mo |\n| Annualized Budget (12 mo) | ${fmtUsd(s.annualTotal)}/yr |\n\nSource: https://www.tsalon.tech/en/calculator/team-budget/`;
+      try {
+        await navigator.clipboard.writeText(md);
+        const prev = copyMdBtn.textContent;
+        copyMdBtn.textContent = scriptLabels.mdCopied;
+        setTimeout(() => { copyMdBtn.textContent = prev; }, 1800);
+      } catch {}
+    });
+
+    csvBtn?.addEventListener('click', () => {
+      const s = latestState;
+      const csv = `Metric,Value\nEngineers,${s.seats}\nSeat Price USD,${s.seatPrice}\nMonthly Seats USD,${Math.round(s.seatMo)}\nAPI Model,"${s.model}"\nDaily Overflow M per Engineer,${s.dailyM}\nCache Hit Rate Pct,${s.cachePct}\nMonthly API Spend USD,${Math.round(s.tokenMo)}\nCombined Monthly Total USD,${Math.round(s.totalMo)}\nAnnualized Total USD,${Math.round(s.annualTotal)}\n`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ai-coding-team-budget-${s.seats}devs.csv`;
+      a.click();
+    });
+
+    update();
+  })();
+</script>

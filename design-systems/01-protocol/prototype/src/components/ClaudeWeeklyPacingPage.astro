@@ -1,0 +1,327 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CommunityConversionCard from './CommunityConversionCard.astro';
+
+interface Props {
+  locale: 'zh' | 'en';
+}
+
+const { locale } = Astro.props;
+const isEn = locale === 'en';
+const prefix = isEn ? '/en' : '';
+const pagePath = `${prefix}/whenreset/claude-weekly-pacing/`;
+const altPath = isEn ? '/whenreset/claude-weekly-pacing/' : '/en/whenreset/claude-weekly-pacing/';
+const canonicalUrl = new URL(pagePath, Astro.site).toString();
+
+const title = isEn
+  ? 'Claude Weekly Limit Pacing & 5-Hour Session Nudge Planner | T Salon'
+  : 'Claude 周限额配速诊断器（On pace to hit early）与 5 小时窗口节奏规划 | T Salon';
+const description = isEn
+  ? 'Seeing "On pace to hit your weekly limit early" or "Heads up, at this pace you’ll run out" in Claude Pro/Max? Enter your % used and time remaining to calculate exact run-out time and plan 5-hour session windows.'
+  : '看到 Claude 提示 "On pace to hit your weekly limit early"？填入当前已用百分比与剩余天/小时，立刻算出精确断粮时间与每日安全上限，并规划一天两轮 5 小时窗口的启动节奏。';
+
+const scriptLabels = isEn
+  ? {
+      localeTag: 'en-US',
+      dayUnit: 'day',
+      leftWord: 'left',
+      exhausted: 'Exhausted (Locked)',
+      exhaustedDetail: 'Wait for weekly reset or use API fallback.',
+      earlyTitle: 'On Pace to Hit Early',
+      earlyDetailA: 'Used ',
+      earlyDetailB: '% vs ',
+      earlyDetailC: '% linear time elapsed (',
+      earlyDetailD: '% projected 7d burn).',
+      projRunOut: 'Projected run-out if unchanged: ',
+      onTrackTitle: 'On Track (Room to Spare)',
+      onTrackDetailC: '% elapsed—sustainable through reset.',
+      projEnd: 'Projected end-of-week usage: ~',
+    }
+  : {
+      localeTag: 'zh-CN',
+      dayUnit: '天',
+      leftWord: '剩余',
+      exhausted: '已触顶耗尽',
+      exhaustedDetail: '等待周期刷新或临时切 Anthropic API 兜底。',
+      earlyTitle: '预警：将提前耗尽',
+      earlyDetailA: '已用 ',
+      earlyDetailB: '% 高于时间进度 ',
+      earlyDetailC: '%（按当前速度 7 天将烧到 ',
+      earlyDetailD: '%）。',
+      projRunOut: '若不降速，预计断粮时刻：',
+      onTrackTitle: '节奏健康（On Track）',
+      onTrackDetailC: '%，可顺利撑到重置日。',
+      projEnd: '按当前节奏，周期结束时预计消耗 ~',
+    };
+
+const faqList = isEn
+  ? [
+      {
+        q: 'What does "On pace to hit your weekly limit early" mean in Claude?',
+        a: 'It means your cumulative percentage used in the 7-day cycle is currently higher than the percentage of the week that has elapsed (14.28% per day). Reducing daily burn back below your remaining daily allowance returns your account to "On track".',
+      },
+      {
+        q: 'Is there a tool to track a Claude 5-hour session and nudge you to reset it?',
+        a: 'Yes—anchoring your first real prompt at the start of your workday (e.g., 08:30) guarantees your 5-hour window refreshes right after lunch (13:30), giving you two full fresh windows per workday. Use our schedule planner and local desktop/calendar reminder below rather than automated spam scripts, which can violate provider Terms of Service.',
+      },
+      {
+        q: 'My dashboard says "resets in 2d 15h · 17% left"—how much can I safely spend per day?',
+        a: 'Divide 17% by 2.625 days (~6.5% per day). Enter those exact numbers in the calculator above to get an immediate burn-rate diagnostic and cutoff warning.',
+      },
+    ]
+  : [
+      {
+        q: 'Claude 提示 "On pace to hit your weekly limit early" 代表马上就要锁死吗？',
+        a: '不是立刻锁死，而是速度预警：说明你当前已消耗的周额度比例高于“7 天已过去的时间比例”（匀速基准线为每天 14.28%）。只要接下来把日均消耗降回安全上限以内，就能回到 On track。',
+      },
+      {
+        q: '有没有办法提前“唤醒（Nudge）”Claude 的 5 小时窗口，让下午准时满血重置？',
+        a: '最稳妥合规的做法是利用自然工作日锚点：例如早上 08:30 上班发第一条真实工作需求开启窗口，下午 13:30 午休结束正好满 5 小时自动满血刷新。建议使用下方日程规划与本地桌面提醒脚本，切勿使用无人值守的自动刷接口脚本（可能触发官方风控条款）。',
+      },
+      {
+        q: '如果界面显示 weekly limit resets in 2d 15h · 17% left，每天还能用多少？',
+        a: '剩余 17% 除以 2.625 天 ≈ 每天最多 6.5%。直接填入上方诊断器即可查看精确配速建议和是否需要切 Sonnet / API 兜底。',
+      },
+    ];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: isEn ? 'Claude Weekly Limit Pacing & 5-Hour Session Planner' : 'Claude 周限额配速诊断与 5 小时窗口规划器',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    url: canonicalUrl,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : '首页', item: new URL(`${prefix}/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 2, name: 'WhenReset', item: new URL(`${prefix}/whenreset/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 3, name: isEn ? 'Claude Weekly Pacing' : 'Claude 周限额配速诊断', item: canonicalUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqList.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} alternatePath={altPath} languageSwitchPath={altPath} locale={locale} jsonLd={jsonLd}>
+  <main class="v2-main instruments window-lab">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <nav class="tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
+          <a href={`${prefix}/tools/`}>{isEn ? 'Tools' : '工具'}</a>
+          <span>/</span>
+          <a href={`${prefix}/whenreset/`}>WhenReset</a>
+          <span>/</span>
+          <span>{isEn ? 'Claude Weekly Pacing & 5h Planner' : 'Claude 周限额配速与 5h 规划'}</span>
+        </nav>
+
+        <header class="tool-head">
+          <span class="mono lt-badge">{isEn ? 'WEEKLY PACE DIAGNOSTIC + 5H SESSION ANCHOR' : '周限额配速诊断 + 5 小时窗口节拍器'}</span>
+          <h1>{isEn ? 'Claude Weekly Limit Pacing & 5-Hour Session Window Planner' : 'Claude 周限额配速与 5 小时窗口规划'}</h1>
+          <p class="lt-direct">
+            {isEn
+              ? 'Enter the exact numbers from Claude’s Usage screen (e.g., "35% used · resets in 4d 12h") to see your projected run-out time and safe daily cap, then map out two clean 5-hour windows across your workday.'
+              : '直接填入 Claude 用量页显示的已用百分比与剩余天数/小时（如 35% used · resets in 4d 12h），立刻诊断是否会提前断粮并规划一天两轮 5 小时满血编码窗口。'}
+          </p>
+        </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+
+    <div class="wrap studio">
+      <!-- Part 1: Weekly Pacing Diagnostic -->
+      <section aria-label={isEn ? 'Weekly limit pacing diagnostic' : '周限额配速诊断'}>
+        <h2>{isEn ? '1. "On Pace to Hit Your Weekly Limit Early" Diagnostic' : '一、7 天周限额燃尽速度与安全日上限诊断'}</h2>
+        <div class="lt-card">
+          <div class="preset-row" id="pace-presets">
+            <button type="button" class="preset-btn active" data-used="35" data-days="5" data-hours="0">35% used · 5d 0h left (Early warning)</button>
+            <button type="button" class="preset-btn" data-used="83" data-days="2" data-hours="15">83% used (17% left) · 2d 15h left</button>
+            <button type="button" class="preset-btn" data-used="46" data-days="2" data-hours="12">46% used · 2d 12h left (On track)</button>
+          </div>
+
+          <div class="lt-grid-2" style="margin-top:20px;">
+            <div class="lt-form-row">
+              <label for="wp-used">{isEn ? 'Weekly Quota Used (%)' : '当前本周已用百分比（0–100%）'}</label>
+              <input id="wp-used" type="number" min="0" max="100" value="35" />
+            </div>
+            <div class="lt-grid-2" style="margin-top:0;">
+              <div class="lt-form-row">
+                <label for="wp-days">{isEn ? 'Resets in (Days)' : '距离重置（天）'}</label>
+                <input id="wp-days" type="number" min="0" max="6" value="5" />
+              </div>
+              <div class="lt-form-row">
+                <label for="wp-hours">{isEn ? 'Plus Hours' : '外加（小时）'}</label>
+                <input id="wp-hours" type="number" min="0" max="23" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="planner-metrics" style="margin-top:22px;" aria-live="polite">
+            <div class="metric-card">
+              <span class="mono">{isEn ? 'STATUS VERDICT' : '当前配速状态'}</span>
+              <strong id="wp-status" class="metric-val">—</strong>
+              <p id="wp-status-detail" class="metric-hint">—</p>
+            </div>
+            <div class="metric-card">
+              <span class="mono">{isEn ? 'SAFE DAILY BUDGET (REMAINING)' : '剩余每日安全消费上限'}</span>
+              <strong id="wp-safe-daily" class="metric-val">—</strong>
+              <p id="wp-proj-end" class="metric-hint">—</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Part 2: 5-Hour Workday Window Anchor & Reminder -->
+      <section aria-label={isEn ? '5-hour session anchor planner' : '5 小时窗口工作日节拍规划'}>
+        <h2>{isEn ? '2. 5-Hour Session Anchor Planner (Get 2–3 Fresh Windows Per Workday)' : '二、5 小时窗口“首消息锚点”与本地节拍提醒（一天吃满 2–3 轮刷新）'}</h2>
+        <p class="section-desc">
+          {isEn
+            ? 'Because Claude’s 5-hour countdown starts on your first message, sending your first real task prompt early in the morning shifts the refresh into your midday break—so you start the afternoon at 100%.'
+            : 'Claude 的 5 小时倒计时从第一条真实消息开始算起。把早上第一条任务提前到开工时刻，就能把刷新点精准卡在午休结束，下午满血继续干活。'}
+        </p>
+
+        <div class="lt-card">
+          <div class="lt-grid-2">
+            <div class="lt-form-row">
+              <label for="nudge-start-time">{isEn ? 'First Real Prompt of Your Day (Local Time)' : '每日第一条真实消息启动时刻（本地时间）'}</label>
+              <input id="nudge-start-time" type="time" value="08:30" />
+            </div>
+            <div class="lt-form-row">
+              <label>{isEn ? 'Resulting 3-Window Daily Cadence' : '对应全天 3 轮 5 小时满血窗口'}</label>
+              <div class="lt-result-box" style="margin-top:0;min-height:auto;padding:14px 18px;">
+                <strong id="nudge-windows-out" style="font-size:18px;margin:0;">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <p class="table-footnote" style="margin-top:16px;">
+            {isEn
+              ? 'Compliance note: Use a local desktop/calendar reminder to prompt yourself when a fresh coding block begins. Avoid unattended background bot pings to consumer chat endpoints, which can violate Acceptable Use policies.'
+              : '合规提示：建议用日历或本机桌面提醒在开工时段由本人发出第一条真实工作指令，避免写无人值守的自动刷接口脚本触发官方风控条款。'}
+          </p>
+        </div>
+      </section>
+
+      <section class="calc-faq-section">
+        <h2>{isEn ? 'Frequently Asked Questions' : '周限额与 5 小时窗口常见问答'}</h2>
+        <div class="calc-faq-grid">
+          {faqList.map((item) => (
+            <article class="calc-faq-card">
+              <h3>{item.q}</h3>
+              <p>{item.a}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="lt-links">
+        <h2>{isEn ? 'Companion Claude Tools' : '配套 Claude 限流与省额工具'}</h2>
+        <div class="lt-link-grid">
+          <a class="lt-link-card" href={`${prefix}/whenreset/claude-5-hour-calculator/`}>{isEn ? 'Exact 5-Hour Recovery Calculator →' : '5 小时精确恢复时刻计算器 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/errors/claude-on-pace-hit-weekly-limit-early/`}>{isEn ? '"On Pace to Hit Early" Troubleshooting Guide →' : '周限额提前耗尽报错排查指南 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/errors/claude-weekly-limit-api-fallback-reset-card/`}>{isEn ? 'API Fallback & Reset Card Rollover Guide →' : '接 API 临时兜底与重置卡跨周期规则 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/templates/`}>{isEn ? '85%+ Cache-Hit CLAUDE.md Templates →' : '85%+ 缓存命中率 CLAUDE.md 省额模板 →'}</a>
+        </div>
+      </section>
+
+      <CommunityConversionCard locale={locale} context="whenreset" />
+    </div>
+  </main>
+</BaseLayout>
+
+<script is:inline define:vars={{ scriptLabels }}>
+  (() => {
+    const usedEl = document.getElementById('wp-used');
+    const daysEl = document.getElementById('wp-days');
+    const hoursEl = document.getElementById('wp-hours');
+    const statusEl = document.getElementById('wp-status');
+    const detailEl = document.getElementById('wp-status-detail');
+    const safeEl = document.getElementById('wp-safe-daily');
+    const projEl = document.getElementById('wp-proj-end');
+    const startEl = document.getElementById('nudge-start-time');
+    const winOut = document.getElementById('nudge-windows-out');
+
+    const updatePace = () => {
+      const used = Math.max(0, Math.min(100, Number(usedEl.value) || 0));
+      const remHours = Math.max(0.5, (Number(daysEl.value) || 0) * 24 + (Number(hoursEl.value) || 0));
+      const totalHours = 168;
+      const elapsedHours = Math.max(0.5, totalHours - remHours);
+      const remDays = remHours / 24;
+      const remPct = Math.max(0, 100 - used);
+      const safeDaily = remPct / remDays;
+      const hourlyBurn = used / elapsedHours;
+      const expectedLinearPct = (elapsedHours / totalHours) * 100;
+      const projectedTotal = hourlyBurn * totalHours;
+
+      safeEl.textContent = `${safeDaily.toFixed(1)}% / ${scriptLabels.dayUnit} (${remPct.toFixed(0)}% ${scriptLabels.leftWord})`;
+
+      if (used >= 100) {
+        statusEl.textContent = scriptLabels.exhausted;
+        statusEl.className = 'metric-val is-bad';
+        detailEl.textContent = scriptLabels.exhaustedDetail;
+        projEl.textContent = '';
+      } else if (projectedTotal > 105) {
+        const hoursUntilZero = hourlyBurn > 0 ? remPct / hourlyBurn : 999;
+        const runOutDate = new Date(Date.now() + hoursUntilZero * 3600000);
+        const fmt = new Intl.DateTimeFormat(scriptLabels.localeTag, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(runOutDate);
+        statusEl.textContent = scriptLabels.earlyTitle;
+        statusEl.className = 'metric-val is-bad';
+        detailEl.textContent = `${scriptLabels.earlyDetailA}${used}${scriptLabels.earlyDetailB}${expectedLinearPct.toFixed(0)}${scriptLabels.earlyDetailC}${projectedTotal.toFixed(0)}${scriptLabels.earlyDetailD}`;
+        projEl.textContent = `${scriptLabels.projRunOut}${fmt}`;
+      } else {
+        statusEl.textContent = scriptLabels.onTrackTitle;
+        statusEl.className = 'metric-val is-green';
+        detailEl.textContent = `${scriptLabels.earlyDetailA}${used}${scriptLabels.earlyDetailB}${expectedLinearPct.toFixed(0)}${scriptLabels.onTrackDetailC}`;
+        projEl.textContent = `${scriptLabels.projEnd}${projectedTotal.toFixed(0)}%`;
+      }
+    };
+
+    const fmtHm = (totalMins) => {
+      const m = ((totalMins % 1440) + 1440) % 1440;
+      const hh = String(Math.floor(m / 60)).padStart(2, '0');
+      const mm = String(m % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    };
+
+    const updateNudge = () => {
+      const [h, m] = (startEl?.value || '08:30').split(':').map(Number);
+      const base = (h || 0) * 60 + (m || 0);
+      const w1End = base + 300;
+      const w2End = base + 600;
+      const w3End = base + 900;
+      if (winOut) {
+        winOut.textContent = `W1 ${fmtHm(base)}–${fmtHm(w1End)}  ·  W2 ${fmtHm(w1End)}–${fmtHm(w2End)}  ·  W3 ${fmtHm(w2End)}–${fmtHm(w3End)}`;
+      }
+    };
+
+    [usedEl, daysEl, hoursEl].forEach((el) => el?.addEventListener('input', updatePace));
+    startEl?.addEventListener('input', updateNudge);
+
+    document.querySelectorAll('#pace-presets .preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pace-presets .preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        usedEl.value = btn.dataset.used;
+        daysEl.value = btn.dataset.days;
+        hoursEl.value = btn.dataset.hours;
+        updatePace();
+      });
+    });
+
+    updatePace();
+    updateNudge();
+  })();
+</script>

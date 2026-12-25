@@ -1,0 +1,397 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CommunityConversionCard from './CommunityConversionCard.astro';
+
+interface Props {
+  locale: 'zh' | 'en';
+}
+
+const { locale } = Astro.props;
+const isEn = locale === 'en';
+const prefix = isEn ? '/en' : '';
+const pagePath = `${prefix}/whenreset/timezone/`;
+const altPath = isEn ? '/whenreset/timezone/' : '/en/whenreset/timezone/';
+const canonicalUrl = new URL(pagePath, Astro.site).toString();
+
+const title = isEn
+  ? 'AI Quota Reset Timezone & DST Converter (Midnight PT, UTC, UTC+8) | T Salon'
+  : 'AI 额度重置时区与夏/冬令时自动换算器 (Gemini / Copilot / Kimi / Codex) | T Salon';
+const description = isEn
+  ? 'Convert AI quota reset schedules (Midnight Pacific Time PDT/PST, 00:00 UTC, 00:00 UTC+8) to your exact local time. Covers Google AI Studio / Gemini RPD, Antigravity, GitHub Copilot, Kimi, and DeepSeek.'
+  : '自动识别本地时区与北美夏/冬令时（PDT/PST），一键换算 Google AI Studio / Gemini RPD、Antigravity、GitHub Copilot、Kimi、DeepSeek 与官方重置公告时间对应的北京时间及全球各地时刻。';
+
+const scriptLabels = isEn
+  ? {
+      localeTag: 'en-US',
+      detectedPrefix: 'Local browser TZ: ',
+      inPrefix: 'in ',
+      dUnit: 'd ',
+      hUnit: 'h ',
+      mUnit: 'm',
+      inSuffix: '',
+      pdtBadge: 'US PACIFIC NOW: PDT (UTC-7 · Daylight Saving) · BEIJING RPD = 15:00',
+      pstBadge: 'US PACIFIC NOW: PST (UTC-8 · Standard Time) · BEIJING RPD = 16:00',
+      cGemini: 'Google AI Studio / Gemini CLI / Antigravity RPD',
+      cCopilot: 'GitHub Copilot Monthly AI Credits / Premium Requests',
+      cKimi: 'Kimi & UTC+8 Daily Quotas',
+      cDeepSeek: 'DeepSeek API Off-Peak Discount Window Start',
+      localPrefix: 'Your Local Time',
+    }
+  : {
+      localeTag: 'zh-CN',
+      detectedPrefix: '本机识别时区：',
+      inPrefix: '',
+      dUnit: ' 天 ',
+      hUnit: ' 小时 ',
+      mUnit: ' 分',
+      inSuffix: '后',
+      pdtBadge: '当前太平洋时制：夏令时 PDT (UTC-7) · Gemini 北京清零 = 每日 15:00',
+      pstBadge: '当前太平洋时制：冬令时 PST (UTC-8) · Gemini 北京清零 = 每日 16:00',
+      cGemini: 'Google AI Studio / Gemini CLI / Antigravity 每日 RPD',
+      cCopilot: 'GitHub Copilot 月度 AI Credits / Premium Requests',
+      cKimi: 'Kimi 与东八区每日额度刷新',
+      cDeepSeek: 'DeepSeek API 错峰半价时段开始',
+      localPrefix: '你的本机时区',
+    };
+
+const faqList = isEn
+  ? [
+      {
+        q: 'What time is Midnight Pacific Time (PT) in Beijing, Tokyo, London, IST, and Lagos?',
+        a: 'During US Daylight Saving Time (PDT, UTC-7, March–early Nov), 00:00 PT is 07:00 UTC, 08:00 London (BST)/Lagos (WAT), 12:30 IST, 15:00 Beijing/Singapore, and 16:00 Tokyo. During US Standard Time (PST, UTC-8, Nov–March), every non-US time shifts 1 hour later (e.g. 16:00 Beijing, 13:30 IST, 09:00 Lagos).',
+      },
+      {
+        q: 'If a quota resets at 00:00 (UTC+8), what time is that in Lagos, London, or US Pacific Time?',
+        a: '00:00 UTC+8 equals 16:00 UTC, 17:00 Lagos (WAT, UTC+1), 16:00 London (GMT) / 17:00 London (BST), 21:30 India (IST), and 08:00 PST / 09:00 PDT in US Pacific Time.',
+      },
+      {
+        q: 'Why does Google AI Studio / Gemini daily refresh switch between 15:00 and 16:00 Beijing Time?',
+        a: 'Because Google anchors daily RPD resets to America/Los_Angeles (Pacific Time), which observes Daylight Saving Time while China does not. That 1-hour shift happens every March and November automatically.',
+      },
+    ]
+  : [
+      {
+        q: 'Gemini / Google AI Studio 的“太平洋午夜（Midnight PT）”对应北京时间几点？',
+        a: '北美夏令时（PDT，3 月中旬–11 月初）对应北京时间每日 15:00；北美冬令时（PST，11 月初–次年 3 月中旬）对应北京时间每日 16:00。本页会自动读取当日太平洋真实偏移量，无需人工记忆。',
+      },
+      {
+        q: 'OpenAI 公告说 “Reset landing by 4pm PST” 对应北京时间什么时候？',
+        a: '4:00 PM PST（UTC-8）加上 16 小时等于次日北京时间早上 08:00；如果是夏令时 4:00 PM PDT（UTC-7），则对应次日北京时间早上 07:00。下方自定义换算器支持任意时刻秒转。',
+      },
+      {
+        q: '提示 “It resets at 00:00 (UTC+8)” 对应海外时区（如拉各斯 / 伦敦 / 美西）是几点？',
+        a: '北京时间 00:00 (UTC+8) 对应 UTC 16:00、拉各斯 (WAT) 当日 17:00、印度 (IST) 21:30、美西冬令时 (PST) 当日 08:00 / 夏令时 (PDT) 09:00。',
+      },
+    ];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: isEn ? 'AI Quota Reset Timezone & DST Converter' : 'AI 额度重置时区与夏/冬令时换算器',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    url: canonicalUrl,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : '首页', item: new URL(`${prefix}/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 2, name: 'WhenReset', item: new URL(`${prefix}/whenreset/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 3, name: isEn ? 'Timezone Converter' : '时区换算器', item: canonicalUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqList.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} alternatePath={altPath} languageSwitchPath={altPath} locale={locale} jsonLd={jsonLd}>
+  <main class="v2-main instruments window-lab">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <nav class="tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
+          <a href={`${prefix}/tools/`}>{isEn ? 'Tools' : '工具'}</a>
+          <span>/</span>
+          <a href={`${prefix}/whenreset/`}>WhenReset</a>
+          <span>/</span>
+          <span>{isEn ? 'Timezone & DST Converter' : '时区与夏/冬令时换算器'}</span>
+        </nav>
+
+        <header class="tool-head">
+          <span class="mono lt-badge" id="tz-dst-badge">{isEn ? 'LIVE TIMEZONE & DST ENGINE' : '实时时区与夏/冬令时检测引擎'}</span>
+          <h1>{isEn ? 'AI Quota Reset Timezone & DST Converter' : 'AI 额度重置时区与夏/冬令时自动换算器'}</h1>
+          <p class="lt-direct">
+            {isEn
+              ? 'Instantly convert Midnight Pacific Time (Gemini / Antigravity), 00:00 UTC (GitHub Copilot), 00:00 UTC+8 (Kimi), and official announcement timestamps into your local clock—with automatic PDT/PST daylight-saving adjustment.'
+              : '自动识别你当前时区与美国太平洋当日夏/冬令时状态（PDT/PST），直接把 Gemini / AI Studio 每日清零、GitHub Copilot 月度刷新、Kimi 每日清零和官方公告时间换算成你的本地时刻。'}
+          </p>
+        </header>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+
+    <div class="wrap studio">
+      <!-- Section 1: Live Fixed-Clock Reset Board -->
+      <section aria-label={isEn ? 'Live platform reset clocks' : '各平台固定重置时钟实时换算'}>
+        <div class="section-header">
+          <h2>{isEn ? '1. Live Fixed-Schedule AI Quota Reset Clocks (Auto-Converted to Your Timezone)' : '一、主流 AI 平台固定重置时刻实时换算表'}</h2>
+          <span class="mono" id="tz-detected-label" style="font-size:13px;color:var(--muted);">Detecting timezone...</span>
+        </div>
+
+        <div class="lt-card" style="margin-top:20px;">
+          <div class="lt-form-row">
+            <label for="tz-target-select">{isEn ? 'Display All Times In:' : '目标显示时区（默认自动识别本机）：'}</label>
+            <select id="tz-target-select" style="border-radius:14px;border:1px solid var(--line);padding:12px;background:white;min-height:48px;font-size:15px;">
+              <option value="local">{isEn ? 'Auto-detected Local Browser Timezone' : '自动识别当前设备本地时区'}</option>
+              <option value="Asia/Shanghai">Beijing / Shanghai / Taipei / Singapore (UTC+8)</option>
+              <option value="Asia/Tokyo">Tokyo / Seoul (UTC+9)</option>
+              <option value="America/Los_Angeles">US Pacific Time (PT · PDT/PST)</option>
+              <option value="America/New_York">US Eastern Time (ET · EDT/EST)</option>
+              <option value="Europe/London">London (GMT / BST)</option>
+              <option value="Africa/Lagos">Lagos / West Africa Time (WAT · UTC+1)</option>
+              <option value="Asia/Kolkata">India Standard Time (IST · UTC+5:30)</option>
+              <option value="UTC">UTC (Coordinated Universal Time)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tool-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{isEn ? 'Platform / Quota Clock' : '平台 / 额度时钟'}</th>
+                <th>{isEn ? 'Official Anchor Rule' : '官方锚定时区规则'}</th>
+                <th>{isEn ? 'Next Reset (Selected Timezone)' : '下次重置时刻（目标时区）'}</th>
+                <th>{isEn ? 'Countdown' : '距离刷新倒计时'}</th>
+                <th>{isEn ? 'Beijing (UTC+8)' : '对应北京时间'}</th>
+              </tr>
+            </thead>
+            <tbody id="tz-clocks-tbody">
+              <tr><td colspan="5" class="mono">{isEn ? 'Computing live reset clocks...' : '正在实时计算各平台刷新时刻...'}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 2: Custom Announcement Timestamp Converter -->
+      <section aria-label={isEn ? 'Announcement time converter' : '官方重置公告任意时间换算器'}>
+        <h2>{isEn ? '2. Convert Any Official Reset Announcement (e.g. "4pm PST" or "00:00 UTC+8")' : '二、官方重置公告任意时刻一键换算（如 4pm PST / 00:00 UTC+8）'}</h2>
+        <p class="section-desc">
+          {isEn
+            ? 'Saw a tweet or error banner saying "Resets at 4pm PST" or "Resets at 00:00 (UTC+8)"? Pick the source timezone and hour to convert it globally.'
+            : '看到推文说“reset landing by 4pm PST”或弹窗提示“resets at 00:00 (UTC+8)”？选好原时区与时间，立刻同步换算全球主要开发者时区。'}
+        </p>
+
+        <div class="lt-card">
+          <div class="preset-row" id="tz-quick-presets">
+            <button type="button" class="preset-btn active" data-zone="America/Los_Angeles" data-hour="0" data-min="0">00:00 PT (Gemini RPD)</button>
+            <button type="button" class="preset-btn" data-zone="America/Los_Angeles" data-hour="16" data-min="0">4:00 PM PT (Codex Launch)</button>
+            <button type="button" class="preset-btn" data-zone="UTC" data-hour="0" data-min="0">00:00 UTC (Copilot / API)</button>
+            <button type="button" class="preset-btn" data-zone="Asia/Shanghai" data-hour="0" data-min="0">00:00 UTC+8 (Kimi / CN)</button>
+            <button type="button" class="preset-btn" data-zone="UTC" data-hour="16" data-min="30">16:30 UTC (DeepSeek Off-Peak)</button>
+          </div>
+
+          <div class="lt-grid-2" style="margin-top:20px;">
+            <div class="lt-form-row">
+              <label for="tz-src-zone">{isEn ? 'Source Timezone' : '原文标注时区'}</label>
+              <select id="tz-src-zone" style="border-radius:14px;border:1px solid var(--line);padding:12px;background:white;min-height:48px;font-size:15px;">
+                <option value="America/Los_Angeles">US Pacific (America/Los_Angeles · PT)</option>
+                <option value="America/New_York">US Eastern (America/New_York · ET)</option>
+                <option value="UTC">UTC / GMT</option>
+                <option value="Asia/Shanghai">Beijing / UTC+8 (Asia/Shanghai)</option>
+                <option value="Asia/Tokyo">Tokyo / UTC+9 (Asia/Tokyo)</option>
+              </select>
+            </div>
+            <div class="lt-form-row">
+              <label for="tz-src-time">{isEn ? 'Source Clock Time (24h)' : '原文时刻（24 小时制）'}</label>
+              <input id="tz-src-time" type="time" value="00:00" />
+            </div>
+          </div>
+
+          <div class="tool-table-wrap" style="margin-top:20px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>{isEn ? 'City / Region' : '城市 / 区域时区'}</th>
+                  <th>{isEn ? 'Converted Local Time (Today / Next Occurrence)' : '换算后对应本地时刻'}</th>
+                </tr>
+              </thead>
+              <tbody id="tz-custom-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-faq-section">
+        <h2>{isEn ? 'Timezone & Daylight Saving FAQ' : '时区与夏/冬令时常见问答'}</h2>
+        <div class="calc-faq-grid">
+          {faqList.map((item) => (
+            <article class="calc-faq-card">
+              <h3>{item.q}</h3>
+              <p>{item.a}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="lt-links">
+        <h2>{isEn ? 'Related Reset Trackers' : '关联配额与重置工具'}</h2>
+        <div class="lt-link-grid">
+          <a class="lt-link-card" href={`${prefix}/whenreset/antigravity/`}>{isEn ? 'Google Antigravity & AI Studio Reset Hub →' : 'Google Antigravity 与 AI Studio 重置专页 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/whenreset/copilot/`}>{isEn ? 'GitHub Copilot Monthly AI Credits Hub →' : 'GitHub Copilot 月度 AI Credits 专页 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/whenreset/kimi/`}>{isEn ? 'Kimi Daily Quota Reset Hub →' : 'Kimi 每日额度重置专页 →'}</a>
+          <a class="lt-link-card" href={`${prefix}/whenreset/alerts/`}>{isEn ? 'Set Up Live Reset Alerts →' : '配置重置实时推送提醒 →'}</a>
+        </div>
+      </section>
+
+      <CommunityConversionCard locale={locale} context="whenreset" />
+    </div>
+  </main>
+</BaseLayout>
+
+<script is:inline define:vars={{ scriptLabels }}>
+  (() => {
+    const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const targetSelect = document.getElementById('tz-target-select');
+    const detectedEl = document.getElementById('tz-detected-label');
+    const dstBadge = document.getElementById('tz-dst-badge');
+    const clocksTbody = document.getElementById('tz-clocks-tbody');
+    const srcZoneEl = document.getElementById('tz-src-zone');
+    const srcTimeEl = document.getElementById('tz-src-time');
+    const customTbody = document.getElementById('tz-custom-tbody');
+
+    if (detectedEl) detectedEl.textContent = scriptLabels.detectedPrefix + localTz;
+
+    const getOffsetMinutes = (tz, date) => {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+      }).formatToParts(date);
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      const asUtc = Date.UTC(Number(map.year), Number(map.month) - 1, Number(map.day), Number(map.hour) % 24, Number(map.minute), Number(map.second));
+      return Math.round((asUtc - date.getTime()) / 60000);
+    };
+
+    const nextDailyOccurrence = (tz, hour, minute) => {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hourCycle: 'h23',
+      }).formatToParts(now);
+      const map = Object.fromEntries(parts.map((p) => [p.type, Number(p.value)]));
+      const makeDate = (dayOffset) => {
+        const rough = new Date(Date.UTC(map.year, map.month - 1, map.day + dayOffset, hour, minute, 0));
+        const pass1 = new Date(rough.getTime() - getOffsetMinutes(tz, rough) * 60000);
+        return new Date(rough.getTime() - getOffsetMinutes(tz, pass1) * 60000);
+      };
+      const todayTarget = makeDate(0);
+      return todayTarget.getTime() > now.getTime() ? todayTarget : makeDate(1);
+    };
+
+    const nextMonthFirstUtc = () => {
+      const now = new Date();
+      return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0));
+    };
+
+    const formatInTz = (date, tz) => {
+      return new Intl.DateTimeFormat(scriptLabels.localeTag, {
+        timeZone: tz,
+        month: 'short', day: '2-digit', weekday: 'short',
+        hour: '2-digit', minute: '2-digit', hour12: false,
+        timeZoneName: 'short',
+      }).format(date);
+    };
+
+    const formatCountdown = (target) => {
+      const diffMs = Math.max(0, target.getTime() - Date.now());
+      const mins = Math.floor(diffMs / 60000);
+      const d = Math.floor(mins / 1440);
+      const h = Math.floor((mins % 1440) / 60);
+      const m = mins % 60;
+      if (d > 0) return `${scriptLabels.inPrefix}${d}${scriptLabels.dUnit}${h}${scriptLabels.hUnit}${m}${scriptLabels.mUnit}${scriptLabels.inSuffix}`;
+      return `${scriptLabels.inPrefix}${h}${scriptLabels.hUnit}${m}${scriptLabels.mUnit}${scriptLabels.inSuffix}`;
+    };
+
+    const ptOff = getOffsetMinutes('America/Los_Angeles', new Date());
+    const isPdt = ptOff === -420;
+    if (dstBadge) dstBadge.textContent = isPdt ? scriptLabels.pdtBadge : scriptLabels.pstBadge;
+
+    const renderClocks = () => {
+      const targetTz = targetSelect?.value === 'local' ? localTz : (targetSelect?.value || localTz);
+      const items = [
+        { name: scriptLabels.cGemini, rule: '00:00 PT (America/Los_Angeles)', target: nextDailyOccurrence('America/Los_Angeles', 0, 0) },
+        { name: scriptLabels.cCopilot, rule: '1st of Month · 00:00 UTC', target: nextMonthFirstUtc() },
+        { name: scriptLabels.cKimi, rule: '00:00 UTC+8 (Asia/Shanghai)', target: nextDailyOccurrence('Asia/Shanghai', 0, 0) },
+        { name: scriptLabels.cDeepSeek, rule: '16:30 UTC Daily', target: nextDailyOccurrence('UTC', 16, 30) },
+      ];
+
+      if (clocksTbody) {
+        clocksTbody.innerHTML = items.map((it) => `
+          <tr>
+            <td><strong>${it.name}</strong></td>
+            <td class="mono">${it.rule}</td>
+            <td><strong>${formatInTz(it.target, targetTz)}</strong></td>
+            <td class="mono is-green">${formatCountdown(it.target)}</td>
+            <td class="mono">${formatInTz(it.target, 'Asia/Shanghai')}</td>
+          </tr>
+        `).join('');
+      }
+    };
+
+    const renderCustom = () => {
+      const tz = srcZoneEl?.value || 'America/Los_Angeles';
+      const [hh, mm] = (srcTimeEl?.value || '00:00').split(':').map(Number);
+      const next = nextDailyOccurrence(tz, hh || 0, mm || 0);
+      const zones = [
+        { label: `${scriptLabels.localPrefix} (${localTz})`, tz: localTz },
+        { label: 'Beijing / Taipei / Singapore (UTC+8)', tz: 'Asia/Shanghai' },
+        { label: 'US Pacific (San Francisco · PT)', tz: 'America/Los_Angeles' },
+        { label: 'US Eastern (New York · ET)', tz: 'America/New_York' },
+        { label: 'Tokyo / Seoul (JST / KST)', tz: 'Asia/Tokyo' },
+        { label: 'London (GMT / BST)', tz: 'Europe/London' },
+        { label: 'India (IST · UTC+5:30)', tz: 'Asia/Kolkata' },
+        { label: 'Lagos (WAT · UTC+1)', tz: 'Africa/Lagos' },
+        { label: 'UTC', tz: 'UTC' },
+      ];
+      if (customTbody) {
+        customTbody.innerHTML = zones.map((z) => `
+          <tr>
+            <td><strong>${z.label}</strong></td>
+            <td class="mono">${formatInTz(next, z.tz)}</td>
+          </tr>
+        `).join('');
+      }
+    };
+
+    targetSelect?.addEventListener('change', renderClocks);
+    srcZoneEl?.addEventListener('change', renderCustom);
+    srcTimeEl?.addEventListener('input', renderCustom);
+
+    document.querySelectorAll('#tz-quick-presets .preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tz-quick-presets .preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (srcZoneEl) srcZoneEl.value = btn.dataset.zone || 'America/Los_Angeles';
+        const h = String(btn.dataset.hour || '0').padStart(2, '0');
+        const m = String(btn.dataset.min || '0').padStart(2, '0');
+        if (srcTimeEl) srcTimeEl.value = `${h}:${m}`;
+        renderCustom();
+      });
+    });
+
+    renderClocks();
+    renderCustom();
+    setInterval(renderClocks, 60000);
+  })();
+</script>

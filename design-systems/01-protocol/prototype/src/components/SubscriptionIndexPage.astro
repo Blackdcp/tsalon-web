@@ -1,0 +1,342 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CommunityConversionCard from './CommunityConversionCard.astro';
+import { PRICING_SNAPSHOT_DATE } from '../lib/token-pricing.mjs';
+
+interface Props {
+  locale: 'zh' | 'en';
+}
+
+const { locale } = Astro.props;
+const isEn = locale === 'en';
+const prefix = isEn ? '/en' : '';
+const pagePath = `${prefix}/reports/ai-subscription-index/`;
+const altPath = isEn ? '/reports/ai-subscription-index/' : '/en/reports/ai-subscription-index/';
+const canonicalUrl = new URL(pagePath, Astro.site).toString();
+
+const title = isEn
+  ? '2026 AI Coding Subscription Value Index: API Value per Dollar Rankings | T Salon'
+  : '2026 AI 编程订阅“每美元 API 价值”排行榜（Subscription Value Index） | T Salon';
+const description = isEn
+  ? 'T Salon AI Subscription Value Index: standardized rankings of Claude Pro/Max, ChatGPT Plus/Pro Codex, Cursor, Windsurf, GitHub Copilot, and Google AI Pro by effective API value per dollar spent at 85% prompt cache hit.'
+  : 'T Salon 原创《2026 AI 编程订阅价值指数》：基于 85% Prompt Caching 命中率与公开配额机制，定量排名 Claude Pro/Max、Codex Plus/Pro、Cursor、Windsurf、GitHub Copilot 与 Google AI Pro 每花 $1 换回的等效 API 价值。';
+
+interface IndexRow {
+  rank: string;
+  plan: string;
+  price: string;
+  geometryZh: string;
+  geometryEn: string;
+  estApiValue: string;
+  valuePerDollar: string;
+  bestForZh: string;
+  bestForEn: string;
+  link: string;
+}
+
+const rows: IndexRow[] = [
+  {
+    rank: '#1',
+    plan: 'Claude Max 20x ($200)',
+    price: '$200 / mo',
+    geometryZh: '20x 5 小时滚动窗口 + 7 天高容量周池',
+    geometryEn: '20x 5h rolling window + high-volume 7d weekly cap',
+    estApiValue: '$520 – $1,730+',
+    valuePerDollar: '2.6x – 8.7x',
+    bestForZh: '全职主力 Claude Code 重度多仓库重构（日均 ≥25M Token）',
+    bestForEn: 'Full-time heavy Claude Code multi-repo engineering (>=25M tokens/day)',
+    link: `${prefix}/compare/claude-pro-vs-claude-max-vs-api/`,
+  },
+  {
+    rank: '#2',
+    plan: 'Claude Max 5x ($100)',
+    price: '$100 / mo',
+    geometryZh: '5x 5 小时滚动窗口 + 7 天周池',
+    geometryEn: '5x 5h rolling window + 7d weekly cap',
+    estApiValue: '$260 – $650',
+    valuePerDollar: '2.6x – 6.5x',
+    bestForZh: '单人全职工程师性价比黄金档位（无需直接跳 $200）',
+    bestForEn: 'Best middle-tier sweet spot for daily full-time solo engineers',
+    link: `${prefix}/compare/claude-pro-vs-claude-max-vs-api/`,
+  },
+  {
+    rank: '#3',
+    plan: 'ChatGPT Pro for Codex ($200)',
+    price: '$200 / mo',
+    geometryZh: '高优 5h/7d 配额池 + 多并发云端沙箱 + 官方发卡',
+    geometryEn: 'Expanded 5h/7d pool + priority parallel sandboxes + Reset Cards',
+    estApiValue: '$450 – $1,200+',
+    valuePerDollar: '2.3x – 6.0x',
+    bestForZh: '并行派发多仓库云端 PR 与高频 Codex CLI 工程师',
+    bestForEn: 'Heavy parallel cloud sandbox PR workflows & daily Codex CLI users',
+    link: `${prefix}/compare/chatgpt-plus-vs-pro-for-codex/`,
+  },
+  {
+    rank: '#4',
+    plan: 'Claude Pro ($20) / ChatGPT Plus ($20)',
+    price: '$20 / mo',
+    geometryZh: '1x 5h 滚动窗口 + 基础 7 天周池（Plus 含高频官方发卡）',
+    geometryEn: '1x 5h rolling window + baseline 7d cap (Plus gets frequent Reset Cards)',
+    estApiValue: '$45 – $115',
+    valuePerDollar: '2.3x – 5.8x',
+    bestForZh: '入门或 $20+$20 双持轮换（双池隔离防周中锁死）',
+    bestForEn: 'Entry tier or $20+$20 dual-tool rotation to eliminate single-pool lockouts',
+    link: `${prefix}/compare/claude-code-vs-codex/`,
+  },
+  {
+    rank: '#5',
+    plan: 'Google AI Pro / Antigravity ($19.99)',
+    price: '$19.99 / mo',
+    geometryZh: '按模型独立 5h 池 + 每日 Midnight PT 清零 + 1M 上下文',
+    geometryEn: 'Per-model isolated 5h buckets + daily Midnight PT reset + 1M context',
+    estApiValue: '$40 – $110',
+    valuePerDollar: '2.0x – 5.5x',
+    bestForZh: '全栈浏览器验收、超长上下文读仓与防单一池锁死',
+    bestForEn: 'Full-stack browser verification, huge repo context, Flash fallback',
+    link: `${prefix}/whenreset/antigravity/`,
+  },
+  {
+    rank: '#6',
+    plan: 'GitHub Copilot Pro ($10)',
+    price: '$10 / mo',
+    geometryZh: '无限基础包含模型 + 300 次/月 Premium Requests（1 日 UTC 重置）',
+    geometryEn: 'Unlimited included base models + 300 Premium Requests (1st UTC reset)',
+    estApiValue: '$20 – $48',
+    valuePerDollar: '2.0x – 4.8x',
+    bestForZh: '预算敏感型日常补全与轻中度 PR 辅助',
+    bestForEn: 'Budget-friendly daily autocomplete and light-to-moderate PR edits',
+    link: `${prefix}/whenreset/copilot/`,
+  },
+  {
+    rank: '#7',
+    plan: 'Windsurf Pro ($15) / Cursor Pro ($20)',
+    price: '$15 – $20 / mo',
+    geometryZh: '30 天账单周期 500 Credits / Fast Requests + 慢队列/基础补全',
+    geometryEn: '500 monthly Credits / Fast Requests on 30d cycle + slow queue / base Tab',
+    estApiValue: '$28 – $75',
+    valuePerDollar: '1.6x – 3.8x',
+    bestForZh: '以人工主控 IDE、高频 Tab 预测与内联可视化 Diff 为主',
+    bestForEn: 'Hands-on GUI IDE coding with ultra-fast Tab completions & inline diffs',
+    link: `${prefix}/compare/cursor-500-fast-requests-vs-claude-5-hour-window/`,
+  },
+  {
+    rank: 'Baseline',
+    plan: 'DeepSeek V3/R1 Pure API (Pay-As-You-Go)',
+    price: 'Metered (~$65 / 550M)',
+    geometryZh: '无 5h/7d 硬锁死 + 自动磁盘前缀缓存 + 错峰优惠窗口',
+    geometryEn: 'No 5h/7d lockout + automatic prefix cache + off-peak discount window',
+    estApiValue: '1.0x Direct API Floor',
+    valuePerDollar: '1.0x (Ultra-low floor)',
+    bestForZh: 'CI/CD 自动化脚本、批量单测生成与订阅周限额应急兜底',
+    bestForEn: 'CI pipelines, batch test generation, and zero-lockout cap overflow',
+    link: `${prefix}/whenreset/deepseek/`,
+  },
+];
+
+const faqList = isEn
+  ? [
+      {
+        q: 'How does the T Salon AI Subscription Value Index calculate "API Value per Dollar"?',
+        a: 'We take standardized real-world coding workloads observed in TokenRank telemetry (assuming 85% prompt cache hit rate and 2% output token share) and compare the monthly API-equivalent dollar bill of the workload that fits inside each tier’s 5-hour/7-day/30-day quota against the flat monthly subscription fee.',
+      },
+      {
+        q: 'Why is the value-per-dollar shown as a range instead of a single exact number?',
+        a: 'Because providers do not disclose fixed monthly token ceilings for consumer plans, and actual realized value depends heavily on your prompt cache hit rate, model choice (Sonnet vs Opus), and whether you consistently use all 4 weeks of the billing cycle.',
+      },
+      {
+        q: 'When does pure pay-as-you-go API beat a subscription plan?',
+        a: 'When you code sporadically (<1M tokens/day), need zero 5-hour/7-day lockouts for automated CI/PR bots, or run batch workloads on ultra-low-cost APIs such as DeepSeek V3/R1 or GPT-5.6 Luna.',
+      },
+    ]
+  : [
+      {
+        q: '《T Salon AI 编程订阅价值指数》的“每美元等效 API 价值”是怎么算出来的？',
+        a: '基于 TokenRank 社区真实编程负载构成（85% Prompt Cache 命中率、13% 新输入、2% 输出）和公开定价快照，把每个订阅档位在常规 5h/7d/30d 窗口内实际可承载的等效 API 账单区间，除以该档位的固定月费得出杠杆倍数。',
+      },
+      {
+        q: '为什么给出的是区间（如 2.6x–6.5x）而不是单一固定数字？',
+        a: '因为主流厂商从未公开消费级订阅的固定月度 Token 绝对硬上限，实际换回的 API 价值取决于你的缓存命中率、是否频繁调用高倍率 Opus/推理模型以及每周工作饱和度。',
+      },
+      {
+        q: '什么情况下不要买包月订阅，直接走纯按量 API 更划算？',
+        a: '每周只编码 1–2 天（日均 <100 万 Token）、运行无人值守 CI/CD 流水线需要绝对无 5 小时锁死，或大批量任务可直接交给 DeepSeek / Gemini Flash / Mini 模型执行时，纯 API 更省钱。',
+      },
+    ];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Report',
+    name: title,
+    headline: title,
+    description,
+    datePublished: '2026-12-25',
+    dateModified: '2026-12-25',
+    url: canonicalUrl,
+    author: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
+    publisher: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Dataset',
+    name: isEn ? 'T Salon AI Coding Subscription Value-per-Dollar Index Dataset (2026)' : 'T Salon AI 编程订阅每美元 API 价值指数数据集（2026）',
+    description,
+    url: canonicalUrl,
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+    creator: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : '首页', item: new URL(`${prefix}/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 2, name: isEn ? 'Reports' : '基准报告', item: new URL(`${prefix}/reports/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 3, name: isEn ? 'AI Subscription Value Index' : 'AI 订阅价值指数', item: canonicalUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqList.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} alternatePath={altPath} languageSwitchPath={altPath} locale={locale} jsonLd={jsonLd}>
+  <main class="v2-main instruments research">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <nav class="rep-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
+          <a href={`${prefix}/tools/`}>{isEn ? 'Tools' : '工具'}</a>
+          <span>/</span>
+          <a href={`${prefix}/reports/`}>{isEn ? 'Benchmark Reports' : '基准报告'}</a>
+          <span>/</span>
+          <span>{isEn ? 'AI Subscription Value Index' : 'AI 订阅价值指数'}</span>
+        </nav>
+
+        <header class="rep-hero tool-head">
+          <div class="rep-meta">
+            <span class="mono rep-tag">{isEn ? 'T SALON INDEX · 2026 Q4' : 'T SALON 原创指数 · 2026 Q4'}</span>
+            <span class="mono rep-date">{isEn ? `Pricing Snapshot: ${PRICING_SNAPSHOT_DATE}` : `定价快照：${PRICING_SNAPSHOT_DATE}`}</span>
+          </div>
+          <h1>{isEn ? '2026 AI Coding Subscription Value Index (API Value per Dollar)' : '2026 AI 编程订阅“每美元 API 价值”排行榜'}</h1>
+          <p class="rep-lead">
+            {isEn
+              ? 'An independent methodology ranking Claude Pro/Max, OpenAI Codex Plus/Pro, Google AI Pro (Antigravity), Cursor, Windsurf, and GitHub Copilot by how many dollars of real metered API compute each $1 of subscription fee delivers.'
+              : '一套公开可复现的定量方法论：在统一 85% Prompt Caching 命中率下，测算 Claude、Codex、Antigravity、Cursor、Windsurf 与 GitHub Copilot 每 $1 订阅月费究竟能换回多少美元的真实 API 算力。'}
+          </p>
+        </header>
+
+        <section class="headline-figures research-figures" aria-label={isEn ? 'Index highlights' : '核心发现'}>
+          <div class="rep-kpi-card">
+            <span class="mono">{isEn ? 'TOP LEVERAGE TIER' : '最高算力杠杆档位'}</span>
+            <strong>2.6x–8.7x</strong>
+            <p>{isEn ? 'Flat-rate $100/$200 plans deliver the highest API value per dollar for full-time agentic coders.' : '全职重度 Agent 编码场景下，$100/$200 包月套餐可换回 2.6–8.7 倍等效 API 价值。'}</p>
+          </div>
+          <div class="rep-kpi-card">
+            <span class="mono">{isEn ? 'BEST $40 SOLO STACK' : '$40 黄金个人防锁死组合'}</span>
+            <strong>$20 + $20</strong>
+            <p>{isEn ? 'Pairing Claude Pro + ChatGPT Plus isolates two 5h/7d quota pools for less than half of a $100 tier.' : 'Claude Pro + ChatGPT Plus 双持隔离两套 5h/7d 配额池，性价比与抗锁死双优。'}</p>
+          </div>
+          <div class="rep-kpi-card">
+            <span class="mono">{isEn ? 'LOWEST PURE API FLOOR' : '纯 API 最低地板价'}</span>
+            <strong>$65 / mo</strong>
+            <p>{isEn ? 'DeepSeek V3/R1 runs a heavy 550M tokens/mo coding load with zero 5h/7d lockouts.' : '月吞吐 5.5 亿 Token（85% 缓存）纯走 DeepSeek API 仅约 $65，且无 5h/7d 锁死。'}</p>
+          </div>
+        </section>
+      </div>
+    </section>
+    <div class="fade-out"></div>
+
+    <div class="wrap studio">
+      <section class="rep-section">
+        <h2>{isEn ? '1. 2026 AI Coding Subscription Value-per-Dollar Rankings' : '一、2026 主流 AI 编程订阅“每美元等效 API 价值”总榜'}</h2>
+        <p>
+          {isEn
+            ? 'Assumes standardized agentic coding token mix (85% cache read, 13% fresh input, 2% output) over 22 active working days/month. Click any tier to inspect its dedicated breakdown.'
+            : '按标准 Agent 编程负载构成（85% 缓存读 / 13% 新输入 / 2% 输出，每月 22 个工作日）测算；点击任意档位可直达对应深度横评或重置专页。'}
+        </p>
+        <div class="rep-table-wrap tool-table-wrap">
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th>{isEn ? 'Rank' : '排名'}</th>
+                <th>{isEn ? 'Subscription Plan' : '订阅方案'}</th>
+                <th>{isEn ? 'Price' : '月费'}</th>
+                <th>{isEn ? 'Quota Geometry' : '限流与重置结构'}</th>
+                <th>{isEn ? 'Est. API Value / mo' : '月等效 API 价值'}</th>
+                <th>{isEn ? 'API Value / $1' : '每 $1 杠杆倍数'}</th>
+                <th>{isEn ? 'Best-Fit Workload' : '最适配人群'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr>
+                  <td class="mono"><strong>{r.rank}</strong></td>
+                  <td><a href={r.link}><strong>{r.plan}</strong></a></td>
+                  <td class="mono">{r.price}</td>
+                  <td>{isEn ? r.geometryEn : r.geometryZh}</td>
+                  <td class="mono is-highlight">{r.estApiValue}</td>
+                  <td class="mono is-green"><strong>{r.valuePerDollar}</strong></td>
+                  <td>{isEn ? r.bestForEn : r.bestForZh}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="rep-section">
+        <h2>{isEn ? '2. Methodology: Separating Public Evidence from Unknowns' : '二、评分方法论：严格区分「公开实测证据」与「厂商未公开边界」'}</h2>
+        <div class="cmp-choice-grid">
+          <div class="cmp-choice-card">
+            <strong>{isEn ? 'Public Verifiable Evidence' : '公开可验证证据'}</strong>
+            <p>
+              {isEn
+                ? 'Official API per-million-token pricing (input, cache read, output), documented subscription list prices ($10/$15/$20/$39/$100/$200), verified reset schedules (5h rolling, Midnight PT, 1st-of-month UTC), and anonymized TokenRank community cache-hit distributions (82%–89%).'
+                : '各厂商官方 API 百万 Token 单价（输入/缓存读/输出）、公开订阅月费档位、已核实的重置规则（5h 滚动、太平洋午夜、每月 1 日 UTC）以及 TokenRank 社区匿名缓存命中率分布（82%–89%）。'}
+            </p>
+          </div>
+          <div class="cmp-choice-card">
+            <strong>{isEn ? 'Explicit Unknowns & Caveats' : '明确标注的未知边界'}</strong>
+            <p>
+              {isEn
+                ? 'Consumer subscription plans (Claude Pro/Max, ChatGPT Plus/Pro, Antigravity) dynamically throttle hidden token ceilings based on global GPU load and model mix. Realized multipliers drop sharply if your workflow runs <50% prompt cache hit rate or sits idle half the month.'
+                : '所有消费级订阅均未公开固定不变的月度绝对 Token 硬上限，实际额度随算力负载与模型组合动态调整；若你的会话缓存命中率低于 50% 或每月仅活跃数天，实际杠杆会显著低于上表重度区间。'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-faq-section">
+        <h2>{isEn ? '3. Frequently Asked Questions' : '三、方法论与选型常见问答'}</h2>
+        <div class="calc-faq-grid">
+          {faqList.map((item) => (
+            <article class="calc-faq-card">
+              <h3>{item.q}</h3>
+              <p>{item.a}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="rep-section rep-cite-box">
+        <h2>{isEn ? 'Cite or Compute Your Exact Break-Even' : '引用本指数或按你的真实用量精确试算'}</h2>
+        <pre class="rep-cite-pre"><code>{isEn
+          ? `Source: T Salon AI Coding Subscription Value Index 2026 (${canonicalUrl})`
+          : `数据来源：T Salon《2026 AI 编程订阅每美元 API 价值排行榜》（${canonicalUrl}）`}</code></pre>
+        <div class="rep-cta-row">
+          <a class="pill" href={`${prefix}/calculator/team-budget/`}>{isEn ? 'Team Seat + Token Budget Calculator →' : '打开团队席位+Token联合预算计算器 →'}</a>
+          <a class="pill outline" href={`${prefix}/calculator/`}>{isEn ? 'Personal Break-Even Calculator →' : '个人订阅盈亏计算器 →'}</a>
+          <a class="pill outline" href={`${prefix}/whenreset/quotas/`}>{isEn ? 'Full 2026 Quotas Cheat Sheet →' : '查看 2026 订阅配额总表 →'}</a>
+        </div>
+      </section>
+
+      <CommunityConversionCard locale={locale} context="calculator" />
+    </div>
+  </main>
+</BaseLayout>
