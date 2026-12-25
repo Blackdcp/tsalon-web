@@ -148,18 +148,23 @@ const rawProfiles: Array<[string, string, string, DomainId, string, string, Crop
   ['wang-kaijing', '王恺靖', 'Wang Kaijing', 'apple', 'iOS 动态化路由', 'Dynamic routing on iOS', openDayCrop(652, 300), 0, 'hdx-3711187585200'],
 ];
 
+const CROP_TO_SLUG = new WeakMap<CropSpec, string>();
+
 export const SPEAKERS: SpeakerProfile[] = rawProfiles.map(
-  ([slug, zh, en, domain, roleZh, roleEn, crop, episode, ...events]) => ({
-    slug,
-    zh,
-    en,
-    domain,
-    roleZh,
-    roleEn,
-    crop,
-    episode,
-    events: episode ? [`tchat-${episode}`, ...events] : events,
-  }),
+  ([slug, zh, en, domain, roleZh, roleEn, crop, episode, ...events]) => {
+    CROP_TO_SLUG.set(crop, slug);
+    return {
+      slug,
+      zh,
+      en,
+      domain,
+      roleZh,
+      roleEn,
+      crop,
+      episode,
+      events: episode ? [`tchat-${episode}`, ...events] : events,
+    };
+  },
 );
 
 export const speakerBySlug = (slug: string) => SPEAKERS.find((p) => p.slug === slug);
@@ -191,7 +196,8 @@ export function portraitStyle(_crop: CropSpec) {
 }
 
 export function portraitSrc(crop: CropSpec) {
-  return `/images/avatars/${avatarKey(crop)}.webp`;
+  const slug = CROP_TO_SLUG.get(crop);
+  return slug ? `/images/avatars/${slug}.webp` : `/images/avatars/${avatarKey(crop)}.webp`;
 }
 
 export const PEER_QUESTIONS: Array<[slug: string, zh: string, en: string]> = [

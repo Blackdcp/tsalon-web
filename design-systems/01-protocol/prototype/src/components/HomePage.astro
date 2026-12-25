@@ -263,8 +263,8 @@ const albumSlides = [
                     alt={name}
                     src={portraitSrc(person.crop)}
                     style={portraitStyle(person.crop)}
-                    width="256"
-                    height="256"
+                    width="400"
+                    height="400"
                     loading={cohort === 0 ? 'eager' : 'lazy'}
                     fetchpriority={i === 1 ? 'high' : undefined}
                     decoding="async"
@@ -428,7 +428,7 @@ const albumSlides = [
                     <div class="episode">
                       <a href={url(`/people/${p.slug}/`)} aria-label={speakerName(p, locale)} data-onair={p.slug}>
                         <span class="portrait">
-                          <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} width="256" height="256" loading="lazy" decoding="async" />
+                          <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} width="400" height="400" loading="lazy" decoding="async" />
                         </span>
                       </a>
                       <div>
