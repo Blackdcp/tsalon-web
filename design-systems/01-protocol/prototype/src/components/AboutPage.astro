@@ -35,7 +35,7 @@ const years = [
       '2016 年 3 月，一群一线开发者发起了 T Salon。七月，大家带着电脑挤在一间会议室里，围着投影上的代码讨论。',
       'A group of working engineers started T Salon in March 2016. That July, developers brought their laptops into a packed conference room and dug into real code together.',
     ),
-    'gallery/gallery-17.jpeg',
+    'gallery/gallery-17-sm.webp',
     t('2016 年 7 月，第一年的线下合影', 'July 2016, a first-year gathering'),
   ],
   [
@@ -45,7 +45,7 @@ const years = [
       '我们和 SwiftGG 等开发者社区一起办活动。小房间里的讨论走进了更大的会场，台下的追问也越来越具体。',
       'We joined forces with communities including SwiftGG. As the rooms grew larger, the questions from the floor became more specific.',
     ),
-    'swift-2018-group.png',
+    'swift-2018-group-sm.webp',
     t('Swift 开发者合影', 'The Swift community'),
   ],
   [
@@ -65,7 +65,7 @@ const years = [
       '十年后，在上海的 AI 工程现场，问题换成了模型路由、记忆迁移和上线后的成本。会场散了，同行之间的讨论还在继续。',
       'A decade later in Shanghai, the room is debating model routing, memory migrations, and production inference costs—and the conversation still carries on over dinner.',
     ),
-    'community-dinner.jpeg',
+    'community-dinner-sm.webp',
     t('社区成员围桌夜聊', 'Dinner after the salon'),
   ],
 ] as const;
@@ -124,7 +124,7 @@ const jsonLd = {
         <div>
           {partnersData.map((p) => {
             const pName = en ? partnerEn[p.id] ?? p.name : p.name;
-            return <img src={p.logo} alt={pName} title={pName} />;
+            return <img src={p.logo} alt={pName} title={pName} loading="lazy" decoding="async" />;
           })}
         </div>
       </section>

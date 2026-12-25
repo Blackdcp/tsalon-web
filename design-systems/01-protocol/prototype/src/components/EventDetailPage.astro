@@ -462,7 +462,7 @@ const detailAlternates =
         {kind === 'talk' && matchedSpeakers.length > 0 ? (
           <figure class="session-visual session-visual-portraits">
             <div class="session-visual-stage">
-              <img class="archive-oil" alt="" src="/images/studio/art-tchat-ochre.jpg" style="object-position:50% 34%" />
+              <img class="archive-oil" alt="" src="/images/studio/art-tchat-ochre-sm.webp" style="object-position:50% 34%" decoding="async" />
               {matchedSpeakers.map((p) => (
                 <a href={url(`/people/${p.slug}/`)} title={speakerName(p, locale)}>
                   <span class="portrait">
@@ -478,7 +478,7 @@ const detailAlternates =
           </figure>
         ) : cover ? (
           <figure class="session-visual">
-            <img class="session-original" src={cover} alt={coverAlt} fetchpriority="high" />
+            <img class="session-original" src={cover} alt={coverAlt} fetchpriority="high" sizes="(max-width: 900px) 92vw, 440px" />
             <figcaption>
               <span>{t('活动海报', 'Event poster')}</span>
               <time datetime={dateISO}>{dateText}</time>
@@ -487,7 +487,7 @@ const detailAlternates =
         ) : (
           <figure class="session-visual session-visual-portraits">
             <div class="session-visual-stage">
-              <img class="archive-oil" alt="" src="/images/studio/art-events-teal-coral.jpg" />
+              <img class="archive-oil" alt="" src="/images/studio/art-events-teal-coral-sm.webp" decoding="async" />
               {matchedSpeakers.slice(0, 3).map((p) => (
                 <a href={url(`/people/${p.slug}/`)} title={speakerName(p, locale)}>
                   <span class="portrait">

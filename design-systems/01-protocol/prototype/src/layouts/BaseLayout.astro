@@ -143,14 +143,39 @@ const needsLegacyCss =
     {jsonLdList.map((schema) => (
       <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     ))}
-    {needsLegacyCss && <link rel="stylesheet" href="/assets/subpages-legacy.min.css?v=3" />}
-    <script is:inline src="/assets/v2.js" defer></script>
-    <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga4MeasurementId}`} />
+    {needsLegacyCss && <link rel="stylesheet" href="/assets/subpages-legacy.min.css?v=4" />}
+    <script is:inline src="/assets/v2.min.js?v=4" defer></script>
+    <script is:inline type="speculationrules">
+      {"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/api/*","/auth/*","/*.xml","/*.ics","/*.json","/*.md","/tokenrank/user/*","/en/tokenrank/user/*"]}},{"not":{"selector_matches":"[target=_blank],[download],[data-no-prefetch]"}}]},"eagerness":"moderate"}]}
+    </script>
     <script is:inline define:vars={{ ga4MeasurementId }}>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      window.gtag = gtag;
       gtag('js', new Date());
       gtag('config', ga4MeasurementId);
+      (() => {
+        let gaLoaded = false;
+        const loadGa = () => {
+          if (gaLoaded) return;
+          gaLoaded = true;
+          const s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ga4MeasurementId;
+          document.head.appendChild(s);
+        };
+        const scheduleGa = () => {
+          setTimeout(() => {
+            if ('requestIdleCallback' in window) requestIdleCallback(loadGa, { timeout: 2000 });
+            else loadGa();
+          }, 1200);
+        };
+        if (document.readyState === 'complete') scheduleGa();
+        else addEventListener('load', scheduleGa, { once: true });
+        addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') loadGa();
+        }, { once: true });
+      })();
       document.addEventListener('click', (e) => {
         const el = e.target instanceof Element ? e.target.closest('button, a') : null;
         if (!el || typeof window.gtag !== 'function') return;
@@ -179,8 +204,8 @@ const needsLegacyCss =
     </script>
   </head>
   <body class={isHome ? 'is-home' : ''}>
-    {needsToolsCss && <link rel="stylesheet" href="/assets/v2-tools.min.css?v=3" />}
-    {needsArticlesCss && <link rel="stylesheet" href="/assets/v2-articles.min.css?v=3" />}
+    {needsToolsCss && <link rel="stylesheet" href="/assets/v2-tools.min.css?v=4" />}
+    {needsArticlesCss && <link rel="stylesheet" href="/assets/v2-articles.min.css?v=4" />}
     <a class="skip" href="#main-content">{locale === 'zh' ? '跳至正文' : 'Skip to content'}</a>
     <Header
       locale={locale}

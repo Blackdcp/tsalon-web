@@ -11,6 +11,7 @@ if (!existsSync(join(repositoryRoot, 'vercel.json'))) throw new Error('Cannot lo
 // Keep route-split minified CSS bundles in public/assets synchronized with assets/*.css via spec-compliant esbuild
 const esbuild = createRequire(join(siteRoot, 'package.json'))('esbuild');
 const minifyCss = (css) => esbuild.transformSync(css, { loader: 'css', minify: true }).code.trim();
+const minifyJs = (js) => esbuild.transformSync(js, { loader: 'js', minify: true, target: 'es2020' }).code.trim();
 const assetsDir = join(siteRoot, 'assets');
 const publicAssetsDir = join(siteRoot, 'public/assets');
 mkdirSync(publicAssetsDir, { recursive: true });
@@ -19,6 +20,7 @@ const pagesRaw = readFileSync(join(assetsDir, 'pages.css'), 'utf8').replace(/@im
 writeFileSync(join(publicAssetsDir, 'subpages-legacy.min.css'), minifyCss(`${compRaw}\n${pagesRaw}`));
 writeFileSync(join(publicAssetsDir, 'v2-tools.min.css'), minifyCss(readFileSync(join(assetsDir, 'v2-tools.css'), 'utf8')));
 writeFileSync(join(publicAssetsDir, 'v2-articles.min.css'), minifyCss(readFileSync(join(assetsDir, 'v2-articles.css'), 'utf8')));
+writeFileSync(join(publicAssetsDir, 'v2.min.js'), minifyJs(readFileSync(join(publicAssetsDir, 'v2.js'), 'utf8')));
 const localOutput = join(siteRoot, '.vercel/output');
 const deployOutput = join(repositoryRoot, '.vercel/output');
 for (const target of [localOutput, deployOutput]) {
@@ -38,6 +40,7 @@ const run = (...args) => {
 };
 // Only generated output is replaced; local Vercel project settings are preserved.
 rmSync(localOutput, { recursive: true, force: true });
+run('scripts/optimize-images.mjs');
 run('scripts/content-i18n-check.mjs');
 run('node_modules/astro/bin/astro.mjs', 'check');
 run('node_modules/astro/bin/astro.mjs', 'build');

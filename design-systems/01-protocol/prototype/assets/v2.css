@@ -1326,13 +1326,13 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .stat-value{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .stat-display{display:flex;align-items:baseline;justify-content:center;white-space:nowrap}
 .stat-reel{display:inline-block;height:1em;overflow:clip;vertical-align:bottom}
-.stat-wheel{display:block;transform:translateY(calc(-100% + 1em))}
+.stat-wheel{display:block;transform:translate3d(0,calc(-100% + 1em),0)}
 .stat-wheel>span{display:block;height:1em}
 .stat-comma{align-self:end}
 .stat-plus{align-self:start;font-size:.42em;margin:.26em 0 0 .09em;color:#7c818a;letter-spacing:-.035em}
 .stat-unit{font-size:.38em;font-weight:720;margin-inline-start:.22em;letter-spacing:-.035em}
-.stat.is-rolling .stat-wheel{animation:stat-roll calc(940ms + var(--digit)*54ms) var(--ease) calc(var(--digit)*36ms) both}
-@keyframes stat-roll{from{transform:translateY(0)}}
+.stat.is-rolling .stat-wheel{will-change:transform;animation:stat-roll calc(940ms + var(--digit)*54ms) var(--ease) calc(var(--digit)*36ms) both}
+@keyframes stat-roll{from{transform:translate3d(0,0,0)}}
 .stat-copy{margin-top:clamp(12px,1.65vw,20px)}
 .stat-copy strong{display:block;font-size:clamp(14px,1.45vw,20px);font-weight:670;line-height:1.5}
 .stat-copy p{color:var(--muted);font-size:clamp(12px,1vw,14px);line-height:1.55;margin-top:8px;text-wrap:balance}
@@ -1473,9 +1473,9 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
     .questions{margin-top:15px;min-height:74px}
     .questions p{font-size:18px}
   }
-  .glider-layer{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:clip}
+  .glider-layer{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:clip;contain:strict}
   #glider-trail{position:absolute;inset:0;width:100%;height:100%}
-  #t-glider{position:absolute;top:0;left:0;width:40px;height:40px;border-radius:50%;will-change:transform;
+  #t-glider{position:absolute;top:0;left:0;width:40px;height:40px;border-radius:50%;will-change:transform;contain:layout style paint;
     background:radial-gradient(ellipse at 36% -14%,#fff3,transparent 65%),var(--stone,#0a0b0d);
     color:var(--glyph,white);box-shadow:inset 0 1px 1.5px #fff5,inset 0 -1px 2px #0002,0 4px 12px #0a0b0d1c}
   #t-glider svg{width:100%;height:100%}
@@ -1483,6 +1483,9 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 }
 @keyframes glider-float{from{transform:translate3d(0,-2.5px,0)}to{transform:translate3d(0,2.5px,0)}}
 @media(max-width:1023px),(prefers-reduced-motion:reduce){.glider-layer{display:none}}
+@media(max-width:1023px){
+  .is-home .theatre,.is-home .decade,.is-home .partners,.is-home .invitation{content-visibility:auto;contain-intrinsic-size:auto 720px}
+}
 
 
 /* Harmonize preserved live SSR tools (WhenReset, TokenRank, Calculator, Errors, Compare, Reports, Templates) */

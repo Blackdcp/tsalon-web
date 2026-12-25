@@ -188,7 +188,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
       </header>
       {hasCustomCover ? (
         <figure class="wr-hero-cover">
-          <img src={article.data.cover} alt={cleanHeading} width="1200" height="630" loading="eager" decoding="async" fetchpriority="high" />
+          <img src={article.data.cover} alt={cleanHeading} width="1200" height="630" loading="eager" decoding="async" fetchpriority="high" sizes="(max-width: 1120px) 94vw, 1080px" />
         </figure>
       ) : <hr class="wr-hairline" />}
     </div>
@@ -312,7 +312,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
               return (
                 <a href={url(`/articles/${id}/`)}>
                   <div class="wr-frame" data-art={custom ? undefined : dom} aria-hidden="true">
-                    {custom ? <img src={data.cover} alt="" width="640" height="360" loading="lazy" decoding="async" /> : <span>T / {date.slice(0, 4)}</span>}
+                    {custom ? <img src={data.cover} alt="" width="640" height="360" loading="lazy" decoding="async" sizes="(max-width: 820px) 92vw, 360px" /> : <span>T / {date.slice(0, 4)}</span>}
                   </div>
                   <time datetime={date}>{date.replaceAll('-', '.')}</time>
                   <h3>{data.title.trim().replace(/[。.．]+$/, '')}</h3>

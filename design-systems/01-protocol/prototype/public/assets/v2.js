@@ -5,20 +5,75 @@ const en=document.documentElement.lang==='en', t=(zh,eng)=>en?eng:zh
 const header=$('#mast'), menu=$('.menu'), dialog=$('#search'), input=$('#search input'), hits=$('.hits')
 const paths=all('[data-dark]'), logoLink=$('.lang')
 logoLink?.addEventListener('click',()=>{logoLink.search=location.search;logoLink.hash=location.hash})
-let ticking=false
+let darkRanges=[],ticking=false,measureRaf=0,lastRaised=null,lastNight=null
 function paint(){
   ticking=false
-  header.classList.toggle('raised',scrollY>8)
-  header.classList.toggle('night',paths.some(el=>{
-    const r=el.getBoundingClientRect()
-    return r.top<=72&&r.bottom>=52
-  }))
+  const y=scrollY,raised=y>8
+  const yTop=y+52,yBot=y+72
+  const night=darkRanges.some(b=>b[0]<=yBot&&b[1]>=yTop)
+  if(raised!==lastRaised){lastRaised=raised;header.classList.toggle('raised',raised)}
+  if(night!==lastNight){lastNight=night;header.classList.toggle('night',night)}
 }
-function schedule(){if(!ticking)requestAnimationFrame(paint);ticking=true}
+function measureHeader(){
+  measureRaf=0
+  const y=scrollY
+  darkRanges=paths.map(el=>{const r=el.getBoundingClientRect();return [r.top+y,r.bottom+y]})
+  paint()
+}
+function schedule(){if(!ticking){ticking=true;requestAnimationFrame(paint)}}
+function scheduleMeasure(){if(!measureRaf)measureRaf=requestAnimationFrame(measureHeader)}
 addEventListener('scroll',schedule,{passive:true})
-addEventListener('resize',schedule)
-addEventListener('pageshow',schedule)
-paint()
+addEventListener('resize',scheduleMeasure)
+addEventListener('pageshow',measureHeader)
+if(paths.length&&window.ResizeObserver){
+  const ro=new ResizeObserver(scheduleMeasure)
+  const mainEl=$('#main-content')||document.body
+  ro.observe(mainEl)
+}
+measureHeader()
+
+// Route-split subpage CSS pre-warmer + Safari/Firefox hover prefetch fallback
+;(()=>{
+  const conn=navigator.connection
+  if(conn?.saveData||/2g/.test(conn?.effectiveType||''))return
+  const nativeSpec=Boolean(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('speculationrules'))
+  const seenDocs=new Set(),seenCss=new Set()
+  const skipDoc=/^\/(api|auth)\/|\.(xml|ics|json|md)(?:$|\?)|\/tokenrank\/user\//i
+  const toolSegs=new Set(['tools','submit','mcp','whenreset','tokenrank','calculator','compare','errors','reports','templates','privacy','terms'])
+  const prewarmCss=href=>{
+    if(seenCss.has(href)||document.querySelector(`link[href="${href}"]`))return
+    seenCss.add(href)
+    const l=document.createElement('link')
+    l.rel='prefetch';l.as='style';l.href=href;document.head.appendChild(l)
+  }
+  const warmRoute=a=>{
+    if(!a||a.target==='_blank'||a.hasAttribute('download')||a.hasAttribute('data-no-prefetch'))return
+    let u
+    try{u=new URL(a.href,location.href)}catch{return}
+    if(u.origin!==location.origin)return
+    const clean=u.pathname.replace(/^\/en(?=\/|$)/,'')||'/'
+    const seg=clean.replace(/^\/+|\/+$/g,'').split('/')[0]||''
+    if(seg==='articles'||seg==='topics'||seg==='tools')prewarmCss('/assets/v2-articles.min.css?v=4')
+    if(toolSegs.has(seg)){prewarmCss('/assets/v2-tools.min.css?v=4');prewarmCss('/assets/subpages-legacy.min.css?v=4')}
+    else if((seg==='events'&&clean!=='/events/')||seg==='recordings')prewarmCss('/assets/subpages-legacy.min.css?v=4')
+    if(nativeSpec||seenDocs.size>=16||(u.pathname===location.pathname&&u.search===location.search)||skipDoc.test(u.pathname))return
+    const key=u.pathname+u.search
+    if(seenDocs.has(key))return
+    seenDocs.add(key)
+    const l=document.createElement('link')
+    l.rel='prefetch';l.href=key;document.head.appendChild(l)
+  }
+  let hoverTimer=0
+  document.addEventListener('pointerover',e=>{
+    const a=e.target instanceof Element?e.target.closest('a[href]'):null
+    clearTimeout(hoverTimer)
+    if(a)hoverTimer=setTimeout(()=>warmRoute(a),65)
+  },{passive:true})
+  document.addEventListener('pointerdown',e=>{
+    const a=e.target instanceof Element?e.target.closest('a[href]'):null
+    if(a)warmRoute(a)
+  },{passive:true})
+})()
 function toggle(open){menu.setAttribute('aria-expanded',String(open));header.classList.toggle('expanded',open)}
 menu&&(menu.onclick=()=>toggle(!header.classList.contains('expanded')))
 document.addEventListener('click',e=>{if(menu&&!menu.contains(e.target))toggle(false)})
@@ -221,16 +276,28 @@ if(article) {
     try{ return document.getElementById(decodeURIComponent(raw)) || document.getElementById(raw) }
     catch{ return document.getElementById(raw) }
   })
-  let frame=0,active=-1
+  let frame=0,measureFrame=0,active=-1,proseBottom=0,headingTops=[],lastPermille=-1
+  function measureArticle(){
+    measureFrame=0
+    if(!prose)return
+    const y=scrollY
+    proseBottom=y+prose.getBoundingClientRect().bottom
+    headingTops=headings.map(h=>h?y+h.getBoundingClientRect().top:Infinity)
+    draw()
+  }
   function draw(){
     frame=0
     if(!prose) return
-    const box=prose.getBoundingClientRect()
-    const end=Math.max(1,scrollY+box.bottom-innerHeight+100)
+    const end=Math.max(1,proseBottom-innerHeight+100)
     const ratio=Math.max(0,Math.min(1,scrollY/end))
-    for(const indicator of indicators) indicator.style.transform='scaleX('+ratio+')'
+    const permille=Math.round(ratio*1000)
+    if(permille!==lastPermille){
+      lastPermille=permille
+      for(const indicator of indicators) indicator.style.transform='scaleX('+ratio+')'
+    }
     if(!contents || !items.length) return
-    let i=headings.findLastIndex(h=>h && h.getBoundingClientRect().top<=innerHeight*.28)
+    const threshold=scrollY+innerHeight*.28
+    let i=headingTops.findLastIndex(top=>top<=threshold)
     if(ratio>=1) i=headings.length-1
     if(active===i) return
     items[active]?.removeAttribute('aria-current')
@@ -244,10 +311,12 @@ if(article) {
     }
   }
   function schedule(){ if(!frame) frame=requestAnimationFrame(draw) }
+  function scheduleMeasure(){ if(!measureFrame) measureFrame=requestAnimationFrame(measureArticle) }
   addEventListener('scroll',schedule,{passive:true})
-  addEventListener('resize',schedule)
-  addEventListener('pageshow',schedule)
-  draw()
+  addEventListener('resize',scheduleMeasure)
+  addEventListener('pageshow',measureArticle)
+  if(prose&&window.ResizeObserver) new ResizeObserver(scheduleMeasure).observe(prose)
+  measureArticle()
 }
 
 })();
@@ -418,12 +487,13 @@ if(directory) {
   const buttons = [...directory.querySelectorAll('.tools-filters button')]
   const empty = directory.querySelector('.tools-empty')
   const params = new URLSearchParams(location.search)
-  const cards = [...directory.querySelectorAll('.tool-card')].map(card=>{
+  const toCardEntry = card => {
     const details = card.querySelector('details')
     const heading = [card.dataset.label,card.dataset.search,card.querySelector('.tool-main').textContent,card.querySelector('small')?.textContent].filter(Boolean).join(' ').toLowerCase()
     return {card, details, heading, index:heading+' '+(details?.textContent.toLowerCase() || '')}
-  })
-  let category = buttons.find(b=>b.dataset.category===params.get('category'))?.dataset.category || 'all'
+  }
+  const cards = [...directory.querySelectorAll('.tool-card')].map(toCardEntry)
+  let category = buttons.find(b=>!b.hidden&&b.dataset.category===params.get('category'))?.dataset.category || 'all'
   search.value = params.get('q') || ''
   function filterTools() {
     const terms = search.value.toLowerCase().trim().split(/\s+/)
@@ -456,6 +526,78 @@ if(directory) {
     search.focus()
   })
   filterTools()
+
+  // Progressive background refresh from edge-cached /tools/catalog.json so /tools/ stays 100% static HTML
+  const syncCommunityTools = async () => {
+    const makersGrid = directory.querySelector('[data-makers-grid]')
+    if (!makersGrid) return
+    try {
+      const res = await fetch('/tools/catalog.json')
+      if (!res.ok) return
+      const payload = await res.json()
+      const list = Array.isArray(payload?.communityTools) ? payload.communityTools : []
+      if (!list.length) return
+      const catBtn = directory.querySelector('.tools-filters [data-category="3"]')
+      const seen = new Set([...makersGrid.querySelectorAll('[data-tool-slug]')].map(el => el.dataset.toolSlug))
+      const pricingMap = {
+        open_source: ['开源免费', 'Open source'],
+        free: ['免费', 'Free'],
+        freemium: ['有免费层', 'Freemium'],
+        paid: ['付费', 'Paid'],
+        beta: ['公测中', 'Beta'],
+      }
+      const localClean = v => (english && /[\u4e00-\u9fff]/.test(v || '') ? '' : String(v || '').trim())
+      const codeIcon = '<span class="tool-icon" data-symbol="code" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg></span>'
+      let added = false
+      for (const item of list) {
+        if (!item?.slug || seen.has(item.slug)) continue
+        seen.add(item.slug)
+        const pText = item.pricing ? (pricingMap[item.pricing]?.[english ? 1 : 0] || '') : ''
+        const nStars = typeof item.githubStars === 'number' && item.githubStars > 0 ? item.githubStars : 0
+        const stars = nStars ? (nStars >= 1000 ? `${(nStars / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(nStars)) : ''
+        const alts = (Array.isArray(item.alternatives) ? item.alternatives : []).map(localClean).filter(Boolean)
+        const plats = (Array.isArray(item.platforms) ? item.platforms : []).map(localClean).filter(Boolean)
+        const article = document.createElement('article')
+        article.className = 'tool-card'
+        article.dataset.toolSlug = item.slug
+        article.dataset.category = '3'
+        article.dataset.label = t('社区推荐工具', 'Community tools')
+        article.dataset.search = [item.category, item.pricing, pText, localClean(item.license), localClean(item.language), ...alts, ...plats, localClean(item.differentiation)].filter(Boolean).join(' ')
+        const mainLink = document.createElement('a')
+        mainLink.className = 'tool-main'
+        mainLink.href = (english ? '/en/tools/' : '/tools/') + encodeURIComponent(item.slug) + '/'
+        const h3 = document.createElement('h3')
+        h3.innerHTML = codeIcon
+        h3.append(' ' + (localClean(item.name) || item.slug).replace(/[.。]+$/, ''))
+        const p = document.createElement('p')
+        p.textContent = english ? (localClean(item.taglineEn) || localClean(item.tagline) || 'View this community tool') : String(item.tagline || '')
+        mainLink.append(h3, p)
+        const foot = document.createElement('div')
+        foot.className = 'maker-card-foot'
+        const small = document.createElement('small')
+        small.textContent = alts.length ? t(`可替代 ${alts.slice(0, 2).join(' / ')}`, `Alt to ${alts.slice(0, 2).join(' / ')}`) : t('社区精选推荐', 'Community pick')
+        const meta = document.createElement('div')
+        meta.className = 'maker-card-meta'
+        if (item.featured) { const s = document.createElement('span'); s.className = 'maker-tag is-pick'; s.textContent = t('精选', 'Pick'); meta.append(s) }
+        if (pText) { const s = document.createElement('span'); s.className = 'maker-tag'; s.textContent = pText; meta.append(s) }
+        if (stars) { const s = document.createElement('span'); s.className = 'maker-tag'; s.textContent = `★ ${stars}`; meta.append(s) }
+        foot.append(small, meta)
+        article.append(mainLink, foot)
+        makersGrid.append(article)
+        cards.push(toCardEntry(article))
+        added = true
+      }
+      makersGrid.hidden = false
+      if (catBtn) catBtn.hidden = false
+      if (new URLSearchParams(location.search).get('category') === '3' && category === 'all') {
+        category = '3'
+        added = true
+      }
+      if (added) filterTools()
+    } catch {}
+  }
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 180))
+  idle(syncCommunityTools)
 }
 
 document.querySelectorAll('[data-lab-filterable]').forEach(group=>{
@@ -818,18 +960,29 @@ const reelObserver=new IntersectionObserver(entries=>{
   }
 },{threshold:.35})
 all('.stat').forEach(stat=>reelObserver.observe(stat))
-let ticking=false
+let ticking=false,sceneMeasureRaf=0,sceneTops=[]
+function measureScenes(){
+  sceneMeasureRaf=0
+  const y=scrollY
+  sceneTops=scenes.map(s=>s.getBoundingClientRect().top+y)
+  frame()
+}
 function frame(){
   ticking=false
-  const focus=innerHeight/2+36
-  chooseScene(scenes.reduce((i,s,j)=>s.getBoundingClientRect().top<=focus?j:i,0))
+  const focusY=scrollY+innerHeight/2+36
+  chooseScene(sceneTops.reduce((i,top,j)=>top<=focusY?j:i,0))
 }
-function request(){if(!ticking)requestAnimationFrame(frame);ticking=true}
-arrange();frame()
-compact.addEventListener('change',()=>{arrange();request()})
+function request(){if(!ticking){ticking=true;requestAnimationFrame(frame)}}
+function requestMeasure(){if(!sceneMeasureRaf)sceneMeasureRaf=requestAnimationFrame(measureScenes)}
+arrange();measureScenes()
+compact.addEventListener('change',()=>{arrange();requestMeasure()})
 addEventListener('scroll',request,{passive:true})
-addEventListener('resize',request)
-addEventListener('load',request)
+addEventListener('resize',requestMeasure)
+addEventListener('load',measureScenes)
+if(window.ResizeObserver){
+  const grid=$('.story-grid')
+  if(grid)new ResizeObserver(requestMeasure).observe(grid)
+}
 
 })();
 // --- glider.js ---
@@ -845,7 +998,11 @@ const box=selector=>{
   const {top,bottom,left,right}=document.querySelector(selector).getBoundingClientRect()
   return {top:top+scrollY,bottom:bottom+scrollY,left,right}
 }
-let keys, night, fade, ctx, raf=0, measureRaf=0, last=0, position=0, tail=[], painted=false, lastLightPct=-1, lastCw=0, lastCh=0
+const PALETTE=Array.from({length:101},(_,p)=>{
+  const l=p/100
+  return 'rgb('+[10,11,13].map(n=>Math.round(n+(255-n)*l)).join(',')+')'
+})
+let keys, night, fade, ctx, raf=0, measureRaf=0, last=0, position=0, tail=[], painted=false, lastLightPct=-1, lastResting=null, lastCw=0, lastCh=0
 function measure(){
   measureRaf=0
   if(!enabled.matches)return
@@ -906,6 +1063,7 @@ function measure(){
   for(let i=1;i<keys.length;i++)keys[i].s=Math.max(keys[i-1].s+1,keys[i].s)
   const scale=Math.min(devicePixelRatio,2)
   const cw=Math.round(w*scale), ch=Math.round(h*scale)
+  const widthChanged=!ctx||cw!==lastCw
   if(!ctx||cw!==lastCw||ch!==lastCh){
     lastCw=cw;lastCh=ch
     canvas.width=cw
@@ -914,7 +1072,7 @@ function measure(){
     ctx.setTransform(scale,0,0,scale,0,0)
     painted=false
   }
-  tail=[];position=scrollY
+  if(widthChanged){tail=[];position=scrollY}
   queue()
 }
 function point(s){
@@ -935,7 +1093,7 @@ function drawTrail(time){
   if(painted)ctx.clearRect(0,0,canvas.width,canvas.height)
   painted=false
   if(tail.length<2)return
-  let distance=0,next=25
+  let distance=0,next=25,lastFillIdx=-1
   for(let i=tail.length-1;i>0&&next<345;i--){
     const a=tail[i],b=tail[i-1], dx=b.x-a.x,dy=b.y-a.y, length=Math.hypot(dx,dy)
     if(!length)continue
@@ -944,8 +1102,8 @@ function drawTrail(time){
       const x=a.x+dx*k,y=a.y+dy*k,age=time-a.time+(a.time-b.time)*k
       const energy=(1-smooth(clamp(age/460)))*(1-next/360)
       if(y-scrollY<94||y-scrollY>innerHeight+20||energy<.025)continue
-      const light=polarity(y)
-      ctx.fillStyle='rgb('+[10,11,13].map(n=>Math.round(n+(255-n)*light)).join(',')+')'
+      const fillIdx=Math.round(polarity(y)*100)
+      if(fillIdx!==lastFillIdx){lastFillIdx=fillIdx;ctx.fillStyle=PALETTE[fillIdx]}
       for(let row=-2;row<=2;row++){
         const weight=1-Math.abs(row)*.22
         const offset=row*(5+3*(1-energy))
@@ -987,7 +1145,11 @@ function frame(time){
   }
   drawTrail(time)
   const moving=position!==scrollY||tail.length>1
-  badge.classList.toggle('resting',rest>.05&&!moving)
+  const isResting=rest>.05&&!moving
+  if(isResting!==lastResting){
+    lastResting=isResting
+    badge.classList.toggle('resting',isResting)
+  }
   if(moving)queue()
 }
 function queue(){if(!raf&&enabled.matches)raf=requestAnimationFrame(frame)}

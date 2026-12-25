@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -6,6 +6,14 @@ const siteRoot = fileURLToPath(new URL('../', import.meta.url));
 const publicRoot = join(siteRoot, 'public');
 const targets = [join(siteRoot, 'dist/client'), join(siteRoot, '.vercel/output/static')];
 const dimCache = new Map();
+const variantCache = new Map();
+
+// Keep WeChat QR images in native PNG/JPEG so WeChat built-in browser long-press scan works reliably
+const PRESERVE_FORMAT_SRCS = new Set([
+  '/images/connect/wechat-cooperation-qr.png',
+  '/images/connect/wechat-official.jpg',
+  '/images/connect/wechat-cooperation.jpeg',
+]);
 
 function parsePng(buf) {
   if (buf.length < 24 || buf.readUInt32BE(0) !== 0x89504e47) return null;
@@ -97,6 +105,39 @@ export function readLocalImageDimensions(src) {
   }
 }
 
+function resolveOptimizedVariant(rawSrc) {
+  const cleanSrc = decodeURIComponent(rawSrc.split(/[?#]/)[0]);
+  if (variantCache.has(cleanSrc)) return variantCache.get(cleanSrc);
+
+  if (PRESERVE_FORMAT_SRCS.has(cleanSrc)) {
+    const result = { src: cleanSrc, thumbSrc: null };
+    variantCache.set(cleanSrc, result);
+    return result;
+  }
+
+  const stemSrc = cleanSrc.replace(/\.(?:png|jpe?g|webp)$/i, '');
+  let bestSrc = cleanSrc;
+
+  if (/\.(?:png|jpe?g)$/i.test(cleanSrc)) {
+    const origPath = join(publicRoot, cleanSrc.replace(/^\/+/, ''));
+    const webpSrc = `${stemSrc}.webp`;
+    const webpPath = join(publicRoot, webpSrc.replace(/^\/+/, ''));
+    if (existsSync(webpPath) && existsSync(origPath)) {
+      if (statSync(webpPath).size < statSync(origPath).size) {
+        bestSrc = webpSrc;
+      }
+    }
+  }
+
+  const thumbCandidate = `${stemSrc}-640w.webp`;
+  const thumbPath = join(publicRoot, thumbCandidate.replace(/^\/+/, ''));
+  const thumbSrc = bestSrc.endsWith('.webp') && existsSync(thumbPath) ? thumbCandidate : null;
+
+  const result = { src: bestSrc, thumbSrc };
+  variantCache.set(cleanSrc, result);
+  return result;
+}
+
 function walkHtml(dir, list = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
@@ -108,49 +149,84 @@ function walkHtml(dir, list = []) {
 
 function enrichHtmlImages(html) {
   let enriched = 0;
-  const next = html.replace(/<img\b[^>]*>/gi, (tag) => {
-    const srcMatch = /\bsrc=["'](\/images\/[^"']+)["']/i.exec(tag);
-    if (!srcMatch) return tag;
+  let webpRewritten = 0;
+  const next = html.replace(/<img\b[^>]*>/gi, (origTag) => {
+    const srcMatch = /\bsrc=(["'])(\/images\/[^"']+)\1/i.exec(origTag);
+    if (!srcMatch) return origTag;
+
+    const quote = srcMatch[1];
+    const origSrc = srcMatch[2];
+    const isPortraitCrop = /\bstyle=["'][^"']*\b(?:left|top)\s*:/i.test(origTag);
+
+    let tag = origTag;
+    let activeSrc = origSrc;
+    let activeThumb = null;
+
+    if (!isPortraitCrop) {
+      const { src, thumbSrc } = resolveOptimizedVariant(origSrc);
+      activeSrc = src;
+      activeThumb = thumbSrc;
+      if (activeSrc !== origSrc) {
+        tag = tag.replace(srcMatch[0], `src=${quote}${activeSrc}${quote}`);
+        webpRewritten++;
+      }
+    }
 
     const hasWidth = /\bwidth=/i.test(tag);
     const hasHeight = /\bheight=/i.test(tag);
-    // Preserve custom absolute-crop portrait images that calculate intrinsic ratios via inline style
-    const isPortraitCrop = /\bstyle=["'][^"']*\b(?:left|top)\s*:/i.test(tag);
+    const hasSrcset = /\bsrcset=/i.test(tag);
+    const hasSizes = /\bsizes=/i.test(tag);
+    const isHighPriority = /\bfetchpriority=["']high["']/i.test(tag);
+    const dims = !isPortraitCrop ? readLocalImageDimensions(activeSrc) : null;
 
     const additions = [];
-    if (!hasWidth && !hasHeight && !isPortraitCrop) {
-      const dims = readLocalImageDimensions(srcMatch[1]);
-      if (dims) {
-        additions.push(`width="${dims.width}"`, `height="${dims.height}"`);
+    if (!hasWidth && !hasHeight && dims) {
+      additions.push(`width="${dims.width}"`, `height="${dims.height}"`);
+    }
+    if (activeThumb && !hasSrcset && dims && dims.width > 680) {
+      const thumbDims = readLocalImageDimensions(activeThumb);
+      const thumbW = thumbDims?.width ?? 640;
+      additions.push(`srcset="${activeThumb} ${thumbW}w, ${activeSrc} ${dims.width}w"`);
+      if (!hasSizes) {
+        additions.push(
+          isHighPriority
+            ? 'sizes="(max-width: 1120px) 94vw, 1080px"'
+            : 'sizes="(max-width: 760px) 92vw, 700px"',
+        );
       }
     }
     if (!/\bdecoding=/i.test(tag)) {
       additions.push('decoding="async"');
     }
-    if (!/\bloading=/i.test(tag) && !/\bfetchpriority=["']high["']/i.test(tag)) {
+    if (!/\bloading=/i.test(tag) && !isHighPriority) {
       additions.push('loading="lazy"');
     }
 
-    if (additions.length === 0) return tag;
+    if (additions.length === 0 && tag === origTag) return origTag;
     enriched++;
+    if (additions.length === 0) return tag;
     return tag.replace(/\s*\/?>$/, (ending) => ` ${additions.join(' ')}${ending}`);
   });
-  return { html: next, enriched };
+  return { html: next, enriched, webpRewritten };
 }
 
 let filesUpdated = 0;
 let imagesEnriched = 0;
+let imagesWebp = 0;
 for (const dir of targets) {
   if (!existsSync(dir)) continue;
   for (const fp of walkHtml(dir)) {
     const orig = readFileSync(fp, 'utf8');
-    const { html, enriched } = enrichHtmlImages(orig);
-    if (enriched > 0) {
+    const { html, enriched, webpRewritten } = enrichHtmlImages(orig);
+    if (enriched > 0 || html !== orig) {
       writeFileSync(fp, html, 'utf8');
       filesUpdated++;
       imagesEnriched += enriched;
+      imagesWebp += webpRewritten;
     }
   }
 }
 
-console.log(`postbuild-image-dims: enriched ${imagesEnriched} <img> tags across ${filesUpdated} HTML files.`);
+console.log(
+  `postbuild-image-dims: enriched ${imagesEnriched} <img> tags (${imagesWebp} upgraded to WebP/srcset) across ${filesUpdated} HTML files.`,
+);

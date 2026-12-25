@@ -300,13 +300,14 @@ const hubAlternates = [
                     class="archive-oil archive-poster"
                     alt={item.title}
                     src={item.poster}
+                    sizes="(max-width: 890px) 92vw, 370px"
                     loading="lazy"
                   />
                 ) : (
                   <img
                     class="archive-oil"
                     alt=""
-                    src={`/images/studio/art-${artFiles[item.artIdx]}.jpg`}
+                    src={`/images/studio/art-${artFiles[item.artIdx]}-sm.webp`}
                     style={`object-position:50% ${15 + ((i * 27) % 78)}%`}
                     loading="lazy"
                   />
@@ -352,7 +353,7 @@ const hubAlternates = [
                 data-filter={citySlug(photo.data.city)}
                 hidden={initialView !== 'gallery'}
               >
-                <img loading="lazy" src={photo.data.cover} alt={photoAlt} />
+                <img loading="lazy" src={photo.data.cover} alt={photoAlt} sizes="(max-width: 890px) 92vw, 370px" />
                 <span class="session-meta">{[photo.data.year, photoCity].filter(Boolean).join(' · ')}</span>
                 <strong>{photoTitle}</strong>
               </button>

@@ -39,8 +39,6 @@ const formatStars = (n?: number) => {
   return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n);
 };
 
-const visibleCategories = communityTools.length > 0 ? TOOL_CATEGORIES : TOOL_CATEGORIES.slice(0, 3);
-
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
@@ -78,8 +76,15 @@ const jsonLd = {
 
       <div class="tools-filters" role="group" aria-label={t('工具分类', 'Categories')}>
         <button type="button" aria-pressed="true" data-category="all">{t('全部', 'All')}</button>
-        {visibleCategories.map((cat) => (
-          <button type="button" aria-pressed="false" data-category={cat.id}>{en ? cat.en : cat.zh}</button>
+        {TOOL_CATEGORIES.map((cat) => (
+          <button
+            type="button"
+            aria-pressed="false"
+            data-category={cat.id}
+            hidden={cat.id === '3' && communityTools.length === 0}
+          >
+            {en ? cat.en : cat.zh}
+          </button>
         ))}
       </div>
     </section>
@@ -149,57 +154,56 @@ const jsonLd = {
         })}
       </div>
 
-      {communityTools.length > 0 && (
-        <div class="catalog-grid makers">
-          <h2>{t('同行作品与社区精选', 'Community makers & curated picks')}</h2>
-          {communityTools.map((tool) => {
-            const pText = pricingBadgeText(tool.pricing);
-            const stars = formatStars(tool.githubStars);
-            const visibleAlts = (tool.alternatives ?? []).map((a) => localText(a)).filter(Boolean);
-            const searchMeta = [
-              tool.category,
-              tool.pricing,
-              pText,
-              localText(tool.license),
-              localText(tool.language),
-              ...visibleAlts,
-              ...(tool.platforms ?? []).map((p) => localText(p)),
-              localText(tool.differentiation),
-            ]
-              .filter(Boolean)
-              .join(' ');
-            return (
-              <article
-                class="tool-card"
-                data-category="3"
-                data-label={t('社区推荐工具', 'Community tools')}
-                data-search={searchMeta}
-              >
-                <a class="tool-main" href={url(`/tools/${tool.slug}/`)}>
-                  <h3>
-                    <Fragment set:html={toolIconSvg('code')} />
-                    {(localText(tool.name) || tool.slug).replace(/[.。]+$/, '')}
-                  </h3>
-                  <p>{en ? localText(tool.taglineEn) || localText(tool.tagline) || 'View this community tool' : tool.tagline}</p>
-                </a>
-                <div class="maker-card-foot">
-                  <small>
-                    {localText(tool.maker) ||
-                      (visibleAlts.length
-                        ? t(`可替代 ${visibleAlts.slice(0, 2).join(' / ')}`, `Alt to ${visibleAlts.slice(0, 2).join(' / ')}`)
-                        : t('社区精选推荐', 'Community pick'))}
-                  </small>
-                  <div class="maker-card-meta">
-                    {tool.featured && <span class="maker-tag is-pick">{t('精选', 'Pick')}</span>}
-                    {pText && <span class="maker-tag">{pText}</span>}
-                    {stars && <span class="maker-tag">★ {stars}</span>}
-                  </div>
+      <div class="catalog-grid makers" data-makers-grid hidden={communityTools.length === 0}>
+        <h2>{t('同行作品与社区精选', 'Community makers & curated picks')}</h2>
+        {communityTools.map((tool) => {
+          const pText = pricingBadgeText(tool.pricing);
+          const stars = formatStars(tool.githubStars);
+          const visibleAlts = (tool.alternatives ?? []).map((a) => localText(a)).filter(Boolean);
+          const searchMeta = [
+            tool.category,
+            tool.pricing,
+            pText,
+            localText(tool.license),
+            localText(tool.language),
+            ...visibleAlts,
+            ...(tool.platforms ?? []).map((p) => localText(p)),
+            localText(tool.differentiation),
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <article
+              class="tool-card"
+              data-tool-slug={tool.slug}
+              data-category="3"
+              data-label={t('社区推荐工具', 'Community tools')}
+              data-search={searchMeta}
+            >
+              <a class="tool-main" href={url(`/tools/${tool.slug}/`)}>
+                <h3>
+                  <Fragment set:html={toolIconSvg('code')} />
+                  {(localText(tool.name) || tool.slug).replace(/[.。]+$/, '')}
+                </h3>
+                <p>{en ? localText(tool.taglineEn) || localText(tool.tagline) || 'View this community tool' : tool.tagline}</p>
+              </a>
+              <div class="maker-card-foot">
+                <small>
+                  {localText(tool.maker) ||
+                    (visibleAlts.length
+                      ? t(`可替代 ${visibleAlts.slice(0, 2).join(' / ')}`, `Alt to ${visibleAlts.slice(0, 2).join(' / ')}`)
+                      : t('社区精选推荐', 'Community pick'))}
+                </small>
+                <div class="maker-card-meta">
+                  {tool.featured && <span class="maker-tag is-pick">{t('精选', 'Pick')}</span>}
+                  {pText && <span class="maker-tag">{pText}</span>}
+                  {stars && <span class="maker-tag">★ {stars}</span>}
                 </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
 
       <div class="tools-empty wr-empty" hidden>
         <p role="status">{t('没有找到符合条件的工具。', 'No tools match those filters.')}</p>

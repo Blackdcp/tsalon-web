@@ -28,10 +28,10 @@
 .wr-spotlights .wr-kicker{margin-top:20px}
 .wr-spotlights h3,.wr-related-grid h3,.wr-row-copy h3{font-size:clamp(20px,1.6vw,24px);line-height:1.38;letter-spacing:-.025em;margin-top:9px}
 .wr-archive [data-art],.wr-related-grid [data-art]{background:var(--panel) var(--painting) center/cover}
-.wr-archive [data-art=ai],.wr-related-grid [data-art=ai]{--painting:url('/images/studio/art-writing-cobalt.jpg')}
-.wr-archive [data-art=apple],.wr-related-grid [data-art=apple]{--painting:url('/images/studio/art-tchat-ochre.jpg')}
-.wr-archive [data-art=web],.wr-related-grid [data-art=web]{--painting:url('/images/studio/art-events-teal-coral.jpg')}
-.wr-archive [data-art=systems],.wr-related-grid [data-art=systems]{--painting:url('/images/studio/art-topics-amethyst.jpg')}
+.wr-archive [data-art=ai],.wr-related-grid [data-art=ai]{--painting:url('/images/studio/art-writing-cobalt-sm.webp')}
+.wr-archive [data-art=apple],.wr-related-grid [data-art=apple]{--painting:url('/images/studio/art-tchat-ochre-sm.webp')}
+.wr-archive [data-art=web],.wr-related-grid [data-art=web]{--painting:url('/images/studio/art-events-teal-coral-sm.webp')}
+.wr-archive [data-art=systems],.wr-related-grid [data-art=systems]{--painting:url('/images/studio/art-topics-amethyst-sm.webp')}
 .wr-frame[data-art]{display:grid;place-items:center}
 .wr-frame[data-art] span{font:600 13px var(--mono);letter-spacing:.04em;background:#ffffffdf;backdrop-filter:blur(14px);padding:9px 13px;border-radius:10px}
 .wr-fields-theatre{padding:clamp(52px,6vw,88px) 0 34px}
@@ -44,7 +44,7 @@
 .wr-shelf button>span{font-size:14px;color:#efeff3;line-height:1.5}
 .fade-out + .wr-catalog{padding-top:clamp(44px, 5vw, 72px)}
 .wr-catalog h2{margin-bottom:20px}
-.wr-catalog .wr-row{grid-template-columns:16% minmax(0,1fr) 176px;padding:26px 0;align-items:center;gap:clamp(20px,3vw,46px)}
+.wr-catalog .wr-row{grid-template-columns:16% minmax(0,1fr) 176px;padding:26px 0;align-items:center;gap:clamp(20px,3vw,46px);content-visibility:auto;contain-intrinsic-size:auto 164px}
 .wr-row .wr-frame{aspect-ratio:16/9;border-radius:14px}
 .wr-row-copy h3{margin:0}
 .wr-row-copy p,.wr-row-copy small{margin-top:8px}
