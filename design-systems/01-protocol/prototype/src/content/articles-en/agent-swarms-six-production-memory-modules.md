@@ -11,7 +11,7 @@ topics:
   - Memory
   - Engineering
   - Architecture
-cover: /images/covers/agent-swarms-memory.webp
+cover: /images/articles/agent-swarms-six-production-memory-modules-cover.png
 coverAlt: "Modular ASCII topology diagram illustrating peer agents, shared hub, context cap, and verification memory modules"
 draft: false
 allowSingleLocale: true

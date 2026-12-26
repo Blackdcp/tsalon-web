@@ -3,95 +3,28 @@ import type { Cover } from '../lib/covers';
 
 interface Props {
   cover: Cover;
+  alt?: string;
   eager?: boolean;
+  priority?: boolean;
+  natural?: boolean;
   sizes?: string;
 }
-const { cover, eager = false, sizes = eager ? '(max-width: 1000px) 92vw, 860px' : '(max-width: 820px) 92vw, 380px' } = Astro.props;
-const image = { alt: '', decoding: 'async', loading: eager ? 'eager' : 'lazy', fetchpriority: eager ? 'high' : 'auto', sizes } as const;
-const seed = 'seed' in cover ? cover.seed : 0;
-const x = 26 + (seed >>> 8) % 49;
-const y = 28 + (seed >>> 16) % 45;
-const angle = (seed >>> 9) % 140 - 70;
-const shape = (seed >>> 15) % 4;
+
+const { cover, alt = '', eager = false, priority = eager, natural = false, sizes } = Astro.props;
 ---
-<span class="cover-media" data-cover={cover.kind} aria-hidden="true">
-  {'texture' in cover ? (
-    <>
-      <img {...image} class="cover-paint" src={cover.texture} style={`object-position:50% ${seed % 101}%`} />
-      {cover.kind === 'portrait' ? (
-        <span class="cover-sitters">
-          {cover.portraits.map((src) => <span class="cover-face"><img {...image} src={src} /></span>)}
-          {!cover.portraits.length && (
-            <svg class="cover-face" viewBox="0 0 120 120" fill="#315457">
-              <circle cx="60" cy="46" r="27" />
-              <circle cx="60" cy="133" r="55" />
-            </svg>
-          )}
-        </span>
-      ) : (
-        <svg class="cover-form" viewBox="0 0 320 180" fill="none" stroke="currentColor" stroke-width=".85">
-          <g transform={`translate(${3.2 * x} ${1.8 * y}) rotate(${angle})`}>
-            {shape === 0 && <><circle r="64" /><circle r="46" /><path d="M-158 0H158" /></>}
-            {shape === 1 && <><rect x="-64" y="-64" width="128" height="128" /><circle r="64" /></>}
-            {shape === 2 && <><path d="M-144 58H135M-58 58V0a58 58 0 0 1 116 0v58M-42 58V0a42 42 0 0 1 84 0v58" /></>}
-            {shape === 3 && <><ellipse rx="90" ry="38" /><ellipse rx="90" ry="38" transform="rotate(60)" /><ellipse rx="90" ry="38" transform="rotate(120)" /></>}
-            <circle cx="48" cy="-42" r="10" fill="currentColor" stroke="none" />
-          </g>
-        </svg>
-      )}
-    </>
-  ) : <img {...image} class="cover-image" src={cover.src} />}
-</span>
+<img
+  class:list={['cover-media', { 'is-natural': natural }]}
+  data-cover={cover.kind}
+  src={cover.src}
+  alt={cover.kind === 'texture' ? '' : alt}
+  loading={eager ? 'eager' : 'lazy'}
+  fetchpriority={priority ? 'high' : undefined}
+  decoding="async"
+  sizes={sizes ?? (natural ? '(max-width: 900px) 92vw, 860px' : '(max-width: 820px) 92vw, 380px')}
+  style={cover.position == null ? undefined : `object-position:50% ${cover.position}%`}
+/>
 
 <style>
-  .cover-media {
-    display: block;
-    position: relative;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #e6eae6;
-    isolation: isolate;
-  }
-  .cover-image, .cover-paint, .cover-form, .cover-face img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .cover-paint, .cover-form { position: absolute; inset: 0 }
-  .cover-form { color: #fffdf1; opacity: .78 }
-  [data-cover="editorial-motif"] .cover-paint { filter: saturate(.82) brightness(.91) }
-  [data-cover="portrait"] .cover-paint { opacity: .32; filter: saturate(.7) }
-  .cover-sitters {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4%;
-  }
-  .cover-sitters::before, .cover-sitters::after {
-    content: "";
-    position: absolute;
-    width: 72%;
-    height: 64%;
-    border: 1px solid #fffefaaf;
-    border-radius: 50%;
-    transform: rotate(-19deg);
-  }
-  .cover-sitters::after { transform: rotate(19deg); border-color: #234a4a30 }
-  .cover-face {
-    position: relative;
-    z-index: 1;
-    height: 60%;
-    width: auto;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    overflow: hidden;
-    background: #f7f8f3;
-    box-shadow: 0 0 0 3px #fff9, 0 7px 20px #1e342f26;
-  }
-  .cover-face:only-child { height: 71% }
-  .cover-face img { transform: scale(1.08) }
+  .cover-media { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover }
+  .cover-media.is-natural { position: static; height: auto; object-fit: contain }
 </style>

@@ -199,6 +199,33 @@ export function portraitSrc(crop: CropSpec) {
   return slug ? `/images/avatars/${slug}.webp?v=2` : `/images/avatars/${avatarKey(crop)}.webp?v=2`;
 }
 
+// Guest names for search and structured data, including speakers without a profile page.
+const additionalGuests: Record<string, [string, string][]> = {
+  'hdx-7870619038900': [['Rowan · FastGPT', 'Rowan · FastGPT']],
+  'lencx-chatgpt-open-source': [['Lencx', 'Lencx']],
+  'hdx-8699104705200': [['Lencx', 'Lencx']],
+  'du-zhenqiang-tidb': [['杜振强', 'Du Zhenqiang']],
+  'corki-remote-work-experience': [['Corki', 'Corki']],
+  'guan-yijun-student-remote-work': [['关艺俊', 'Guan Yijun']],
+  'jiang-haoqun-open-source-remote': [['蒋豪群', 'Jiang Haoqun']],
+  'qi-wei-remote-collaboration': [['齐伟 Nick', 'Nick Qi']],
+  'tom-diverse-remote-team': [['Tom', 'Tom']],
+  'shanghai-mobile-practices': [['张涛', 'Zhang Tao'], ['王宇', 'Wang Yu'], ['Jake Lin', 'Jake Lin']],
+  'shenzhen-frontend-challenges': [['卢依宁', 'Lu Yining'], ['郭树煜', 'Guo Shuyu']],
+};
+
+export function sessionGuests(id: string, articleId = '') {
+  const guests: { nameZh: string; nameEn: string; slug?: string }[] =
+    SPEAKERS.filter((p) => p.events.includes(id)).map((p) => ({ nameZh: p.zh, nameEn: p.en, slug: p.slug }));
+  for (const [nameZh, nameEn] of additionalGuests[id] ?? []) guests.push({ nameZh, nameEn });
+  if (!articleId || guests.length < 2) return guests;
+  const chapter = guests.filter((p) => {
+    const key = p.slug ?? p.nameEn.toLowerCase().replaceAll(' ', '-');
+    return articleId.includes(`-${key}-`);
+  });
+  return chapter.length ? chapter : guests;
+}
+
 export const PEER_QUESTIONS: Array<[slug: string, zh: string, en: string]> = [
   ['zong-yue', '换一个 Agent，它还记得上次修复的过程吗？', 'Switch agents—does it still remember how you fixed the last bug?'],
   ['fan-wenjie', '一次构建，怎样从入口追到最后一个插件？', 'How do you trace a build from entry point to final plugin?'],

@@ -26,8 +26,7 @@ formats:
   - "Lightning Talks"
   - "90-Min Hack Time"
   - "Live Demos & Voting"
-cover: "/images/covers/ai-memory-hackathon-shanghai.webp"
-originalPoster: "/images/events/ai-memory-hackathon/shanghai-cover.jpg"
+cover: "/images/events/ai-memory-hackathon/shanghai-cover.jpg"
 coverAlt: "AI Memory Mini Hackathon Shanghai poster: The Handoff, co-hosted by T Salon and MemTensor"
 coOrganizers:
   - "MemTensor (MemOS)"

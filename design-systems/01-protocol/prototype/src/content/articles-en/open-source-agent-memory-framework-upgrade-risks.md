@@ -11,7 +11,7 @@ topics:
   - Memory
   - Engineering
   - Open Source
-cover: /images/covers/agent-memory-upgrade-risks.webp
+cover: /images/articles/open-source-agent-memory-framework-upgrade-risks-cover.png
 coverAlt: Modular connector diagram illustrating enterprise extension and upgrade boundaries across open-source agent memory frameworks
 draft: false
 allowSingleLocale: true

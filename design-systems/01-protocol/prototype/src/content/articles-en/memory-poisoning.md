@@ -9,7 +9,7 @@ topics:
   - AI
   - Agent
   - Security
-cover: /images/covers/memory-poisoning-shield.webp
+cover: /images/articles/memory-poisoning-cover-v2.jpg
 coverAlt: Memory poisoning and long-term controls for agents
 citations:
   - label: Forcepoint X-Labs — Persistent Memory Poisoning in AI Agents

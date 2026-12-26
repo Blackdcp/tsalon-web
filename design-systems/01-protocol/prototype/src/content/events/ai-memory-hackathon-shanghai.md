@@ -26,8 +26,7 @@ formats:
   - "Lightning Talk"
   - "90 分钟 Hack Time"
   - "现场 Demo 与投票"
-cover: "/images/covers/ai-memory-hackathon-shanghai.webp"
-originalPoster: "/images/events/ai-memory-hackathon/shanghai-cover.jpg"
+cover: "/images/events/ai-memory-hackathon/shanghai-cover.jpg"
 coverAlt: "AI Memory Mini Hackathon 烂摊子接力赛上海站海报：The Handoff 别从头讲了，T Salon 与记忆张量 MemTensor 联合主办"
 coOrganizers:
   - "记忆张量 MemTensor"

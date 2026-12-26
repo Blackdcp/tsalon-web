@@ -268,14 +268,6 @@ a,button{touch-action:manipulation;transition:color .2s,opacity .25s,background 
   grid-template-columns: repeat(3,minmax(0,1fr));
   gap: var(--row-gap) 26px;
 }
-.archive-heading {
-  grid-column: 1 / -1;
-  margin: 0 0 calc(22px - var(--row-gap));
-  font-size: clamp(23px,2.2vw,32px);
-  line-height: 1.25;
-  letter-spacing: -.035em;
-}
-.archive-heading:not(:first-child) {margin-top: 16px;padding-top: 32px;border-top: 1px solid var(--line)}
 .archive-item {display: block;text-align: left;min-width: 0;overflow-wrap: anywhere}
 .session-image,.session-art,.archive-photo img {
   width: 100%;
@@ -292,7 +284,6 @@ a,button{touch-action:manipulation;transition:color .2s,opacity .25s,background 
   object-fit: cover;
   transition: transform .6s cubic-bezier(.25,.8,.3,1);
 }
-/* Keep the speaker links above the event link without nesting anchors. */
 .session-tile {position: relative;isolation: isolate}
 .session-image {aspect-ratio: 16/9}
 .session-tile h3 a::after {content: '';position: absolute;inset: 0;z-index: 1}
@@ -301,11 +292,6 @@ a,button{touch-action:manipulation;transition:color .2s,opacity .25s,background 
 .session-tile h3 a:hover,a.person-field:hover {text-decoration: underline;text-underline-offset: 4px;text-decoration-thickness: 1px}
 .session-tile .session-meta {display: flex;align-items: center;flex-wrap: wrap;gap: 4px 10px}
 .session-meta time {font-weight: 630;color: var(--ink);white-space: nowrap}
-.archive-stack {margin-top: 14px;display: flex;flex-wrap: wrap;gap: 8px 14px;font-size: 13px;line-height: 1.4}
-.archive-stack > * {display: inline-flex;align-items: center;gap: 6px}
-.archive-stack img {border-radius: 50%;object-fit: cover;width: 26px;height: 26px}
-.archive-stack a {position: relative;z-index: 2}
-.archive-stack a:is(:hover,:focus-visible) {text-decoration: underline;text-underline-offset: 4px}
 .session-meta {
   display: block;
   font-size: 13px;
@@ -444,29 +430,26 @@ a.archive-row:hover span {text-decoration: underline;text-underline-offset: 5px;
   gap: clamp(34px,5.3vw,76px);
   margin-block: clamp(30px,3.5vw,51px) 36px;
 }
-.session-dateline {font-variant-numeric: tabular-nums;font-weight: 560}
+.session-dateline {font-variant-numeric: tabular-nums;font-weight: 520;font-size: 13px}
+.session-dateline b {display: inline-flex;align-items: center;gap: 8px;color: var(--ink);font-weight: 610}
 .session-dateline time {color: var(--ink)}
 .session-dateline span::before {content: "";display: inline-block;width: 3px;height: 3px;margin: 0 12px 3px 0;border-radius: 50%;background: currentColor}
 .session-hero h1 {text-wrap: pretty;font-size: clamp(32px,3.6vw,52px);font-weight: 800;line-height: 1.16;margin: 16px 0 18px}
-.session-hero h1 > span {display: block;text-wrap: balance}
 .session-hero p {font-size: clamp(16px,1.25vw,18px);line-height: 1.78;max-width: 52ch}
-.session-venue {margin-top: 16px;font-size: 14px;line-height: 1.6;color: var(--ink);font-weight: 540}
-.session-lineup {display: flex;align-items: center;flex-wrap: wrap;gap: 10px 16px;font-size: 14px;margin-top: 20px}
-.session-actions {display: flex;align-items: center;flex-wrap: wrap;gap: 10px;margin-top: 25px}
-.session-actions .pill,.session-side-actions .pill {padding-inline: 18px;min-height: 44px;gap: 7px;font-size: 14px}
-.session-actions svg,.session-side-actions svg,.session-extras svg,.session-related svg,.session-notes svg {flex: none}
-.session-speaker {display: inline-flex;align-items: center;gap: 10px;min-width: 0;font-size: 14px;line-height: 1.35}
-.session-speaker-photo {width: 34px;height: auto;aspect-ratio: 1;object-fit: cover;border-radius: 50%;flex: none}
-.session-speaker strong,.session-speaker small {display: block;overflow-wrap: anywhere}
-.session-speaker small {margin-top: 3px;font-size: 12px;color: var(--muted)}
-a.session-speaker:hover strong {text-decoration: underline;text-underline-offset: 3px}
-.session-lineup .session-speaker {gap: 7px}
-.session-visual {margin: 0;overflow: hidden;aspect-ratio: 16/9;border-radius: 22px;background: var(--mist)}
-.session-change-notice {margin-top: 16px;padding-left: 12px;border-left: 2px solid #11876e;font-size: 15px;line-height: 1.65}
-.session-original-archive {margin-top: 44px;border-top: 1px solid var(--line)}
-.session-original-archive summary {cursor: pointer;padding-block: 18px;font-size: 16px;font-weight: 610}
-.session-original-archive p {font-size: 14px;margin-bottom: 16px}
-.session-original {display: block;width: 100%;height: auto;object-fit: contain}
+.session-hero-copy:only-child {grid-column: 1/-1;max-width: 800px}
+.session-hero-copy .pill {margin-top: 24px}
+.session-page .pill {padding-inline: 18px;min-height: 44px;font-size: 14px}
+.session-visual {margin: 0;overflow: hidden;border-radius: 20px}
+.session-change-notice,.hackathon-callout,.event-key-points {
+  background: var(--mist);
+  border: 0;
+  border-radius: 14px;
+  padding: 16px 20px;
+  font-size: 15px;
+  line-height: 1.75;
+  color: #343840;
+}
+.session-change-notice {margin-bottom: 24px}
 
 .session-layout {
   display: grid;
@@ -478,61 +461,12 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   border-top: 1px solid var(--line);
 }
 .session-main {min-width: 0}
+.session-main > section:first-child {margin-top: 0}
+.session-layout:not(:has(.session-main > *)) {grid-template-columns: minmax(0,1fr)}
+.session-main:not(:has(> *)) {display: none}
 .session-page section h2 {font-size: clamp(22px,2.2vw,30px);line-height: 1.28;letter-spacing: -.03em;margin-bottom: 18px}
 .session-prose h2 {margin-top: 44px}
 .session-prose h2:first-child {margin-top: 0}
-.session-archive-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: var(--mist);
-  border: 1px solid var(--line);
-  font-size: 12px;
-  font-weight: 620;
-  color: var(--muted);
-}
-.session-jump-nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 28px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-}
-.session-jump-nav a {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: var(--mist);
-  border: 1px solid transparent;
-  font-size: 13px;
-  font-weight: 590;
-  color: var(--ink);
-}
-.session-jump-nav a:hover {
-  background: #ebecef;
-  border-color: #d6d8df;
-}
-.archive-page .wr-edition-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 24px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.archive-page .wr-edition-line .wr-switch {
-  min-height: 38px;
-  padding: 0 17px;
-  font-size: 13px;
-  color: var(--ink);
-  width: auto;
-}
 .archive-controls .archive-tools {gap: 14px;min-width: 0}
 .archive-tools .archive-search {background: white}
 .archive-tools .archive-select {flex: none}
@@ -543,65 +477,13 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   .archive-tools .archive-search {flex: 1;max-width: 262px}
   .archive-tools .archive-search input {font-size: 16px}
 }
-.archive-invite {
-  margin-top: 64px;
-  padding: 26px 30px;
-  border-radius: 24px;
-  background: var(--mist);
-  border: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 18px 28px;
-}
-.archive-invite-lead {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.archive-invite-lead strong {
-  display: block;
-  font-size: 17px;
-  font-weight: 720;
-  letter-spacing: -.02em;
-  color: var(--ink);
-}
-.archive-invite-lead small {
-  display: block;
-  margin-top: 3px;
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.55;
-}
-.archive-invite-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-.archive-invite-actions .pill {
-  min-height: 38px;
-  padding: 0 17px;
-  font-size: 13px;
-}
 .session-prose h3 {font-size: clamp(19px,1.5vw,21px);font-weight: 720;line-height: 1.42;margin: 32px 0 10px;padding-top: 24px;border-top: 1px solid var(--line);letter-spacing: -.02em}
 .session-prose h2 + h3 {margin-top: 16px;padding-top: 0;border-top: 0}
 .session-prose p {color: #2f333b;font-size: 16px;line-height: 1.85;margin: 0 0 16px;overflow-wrap: anywhere}
 .session-prose p:last-child {margin-bottom: 0}
 .session-prose p a {color: var(--ink);font-weight: 560;text-decoration: underline;text-underline-offset: 3px;text-decoration-color: #c5c7ce}
 .session-prose p a:hover {text-decoration-color: var(--red);color: var(--red)}
-.event-key-points {
-  list-style: none;
-  padding: 18px 22px;
-  margin: 18px 0 24px;
-  background: var(--session-tint);
-  border-left: 3px solid var(--red);
-  border-radius: 0 16px 16px 0;
-  display: grid;
-  gap: 10px;
-}
-.event-key-points li {font-size: 15px;line-height: 1.75;color: #2f333b;overflow-wrap: anywhere}
+.event-key-points {list-style: none;display: grid;gap: 10px;margin: 18px 0 24px;overflow-wrap: anywhere}
 .event-key-points strong {color: var(--ink)}
 .event-talks-list {display: grid;gap: 18px;margin-top: 16px}
 .event-talk-item {padding: clamp(20px,2.4vw,28px);border: 1px solid var(--line);border-radius: 20px;background: #fff}
@@ -611,7 +493,7 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .event-talk-copy p {font-size: 15px;line-height: 1.82;color: #41454e;margin: 0 0 12px}
 .event-talk-copy p:last-child {margin-bottom: 0}
 
-.session-schedule,.session-faq,.session-agenda,.session-recordings,.session-notes,.session-related {margin-top: clamp(40px,4.5vw,58px)}
+.session-schedule,.session-faq,.session-agenda,.session-recordings,.session-notes {margin-top: clamp(40px,4.5vw,58px)}
 .event-timeline,.event-agenda-list {padding: 0;list-style: none;border-top: 1px solid var(--line)}
 .event-timeline li,.event-agenda-list li {
   display: grid;
@@ -688,28 +570,12 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   border-radius: 18px;
   background: var(--session-tint);
 }
-.session-status {
-  display: inline-flex;
-  width: max-content;
-  max-width: 100%;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: #fff;
-  border: 1px solid var(--line);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
 .session-side-facts {display: grid;gap: 14px}
 .session-side-facts > div + div {padding-top: 14px;border-top: 1px solid var(--line)}
 .session-side-facts dt {font-size: 12px;color: var(--muted);margin-bottom: 4px}
 .session-side-facts dd {font-size: 15px;font-weight: 650;line-height: 1.45;color: var(--ink);overflow-wrap: anywhere;font-variant-numeric: tabular-nums}
 .session-side-facts small {display: block;margin-top: 4px;font-size: 13px;font-weight: 450;line-height: 1.55;color: var(--muted)}
-.session-side-actions .pill {width: 100%}
-.session-extras {display: flex;align-items: center;flex-wrap: wrap;gap: 12px 20px;margin-top: 38px;padding-top: 20px;border-top: 1px solid var(--line);font-size: 13px;color: var(--muted)}
-.session-tags {width: 100%;line-height: 1.65}
-.session-extras a {display: inline-flex;align-items: center;gap: 5px;font-weight: 560}
-.session-extras a:hover {color: var(--ink);text-decoration: underline;text-underline-offset: 4px}
+.session-info-card .pill {width: 100%}
 
 .session-agenda ol,.session-recordings ol {padding: 0;list-style: none}
 .session-agenda ol {display: grid;grid-template-columns: repeat(2,minmax(0,1fr));gap: 12px}
@@ -728,13 +594,8 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .session-notes a {display: flex;align-items: center;justify-content: space-between;gap: 18px;padding-block: 9px}
 .session-notes a + a {border-top: 1px solid var(--line);margin-top: 11px;padding-top: 16px}
 .session-notes a span span {display: block;color: var(--muted);line-height: 1.65;font-size: 14px;margin-top: 4px}
-.session-notes a svg {color: var(--red)}
-.session-notes a:hover strong,.session-related a:hover strong {text-decoration: underline;text-underline-offset: 4px}
-.session-related > div {display: grid;grid-template-columns: repeat(3,minmax(0,1fr));gap: 13px}
-.session-related a {position: relative;display: grid;align-content: start;gap: 8px;padding: 19px 36px 19px 18px;border: 1px solid var(--line);border-radius: 17px;overflow-wrap: anywhere}
-.session-related small {font-size: 12px;color: var(--muted)}
-.session-related strong {font-size: 15px;line-height: 1.5}
-.session-related svg {position: absolute;top: calc(50% - 7px);right: 13px}
+.session-notes a svg {color: var(--red);flex: none}
+.session-notes a:hover strong {text-decoration: underline;text-underline-offset: 4px}
 
 @media(max-width: 960px) {
   .session-layout {grid-template-columns: minmax(0,1fr);gap: 32px}
@@ -743,7 +604,6 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 @media(max-width: 740px) {
   .session-hero {grid-template-columns: minmax(0,1fr);gap: 23px;margin-bottom: 25px}
   .session-hero h1 {margin-block: 12px 16px}
-  .session-related > div {grid-template-columns: minmax(0,1fr)}
 }
 @media(max-width: 520px) {
   .event-timeline li,.event-agenda-list li,.session-legacy .event-fact-line {grid-template-columns: minmax(0,1fr);gap: 4px}
@@ -759,7 +619,7 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 
 .wr-archive,.wr-fields {padding-bottom:clamp(76px,10vw,160px)}
 .wr-archive .page-head{padding-bottom:44px}
-.wr-domain,.wr-options,.wr-genre,.wr-results,.wr-switch,.wr-search,.wr-byline,.wr-copy,.wr-label{display:flex;align-items:center}
+.wr-domain,.wr-options,.wr-genre,.wr-results,.wr-search,.wr-byline,.wr-label{display:flex;align-items:center}
 .wr-domain{gap:clamp(22px,3vw,48px);flex-wrap:wrap;border-bottom:1px solid var(--line);row-gap:0}
 .wr-domain button{font-size:clamp(15px,1.25vw,18px);line-height:1.4;padding:16px 0;position:relative;color:var(--muted);font-weight:550}
 .wr-domain button:hover,.wr-domain button[aria-pressed=true]{color:var(--ink)}
@@ -774,7 +634,6 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .wr-search:focus-within{border-color:var(--red)}
 .wr-search svg{flex:none}
 .wr-search input{border:0;outline:none;background:none;width:100%;min-width:0;height:40px;font-size:14px;color:var(--ink);padding:0}
-.wr-switch{font-size:14px;gap:5px;white-space:nowrap}
 .wr-results{justify-content:space-between;font-size:13px;color:var(--muted);padding:20px 0 15px}
 .wr-results b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .wr-rows{border-bottom:1px solid var(--line)}
@@ -790,7 +649,7 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .wr-empty p{margin-bottom:22px;color:var(--muted)}
 .wr-fields>a{display:flex;justify-content:space-between;gap:16px;font-weight:600;padding:20px 0;border-top:1px solid var(--line)}
 .wr-fields>a{font-size:23px}
-.wr-fields>a:hover,.wr-label a:hover,.wr-switch:hover{color:var(--muted)}
+.wr-fields>a:hover,.wr-label a:hover{color:var(--muted)}
 .wr-row:hover h2,.wr-back:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 
 .wr-reader{display:grid;grid-template-columns:minmax(136px, .84fr) minmax(0, 3.46fr) minmax(175px,1fr);gap:clamp(30px,4.2vw,68px);align-items:start;padding-block:clamp(56px,6vw,92px) clamp(96px,10vw,160px)}
@@ -817,11 +676,6 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .wr-cover img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block}
 @media(max-width:620px){.wr-cover{border-radius:16px}}
 .wr-byline>span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-.wr-copy{gap:7px;font-size:13px;font-weight:570;padding:8px 16px;border:1px solid var(--line);border-radius:28px}
-.wr-copy:hover{background:var(--mist)}
-.wr-lead{padding:17px 20px;border-left:2px solid var(--red);margin:32px 0;background:#f9f9fb;border-radius:0 15px 15px 0}
-.wr-lead b{display:block;font-size:14px;font-weight:650;margin-bottom:7px}
-.wr-lead p{font-size:16px;color:var(--muted);line-height:1.8}
 .wr-text{font-size:17px;line-height:1.98;letter-spacing:.006em}
 .wr-text p,.wr-text li{line-height:inherit}
 .wr-text p,.wr-text ul,.wr-text ol,.wr-text blockquote,.wr-table,.wr-code{margin:1.28em 0}
@@ -832,7 +686,7 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
 .wr-text li{padding-left:.2em}
 .wr-text li+li{margin-top:.52em}
 .wr-text li::marker{color:var(--muted);font-weight:650}
-.wr-text blockquote{padding:.95em 1.3em;color:var(--ink);background:var(--mist);border-left:2px solid var(--ink);border-radius:0 14px 14px 0;font-size:.94em}
+.wr-text blockquote{padding:.1em 0 .1em 1.1em;color:var(--ink);background:transparent;border-left:2px solid #d4d6dd;font-size:.94em}
 .wr-text blockquote p{margin:0}
 .wr-text blockquote p+p{margin-top:.65em}
 .wr-text pre,.wr-table{max-width:100%;overflow:auto;overscroll-behavior-x:contain}
@@ -915,8 +769,6 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   .wr-results{padding-top:6px}
   .wr-article h1{font-size:clamp(29px,7.7vw,36px)}
   .wr-text,.wr-text:lang(en){font-size:16px}
-  .wr-lead{padding:14px 16px;margin:24px 0}
-  .wr-lead p{font-size:15px}
   .wr-byline>span{font-size:12px}
 }
 @media(max-width:390px){
@@ -2070,102 +1922,7 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   font-weight: 600;
 }
 
-/* Event Detail: 3-City Relay Switcher + Structured Hackathon Sections */
-.city-relay-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  margin-top: 18px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: var(--session-tint);
-  border: 1px solid var(--line);
-}
-.city-relay-label {
-  font-size: 12px;
-  font-weight: 640;
-  color: var(--muted);
-  letter-spacing: .04em;
-}
-.city-relay-tabs {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.city-relay-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: #fff;
-  font-size: 13px;
-  line-height: 1.3;
-  color: var(--muted);
-}
-.city-relay-tab strong {
-  font-weight: 660;
-  color: var(--ink);
-}
-.city-relay-tab time {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-}
-.city-relay-tab:hover {
-  border-color: #b8bbc2;
-  color: var(--ink);
-}
-.city-relay-tab.is-active {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
-}
-.city-relay-tab.is-active strong {
-  color: #fff;
-}
-.city-relay-tab.is-active time {
-  color: #cfd2d9;
-}
-
-.session-live-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 11px 3px 10px;
-  border-radius: 999px;
-  background: var(--mist);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 640;
-}
-.session-tagline {
-  margin-top: 14px;
-  font-size: 14px;
-  font-weight: 560;
-  color: var(--muted);
-  letter-spacing: .01em;
-}
-.session-tagline + h1 {
-  margin-top: 8px;
-}
-.session-price-note {
-  margin-top: 12px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.session-status.is-open {
-  gap: 8px;
-  align-items: center;
-  padding-inline: 11px;
-  background: #fff;
-  border-color: #d5d7dd;
-  color: var(--ink);
-}
-
+/* Hackathon sections */
 .session-guests,
 .session-prompts,
 .session-prizes,
@@ -2231,16 +1988,6 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   line-height: 1.72;
   color: #41454e;
 }
-.hackathon-callout {
-  padding: 18px 22px;
-  border-radius: 16px;
-  background: var(--session-tint);
-  border: 1px solid var(--line);
-  font-size: 15px;
-  line-height: 1.75;
-  color: #343840;
-}
-
 .hackathon-prompts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2397,18 +2144,6 @@ a.session-speaker:hover strong {text-decoration: underline;text-underline-offset
   line-height: 1.7;
   color: var(--muted);
 }
-.hackathon-tickets-cta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 18px;
-  margin-top: 18px;
-}
-.hackathon-tickets-cta > span {
-  font-size: 13px;
-  color: var(--muted);
-}
-
 .hackathon-credits-grid {
   display: grid;
   gap: 18px;

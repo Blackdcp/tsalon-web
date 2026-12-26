@@ -53,7 +53,7 @@ measureHeader()
     if(u.origin!==location.origin)return
     const clean=u.pathname.replace(/^\/en(?=\/|$)/,'')||'/'
     const seg=clean.replace(/^\/+|\/+$/g,'').split('/')[0]||''
-    if(seg==='articles'||seg==='topics'||seg==='tools')prewarmCss('/assets/v2-articles.min.css?v=7')
+    if(seg==='articles'||seg==='topics'||seg==='tools')prewarmCss('/assets/v2-articles.min.css?v=8')
     if(toolSegs.has(seg)){prewarmCss('/assets/v2-tools.min.css?v=6');prewarmCss('/assets/subpages-legacy.min.css?v=6')}
     else if((seg==='events'&&clean!=='/events/')||seg==='recordings')prewarmCss('/assets/subpages-legacy.min.css?v=6')
     if(nativeSpec||seenDocs.size>=16||(u.pathname===location.pathname&&u.search===location.search)||skipDoc.test(u.pathname))return
@@ -141,14 +141,6 @@ if (archive) {
   const choices = [...archive.querySelectorAll('[data-archive-view]')]
   const picker = archive.querySelector('[data-archive-select]')
   const searchInput = archive.querySelector('[data-archive-search]')
-  const countBadge = archive.querySelector('[data-archive-count]')
-  const countUnit = archive.querySelector('[data-archive-unit]')
-  const grid = archive.querySelector('.archive-grid, .archive-directory')
-  const headings = grid.querySelectorAll('.archive-heading')
-  const groupedOrder = [...grid.children]
-  const chronological = [...grid.querySelectorAll('.session-tile')]
-    .sort((a, b) => b.querySelector('time').dateTime.localeCompare(a.querySelector('time').dateTime))
-  let grouped = true
   const en = document.documentElement.lang.startsWith('en')
   const items = [...archive.querySelectorAll('.archive-item')].map(el => ({
     el,
@@ -171,20 +163,11 @@ if (archive) {
     }
     picker.value=filter
     archive.dataset.archive=view
-    const showGroups = view === 'all' && !filter && !words.length
-    // Keep the tab order chronological while the editorial sections are hidden.
-    if (headings.length && grouped !== showGroups) {
-      grid.prepend(...(showGroups ? groupedOrder : chronological))
-      grouped = showGroups
-    }
-    for (const heading of headings) heading.hidden = !showGroups
     let visibleCount = 0
     for (const item of items) {
       item.el.hidden=!hasView(item,view)||!matches(item,filter)||!matchesQuery(item,words)
       if (!item.el.hidden) visibleCount++
     }
-    if (countBadge) countBadge.textContent = String(visibleCount)
-    if (countUnit) countUnit.textContent = view === 'gallery' ? countUnit.dataset.gallery : countUnit.dataset.events
     archive.querySelector('.archive-empty').hidden = visibleCount > 0
     if (initial!=='all') {
       archive.querySelector('h1').textContent=view===initial ? first : choices.find(b=>b.dataset.archiveView===view).textContent
@@ -251,9 +234,7 @@ if (archive) {
   }))
   const fields = { domain:[...archive.querySelectorAll('[data-domain]')], genre:[...archive.querySelectorAll('[data-genre]')] }
   const count = archive.querySelector('.wr-results b')
-  const editions = archive.querySelector('.wr-editions')
   const empty = archive.querySelector('.wr-empty')
-  const language = archive.querySelector('.wr-switch')
   const params = new URLSearchParams(location.search)
   const filters = {}
   for (const [key,buttons] of Object.entries(fields)) {
@@ -263,27 +244,22 @@ if (archive) {
   search.value=params.get('q') || ''
   function render() {
     const terms = search.value.toLowerCase().trim().split(/\s+/)
-    let total = 0, originals = 0
+    let total = 0
     for(const {row,words} of list) {
       row.hidden=!!((filters.domain && filters.domain!==row.dataset.field) ||
         (filters.genre && filters.genre!==row.dataset.format) || !terms.every(w=>words.includes(w)))
-      if(!row.hidden) {
-        total++
-        originals+=Number(row.dataset.editions)
-      }
+      if(!row.hidden) total++
     }
     for (const [key,buttons] of Object.entries(fields)) {
       for(const b of buttons) b.setAttribute('aria-pressed', String(b.dataset[key]===filters[key]))
     }
     count.textContent=total
-    editions.textContent=originals
     empty.hidden=total>0
     for(const [key,value] of Object.entries({...filters,q:search.value.trim()})) {
       if(value) params.set(key,value)
       else params.delete(key)
     }
     const query=params.size?'?'+params:''
-    language.search=query
     if(location.search!==query) history.replaceState(null,'',location.pathname+query+location.hash)
   }
   search.addEventListener('input',render)

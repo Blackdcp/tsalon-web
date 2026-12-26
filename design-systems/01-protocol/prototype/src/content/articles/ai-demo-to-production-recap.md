@@ -12,7 +12,7 @@ topics:
   - Engineering
 relatedEvents:
   - hdx-7870619038900
-cover: /images/covers/ai-demo-to-production.webp
+cover: /images/events/hdx-7870619038900.jpg
 coverAlt: AI 从 Demo 到生产活动海报
 citations:
   - url: https://mp.weixin.qq.com/s/z_9W5AsV0yLTlzt6f-QCTA

@@ -92,17 +92,12 @@ const otherEdition = alternatePath ?? (en ? '/articles/' : '/en/articles/');
     <header class="wrap wr-opening">
       <h1>{title.trim().replace(/[。.．]+$/, '')}</h1>
       <p>{desc}</p>
-      <div class="wr-edition-line">
-        <span>{stories.length}{t(' 篇工程文章 · 中英双语持续更新', ' engineering articles · Bilingual archive')}</span>
-        <a class="wr-browse" href="#archive">{t(`浏览全部 ${stories.length} 篇 ↓`, `Browse all ${stories.length} articles ↓`)}</a>
-        <a class="wr-switch pill outline" href={otherEdition} hreflang={en ? 'zh-CN' : 'en'}>{t('查看英文版', '中文')}</a>
-      </div>
     </header>
     {!filterTopicMatch && lead && (
       <div class="wr-showcase">
         <div class="wrap">
           <a class="wr-feature" href={lead.href}>
-            <div class="wr-frame"><CoverMedia cover={lead.cover} eager /></div>
+            <div class="wr-frame"><CoverMedia cover={lead.cover} eager priority sizes="(max-width: 1000px) 92vw, 580px" /></div>
             <div class="wr-feature-copy">
               <span class="wr-kicker">{domainLabels[lead.domain]} · {genreLabels[lead.genre]}</span>
               <h2>{lead.heading}</h2>
@@ -114,7 +109,7 @@ const otherEdition = alternatePath ?? (en ? '/articles/' : '/en/articles/');
           <div class="wr-spotlights">
             {spotlights.map((story) => (
               <a href={story.href}>
-                <div class="wr-frame"><CoverMedia cover={story.cover} /></div>
+                <div class="wr-frame"><CoverMedia cover={story.cover} eager priority={false} /></div>
                 <span class="wr-kicker">{domainLabels[story.domain]} · <time datetime={story.date}>{story.stamp}</time></span>
                 <h3>{story.heading}</h3>
                 <p>{story.summary}</p>
@@ -167,14 +162,13 @@ const otherEdition = alternatePath ?? (en ? '/articles/' : '/en/articles/');
       <div class="wr-results">
         <span>
           {t('共 ', 'Showing ')}<b>{sorted.length}</b>{t(' 篇', ' articles')}
-          <span class="wr-editions" hidden>{sorted.length}</span>
         </span>
         <span>{t('按发布时间倒序', 'Newest first')}</span>
       </div>
 
       <div class="wr-rows" aria-live="polite">
         {stories.map((story) => (
-          <a class="wr-row" href={story.href} data-field={story.domain} data-format={story.genre} data-editions="1" data-words={story.words}>
+          <a class="wr-row" href={story.href} data-field={story.domain} data-format={story.genre} data-words={story.words}>
             <div class="wr-date">
               <time datetime={story.date}>{story.stamp}</time>
               <span>{domainLabels[story.domain]}</span>

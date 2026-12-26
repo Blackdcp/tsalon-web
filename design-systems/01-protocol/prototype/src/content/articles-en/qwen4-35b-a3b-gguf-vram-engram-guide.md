@@ -11,8 +11,8 @@ topics:
   - Open Source
   - Engineering
   - Agent
-cover: /images/covers/qwen4-memory-split.webp
-coverAlt: T Salon editorial illustration for the Qwen4-35B-A3B local deployment guide
+cover: /images/articles/qwen4-35b-a3b-gguf-vram-engram-guide-cover.png
+coverAlt: Qwen4-35B-A3B 56.8B memory architecture split across GPU VRAM and host RAM mmap
 featured: true
 draft: false
 translationStatus: reviewed
@@ -55,8 +55,6 @@ This guide unpacks Qwen4's tensor topology and hybrid linear-sparse attention st
 ## Why a 35B-A3B Checkpoint Weighs 56.8B Yet Keeps Long-Context KV Cache Small
 
 Engineers pulling `Qwen4-35B-A3B` for the first time usually run into two surprises: first, why is the download nearly as large as a 57B model when only ~3B parameters activate per token? Second, why does expanding a coding session to 64k–128k context consume far less KV cache VRAM than older dense 32B models?
-
-![Qwen4-35B-A3B 56.8B memory architecture split across GPU VRAM and host RAM mmap](/images/articles/qwen4-35b-a3b-gguf-vram-engram-guide-cover.png)
 
 Both behaviors come from decoupling **matrix compute**, **static factual memory**, and **sequence state retention** into four specialized subsystems:
 

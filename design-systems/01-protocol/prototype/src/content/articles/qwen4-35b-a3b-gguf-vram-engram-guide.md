@@ -11,8 +11,8 @@ topics:
   - Open Source
   - Engineering
   - Agent
-cover: /images/covers/qwen4-memory-split.webp
-coverAlt: Qwen4-35B-A3B 本地部署指南的 T Salon 编辑配图
+cover: /images/articles/qwen4-35b-a3b-gguf-vram-engram-guide-cover.png
+coverAlt: Qwen4-35B-A3B 56.8B 总参数内存拆分图（35B MoE 显存与 20B Engram 系统内存 mmap）
 featured: true
 draft: false
 tldr:
@@ -53,8 +53,6 @@ citations:
 ## 为什么叫 35B-A3B 却有 56.8B 总参数与平缓的 KV Cache
 
 许多开发者第一次拉取 `Qwen4-35B-A3B` 时都会疑惑两个问题：第一，明明标称 35B 总参、3B 激活（Active 3B），为什么下载包体积接近 57B 模型？第二，为什么在本地拉起 64k–128k 超长代码上下文时，它的 KV Cache 显存占用反而比上一代 32B 稠密模型小得多？
-
-![Qwen4-35B-A3B 56.8B 总参数内存拆分图（35B MoE 显存与 20B Engram 系统内存 mmap）](/images/articles/qwen4-35b-a3b-gguf-vram-engram-guide-cover.png)
 
 答案在于 Qwen4 同时解耦了「**矩阵算力**」「**静态记忆查找**」与「**长序列状态保持**」：
 

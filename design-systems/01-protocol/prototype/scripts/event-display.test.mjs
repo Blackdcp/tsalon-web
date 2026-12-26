@@ -94,7 +94,7 @@ test('Event JSON-LD always populates organizer.url, performer, eventStatus, and 
     isOnline: false,
     city: '北京',
     placeLine: '海淀中关村',
-    cover: '/images/events/ai-memory-hackathon/cover-beijing.png',
+    cover: '/images/events/ai-memory-hackathon/beijing-cover.jpg',
     hosts: [{ name: 'T Salon' }, { name: '记忆张量 MemTensor' }],
     coOrganizers: ['Datawhale', 'Unknown Co-Host'],
     guests: [],
@@ -106,6 +106,7 @@ test('Event JSON-LD always populates organizer.url, performer, eventStatus, and 
     sourceUrl: 'https://www.huodongxing.com/event/7892751699711',
   });
 
+  assert.deepEqual(beijing.image, ['https://www.tsalon.tech/images/events/ai-memory-hackathon/beijing-cover.jpg']);
   assert.equal(beijing.eventStatus, 'https://schema.org/EventScheduled');
   const orgs = Array.isArray(beijing.organizer) ? beijing.organizer : [beijing.organizer];
   assert.equal(orgs.length, 4);
