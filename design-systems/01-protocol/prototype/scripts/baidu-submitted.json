@@ -261,7 +261,17 @@
     "https://www.tsalon.tech/tools/",
     "https://www.tsalon.tech/submit/",
     "https://www.tsalon.tech/mcp/",
-    "https://www.tsalon.tech/articles/agent-memory-migration-across-model-swaps/"
+    "https://www.tsalon.tech/articles/agent-memory-migration-across-model-swaps/",
+    "https://www.tsalon.tech/calculator/team-budget/",
+    "https://www.tsalon.tech/reports/ai-subscription-index/",
+    "https://www.tsalon.tech/whenreset/alerts/",
+    "https://www.tsalon.tech/whenreset/timezone/",
+    "https://www.tsalon.tech/whenreset/claude-weekly-pacing/",
+    "https://www.tsalon.tech/whenreset/antigravity/",
+    "https://www.tsalon.tech/whenreset/copilot/",
+    "https://www.tsalon.tech/whenreset/kimi/",
+    "https://www.tsalon.tech/whenreset/windsurf/",
+    "https://www.tsalon.tech/whenreset/deepseek/"
   ],
   "history": [
     {
@@ -728,6 +738,23 @@
         "https://www.tsalon.tech/submit/",
         "https://www.tsalon.tech/mcp/",
         "https://www.tsalon.tech/articles/agent-memory-migration-across-model-swaps/"
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "count": 10,
+      "remainAfter": 0,
+      "urls": [
+        "https://www.tsalon.tech/calculator/team-budget/",
+        "https://www.tsalon.tech/reports/ai-subscription-index/",
+        "https://www.tsalon.tech/whenreset/alerts/",
+        "https://www.tsalon.tech/whenreset/timezone/",
+        "https://www.tsalon.tech/whenreset/claude-weekly-pacing/",
+        "https://www.tsalon.tech/whenreset/antigravity/",
+        "https://www.tsalon.tech/whenreset/copilot/",
+        "https://www.tsalon.tech/whenreset/kimi/",
+        "https://www.tsalon.tech/whenreset/windsurf/",
+        "https://www.tsalon.tech/whenreset/deepseek/"
       ]
     }
   ]

@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'design-systems/01-protocol/prototype/scripts/baidu-submitted.json'
+      - 'design-systems/01-protocol/prototype/scripts/baidu-submit.mjs'
+      - '.github/workflows/baidu-daily-submit.yml'
   workflow_dispatch:
 
 permissions:

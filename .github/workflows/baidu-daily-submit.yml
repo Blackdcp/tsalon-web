@@ -1,0 +1,46 @@
+name: Daily Baidu Priority URL Submission
+
+on:
+  schedule:
+    # 09:05 Asia/Shanghai every day (10 URLs/day Baidu quota)
+    - cron: '5 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: baidu-daily-submit
+  cancel-in-progress: false
+
+jobs:
+  submit-baidu:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Submit today's 10 highest-priority unsubmitted URLs to Baidu
+        working-directory: design-systems/01-protocol/prototype
+        env:
+          BAIDU_TOKEN: ${{ secrets.BAIDU_TOKEN }}
+        run: node scripts/baidu-submit.mjs
+
+      - name: Commit updated baidu-submitted.json (skip CI / zero Vercel deploy)
+        run: |
+          if git diff --quiet design-systems/01-protocol/prototype/scripts/baidu-submitted.json; then
+            echo "No new URLs submitted today."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add design-systems/01-protocol/prototype/scripts/baidu-submitted.json
+          git commit -m "chore(seo): record daily Baidu priority submission [skip ci]"
+          git push origin HEAD:main
