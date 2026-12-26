@@ -15,7 +15,7 @@ import {
   type Locale,
   type SpeakerProfile,
 } from '../lib/community';
-import { eventCredits } from '../lib/event-display';
+import { buildEventStructuredData, eventCredits } from '../lib/event-display';
 import { localizedPath } from '../lib/i18n';
 
 interface Props {
@@ -275,51 +275,37 @@ if (videoParts.length > 0) {
     inLanguage: en ? 'en' : 'zh-CN',
   });
 } else {
-  const organizers = [
-    ...hosts.map(({ name }) => ({ '@type': 'Organization', name, ...(name === 'T Salon' ? { url: origin } : {}) })),
-    ...coOrganizers.map((name) => ({ '@type': 'Organization', name })),
-  ];
-  jsonLd.push({
-    '@context': 'https://schema.org',
-    '@type': 'Event',
-    name: displayTitle,
-    description: summary,
-    startDate: startDateFull || dateISO,
-    ...(endDateFull ? { endDate: endDateFull } : {}),
-    ...(isOpen ? { eventStatus: 'https://schema.org/EventScheduled' } : {}),
-    url: pageUrl,
-    eventAttendanceMode:
-      formatLabel.includes('线上') || formatLabel.toLowerCase().includes('online') || formatLabel.toLowerCase().includes('livestream')
-        ? 'https://schema.org/OnlineEventAttendanceMode'
-        : 'https://schema.org/OfflineEventAttendanceMode',
-    location:
-      placeLine
-        ? { '@type': 'Place', name: placeLine, address: { '@type': 'PostalAddress', streetAddress: placeLine, addressLocality: city, addressCountry: 'CN' } }
-        : { '@type': 'VirtualLocation', name: 'T Salon Online', url: pageUrl },
-    organizer: organizers.length > 1 ? organizers : organizers[0],
-    ...(eventGuests.length > 0
-      ? {
-          performer: eventGuests.map((g) => ({
-            '@type': 'Person',
-            name: g.name,
-            jobTitle: g.role,
-          })),
-        }
-      : {}),
-    ...(eventTickets.length > 0 && sourceUrl
-      ? {
-          offers: eventTickets.map((tk) => ({
-            '@type': 'Offer',
-            name: tk.name,
-            price: tk.price,
-            priceCurrency: 'CNY',
-            availability: isOpen ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
-            url: sourceUrl,
-          })),
-        }
-      : {}),
-    ...(cover ? { image: `${origin}${cover}` } : {}),
-  });
+  const isOnlineEvent =
+    formatLabel.includes('线上') ||
+    formatLabel.toLowerCase().includes('online') ||
+    formatLabel.toLowerCase().includes('livestream');
+  jsonLd.push(
+    buildEventStructuredData({
+      en,
+      origin,
+      pageUrl,
+      name: displayTitle,
+      description: summary,
+      startDate: startDateFull || dateISO,
+      endDate: endDateFull || undefined,
+      updatedAt: event?.data.updatedAt?.toISOString(),
+      isOpen,
+      isOnline: isOnlineEvent,
+      city,
+      placeLine,
+      cover,
+      hosts,
+      coOrganizers,
+      guests: eventGuests.map((g) => ({ name: g.name, role: g.role })),
+      speakers: matchedSpeakers.map((p) => ({
+        name: speakerName(p, locale),
+        role: speakerRole(p, locale),
+        url: `${origin}${url(`/people/${p.slug}/`)}`,
+      })),
+      tickets: eventTickets.map((tk) => ({ name: tk.name, price: tk.price })),
+      sourceUrl: sourceUrl || undefined,
+    }),
+  );
 }
 if (faqItems.length > 0) {
   jsonLd.push({

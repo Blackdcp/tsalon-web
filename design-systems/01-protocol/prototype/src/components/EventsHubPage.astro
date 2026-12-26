@@ -236,11 +236,33 @@ const desc =
             'Revisit live demos, Q&As, and candid conversations from weekend meetups and one-on-one T Chat interviews.',
           ));
 
+const metaDesc =
+  pageDescription ??
+  (recordingOnly
+    ? t(
+        '按上传时间回看 T Salon 开发者社区历届线下沙龙与技术分享完整录播，涵盖前端工程化、移动端架构、AI Agent 与远程协作，每段直达原片。',
+        'Watch T Salon developer community session recordings by upload date covering frontend tooling, mobile architecture, AI agents, and remote engineering.',
+      )
+    : initialView === 'gallery'
+      ? t(
+          '收录 2016 年以来 T Salon 在上海、北京、深圳、杭州与广州五城的线下技术沙龙合影与交流现场，记录一线工程师面对面演示与讨论的真实瞬间。',
+          'Browse T Salon event photography from developer salons and hackathons across Shanghai, Beijing, Shenzhen, and five cities since 2016.',
+        )
+      : initialView === 'chat'
+        ? t(
+            '17 期 T Chat 工程师深度对谈全集：每期半场一线架构实战拆解，半场 1v1 问答，覆盖 LLVM 编译、移动端跨端、前端工程化、音视频与开源成长。',
+            '17 episodes of T Chat one-on-one engineering interviews: half deep-dive architecture walkthrough, half candid Q&A on compilers, mobile, frontend, and open source.',
+          )
+        : t(
+            '浏览 T Salon 2016 年以来的线下技术沙龙、AI 黑客松、17 期 T Chat 深度对谈与完整活动录像，支持按上海、北京、深圳与线上筛选并直达报名入口。',
+            'Explore T Salon in-person tech salons, AI hackathons, 17 T Chat engineering interviews, and session recordings across Shanghai, Beijing, Shenzhen, and online.',
+          ));
+
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
   name: heading,
-  description: desc,
+  description: metaDesc,
   url: `https://www.tsalon.tech${Astro.url.pathname}`,
   inLanguage: en ? 'en' : 'zh-CN',
 };
@@ -252,7 +274,7 @@ const hubAlternates = [
 <BaseLayout
   locale={locale}
   title={`${heading} · T Salon`}
-  description={desc}
+  description={metaDesc}
   alternatePath={alternatePath}
   extraAlternates={hubAlternates}
   jsonLd={jsonLd}

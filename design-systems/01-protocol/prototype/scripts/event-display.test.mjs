@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { eventCredits, registrationStatus, formatEventDate, formatEventTimeRange, getEventState, getVisibleEventFaq } from '../src/lib/event-display.ts';
+import { buildEventStructuredData, eventCredits, registrationStatus, formatEventDate, formatEventTimeRange, getEventState, getVisibleEventFaq } from '../src/lib/event-display.ts';
 
 test('Shanghai date and 13:30 start do not depend on the build host timezone', () => {
   const moduleUrl = new URL('../src/lib/event-display.ts', import.meta.url).href;
@@ -77,4 +77,71 @@ test('closed registrations hide attendance instructions but retain historical ev
   ];
   assert.deepEqual(getVisibleEventFaq(faq, false).map(item => item.question), [faq[3].question, faq[4].question, faq[8].question]);
   assert.deepEqual(getVisibleEventFaq(faq, true), faq);
+});
+
+test('Event JSON-LD always populates organizer.url, performer, eventStatus, and offers.validFrom', () => {
+  // Case 1: Multi-organizer open hackathon with TBD observers (exact Beijing/Shenzhen scenario)
+  const beijing = buildEventStructuredData({
+    en: false,
+    origin: 'https://www.tsalon.tech',
+    pageUrl: 'https://www.tsalon.tech/events/ai-memory-hackathon-beijing/',
+    name: 'AI Memory Mini Hackathon｜北京站',
+    description: '北京站线下黑客松',
+    startDate: '2027-01-16T05:30:00.000Z',
+    endDate: '2027-01-16T10:30:00.000Z',
+    updatedAt: '2026-12-23T00:00:00.000Z',
+    isOpen: true,
+    isOnline: false,
+    city: '北京',
+    placeLine: '海淀中关村',
+    cover: '/images/events/ai-memory-hackathon/cover-beijing.png',
+    hosts: [{ name: 'T Salon' }, { name: '记忆张量 MemTensor' }],
+    coOrganizers: ['Datawhale', 'Unknown Co-Host'],
+    guests: [],
+    speakers: [],
+    tickets: [
+      { name: '参赛者票', price: 0 },
+      { name: '同行观众票', price: 39 },
+    ],
+    sourceUrl: 'https://www.huodongxing.com/event/7892751699711',
+  });
+
+  assert.equal(beijing.eventStatus, 'https://schema.org/EventScheduled');
+  const orgs = Array.isArray(beijing.organizer) ? beijing.organizer : [beijing.organizer];
+  assert.equal(orgs.length, 4);
+  for (const org of orgs) {
+    assert.ok(typeof org.url === 'string' && org.url.startsWith('https://'), `Missing organizer url for ${org.name}`);
+  }
+  assert.equal(beijing.performer['@type'], 'PerformingGroup');
+  assert.ok(beijing.performer.name);
+  assert.ok(Array.isArray(beijing.offers) && beijing.offers.length === 2);
+  for (const offer of beijing.offers) {
+    assert.equal(offer.validFrom, '2026-12-23T00:00:00.000Z');
+    assert.ok(Date.parse(offer.validFrom) < Date.parse(beijing.startDate));
+    assert.equal(offer.availability, 'https://schema.org/InStock');
+  }
+
+  // Case 2: Named guests override fallback performer and English locale has zero CJK
+  const shanghaiEn = buildEventStructuredData({
+    en: true,
+    origin: 'https://www.tsalon.tech',
+    pageUrl: 'https://www.tsalon.tech/en/events/ai-memory-hackathon-shanghai/',
+    name: 'AI Memory Mini Hackathon — Shanghai',
+    description: 'Shanghai stop',
+    startDate: '2027-01-09T05:30:00.000Z',
+    isOpen: true,
+    isOnline: false,
+    city: 'Shanghai',
+    placeLine: 'Pudong',
+    hosts: [{ name: 'T Salon' }],
+    coOrganizers: [],
+    guests: [{ name: 'Observer A', role: 'AI Builder' }],
+    speakers: [],
+    tickets: [],
+    sourceUrl: 'https://www.huodongxing.com/event/7891999383000',
+  });
+  assert.equal(shanghaiEn.performer['@type'], 'Person');
+  assert.equal(shanghaiEn.performer.name, 'Observer A');
+  assert.ok(shanghaiEn.offers && typeof shanghaiEn.offers.validFrom === 'string');
+  assert.equal(/[\u4e00-\u9fff]/.test(JSON.stringify(shanghaiEn)), false);
 });

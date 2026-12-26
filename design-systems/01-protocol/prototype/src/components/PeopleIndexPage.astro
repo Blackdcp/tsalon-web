@@ -26,6 +26,10 @@ const intro = t(
   '35 位分享者。按技术方向找到同行，回看他们的活动、对谈与文章。',
   'Meet 35 speakers through their work, from live demos and interviews to engineering essays.',
 );
+const metaDesc = t(
+  '收录 35 位曾登上 T Salon 线下沙龙与 T Chat 访谈的一线分享者，覆盖 AI Agent、Apple 与移动端、前端图形与系统工程，按领域检索并回看完整内容。',
+  'Meet 35 engineers and builders who spoke at T Salon salons and T Chat interviews across AI agents, Apple/mobile, frontend graphics, and systems engineering.',
+);
 const views = [
   ['all', t(`全部 ${SPEAKERS.length} 位`, `All ${SPEAKERS.length}`)],
   ['chat', t('T Chat 嘉宾', 'T Chat guests')],
@@ -45,7 +49,7 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
   name: title,
-  description: intro,
+  description: metaDesc,
   url: `https://www.tsalon.tech${url('/people/')}`,
   inLanguage: en ? 'en' : 'zh-CN',
 };
@@ -53,7 +57,7 @@ const jsonLd = {
 <BaseLayout
   locale={locale}
   title={`${title} · T Salon`}
-  description={intro}
+  description={metaDesc}
   alternatePath={en ? '/people/' : '/en/people/'}
   jsonLd={jsonLd}
 >

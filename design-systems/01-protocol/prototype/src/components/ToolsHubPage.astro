@@ -20,6 +20,10 @@ const intro = t(
   '社区与同行开发者做的实用小工具，开源、免费、随手可用。',
   'Free, open-source tools shared by the community and fellow engineers—ready to use out of the box.',
 );
+const metaDesc = t(
+  'T Salon 开发者实用工具目录：集成 WhenReset AI 额度重置雷达、TokenRank 消耗排行榜、API 与订阅成本计算器、429 排错百科及开源同行作品，免费即用。',
+  'Explore free, open-source developer tools from T Salon and fellow engineers: WhenReset quota radar, TokenRank leaderboard, AI cost calculator, and 429 guides.',
+);
 const searchLabel = t('搜索工具、场景或替代品', 'Search tools, use cases, or alternatives');
 
 const pricingBadgeText = (pricing?: CommunityToolItem['pricing']) => {
@@ -43,7 +47,7 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
   name: `${heading} · T Salon`,
-  description: intro,
+  description: metaDesc,
   url: `https://www.tsalon.tech${url('/tools/')}`,
   inLanguage: en ? 'en' : 'zh-CN',
 };
@@ -51,7 +55,7 @@ const jsonLd = {
 <BaseLayout
   locale={locale}
   title={`${heading} · T Salon`}
-  description={intro}
+  description={metaDesc}
   alternatePath={en ? '/tools/' : '/en/tools/'}
   jsonLd={jsonLd}
 >

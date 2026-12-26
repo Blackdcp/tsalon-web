@@ -87,7 +87,10 @@ const name = speakerName(person, locale);
 const role = speakerRole(person, locale);
 const field = domainName(person.domain, locale);
 const pageUrl = `https://www.tsalon.tech${url(`/people/${person.slug}/`)}`;
-const desc = [name, role, ...appearances.map((a) => a.title)].join(' · ');
+const sessionSummary = appearances.map((a) => a.title).slice(0, 3);
+const desc = en
+  ? `${name} (${role}) is a T Salon speaker in ${field}.${sessionSummary.length ? ` Explore sessions including ${sessionSummary.join(', ')},` : ' Explore'} video recordings, and engineering recaps.`
+  : `${name}（${role}），T Salon ${field}方向分享嘉宾。页面收录其参与的${sessionSummary.length ? sessionSummary.map((s) => `《${s}》`).join('、') : '社区技术活动'}等活动记录、对谈录像与完整技术复盘文章。`;
 
 const jsonLd = [
   {
