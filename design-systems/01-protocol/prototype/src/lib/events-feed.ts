@@ -1,3 +1,4 @@
+import { resolveEventCover } from './covers';
 import type { CollectionEntry } from 'astro:content';
 import { eventCredits, registrationStatus } from './event-display';
 import { cityEn } from '../data/en';
@@ -153,7 +154,7 @@ export function serializeAgentEvent(
       registration: d.registration.url ?? null,
       markdown: `${origin}${prefix}/events/${entry.id}.md`,
       ics: `${origin}${prefix}/events/${entry.id}.ics`,
-      cover: d.cover.startsWith('http') ? d.cover : `${origin}${d.cover}`,
+      cover: origin + resolveEventCover(entry.id, d).src,
     },
   };
 }

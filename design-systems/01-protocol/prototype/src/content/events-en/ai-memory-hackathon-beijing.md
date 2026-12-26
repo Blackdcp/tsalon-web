@@ -26,7 +26,8 @@ formats:
   - "Lightning Talks"
   - "90-Min Hack Time"
   - "Live Demos & Voting"
-cover: "/images/events/ai-memory-hackathon/beijing-cover.jpg"
+cover: "/images/covers/ai-memory-hackathon-beijing.webp"
+originalPoster: "/images/events/ai-memory-hackathon/beijing-cover.jpg"
 coverAlt: "AI Memory Mini Hackathon Beijing poster: The Handoff fuzzy curly braces relay graphic, co-hosted by T Salon and MemTensor"
 coOrganizers:
   - "MemTensor (MemOS)"

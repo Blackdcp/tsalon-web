@@ -144,7 +144,7 @@ const needsLegacyCss =
       <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     ))}
     {needsLegacyCss && <link rel="stylesheet" href="/assets/subpages-legacy.min.css?v=6" />}
-    <script is:inline src="/assets/v2.min.js?v=6" defer></script>
+    <script is:inline src="/assets/v2.min.js?v=7" defer></script>
     <script is:inline type="speculationrules">
       {"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/api/*","/auth/*","/*.xml","/*.ics","/*.json","/*.md","/tokenrank/user/*","/en/tokenrank/user/*"]}},{"not":{"selector_matches":"[target=_blank],[download],[data-no-prefetch]"}}]},"eagerness":"moderate"}]}
     </script>
@@ -205,7 +205,7 @@ const needsLegacyCss =
   </head>
   <body class={isHome ? 'is-home' : ''}>
     {needsToolsCss && <link rel="stylesheet" href="/assets/v2-tools.min.css?v=6" />}
-    {needsArticlesCss && <link rel="stylesheet" href="/assets/v2-articles.min.css?v=6" />}
+    {needsArticlesCss && <link rel="stylesheet" href="/assets/v2-articles.min.css?v=7" />}
     <a class="skip" href="#main-content">{locale === 'zh' ? '跳至正文' : 'Skip to content'}</a>
     <Header
       locale={locale}

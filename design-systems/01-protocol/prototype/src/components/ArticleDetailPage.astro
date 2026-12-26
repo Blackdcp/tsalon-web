@@ -1,18 +1,15 @@
 ---
-import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
+import CoverMedia from './CoverMedia.astro';
+import { resolveArticleCover, sessionGuests } from '../lib/covers';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   BUILTIN_TOOLS,
   DOMAINS,
   ORGANIZERS,
-  SPEAKERS,
   domainForArticle,
   domainName,
   genreForArticle,
-  portraitSrc,
-  portraitStyle,
-  speakerName,
-  speakerRole,
   type Locale,
 } from '../lib/community';
 import { renderArticleMarkdown } from '../lib/geo-markdown';
@@ -50,18 +47,24 @@ const related = allArticles
 
 // Related event/talk & speaker attribution (articlesEn uses string[] while articles uses Reference[])
 const refId = (ref: string | { id: string }) => (typeof ref === 'string' ? ref : ref.id);
-const relEvents: string[] = ((article.data as Record<string, any>).relatedEvents ?? []).map(refId);
-const relTalks: string[] = ((article.data as Record<string, any>).relatedTalks ?? []).map(refId);
-const relRecordings: string[] = ((article.data as Record<string, any>).relatedRecordings ?? []).map(refId);
-const relEventIds = [...relEvents, ...relTalks, ...relRecordings];
-const linkedSpeakers = SPEAKERS.filter((p) => p.events.some((evId) => relEventIds.includes(evId)));
-const primaryEventHref = relEvents[0]
-  ? url(`/events/${relEvents[0]}/`)
-  : relTalks[0]
-    ? url(`/talks/${relTalks[0]}/`)
-    : relRecordings[0]
-      ? url(`/recordings/${relRecordings[0]}/`)
-      : null;
+const [talkId] = article.data.relatedTalks.map(refId);
+const [recordingId] = article.data.relatedRecordings.map(refId);
+const [eventId] = article.data.relatedEvents.map(refId);
+const sourceId = talkId || recordingId || eventId;
+const sourceHref = sourceId && url(`/${talkId ? 'talks' : recordingId ? 'recordings' : 'events'}/${sourceId}/`);
+const guests = sourceId ? sessionGuests(sourceId, article.id) : [];
+const recording = talkId ? await getEntry('talks', talkId)
+  : recordingId ? await getEntry('recordings', recordingId) : undefined;
+
+// A recap can cover just one chapter of a multi-session recording.
+const parts = recording?.data.videoParts ?? [];
+const citedParts = parts.filter((part) => article.data.citations.some((c) => c.url === part.url));
+const sourceParts = citedParts.length ? citedParts : parts;
+const uploadedMonth = sourceParts[0]?.uploadedAt.slice(0, 7);
+const seconds = sourceParts.reduce((total, part) => total + part.durationSeconds, 0);
+const pad = (n: number) => String(n).padStart(2, '0');
+const duration = [seconds >= 3600 ? Math.floor(seconds / 3600) : null, pad(Math.floor(seconds / 60) % 60), pad(seconds % 60)]
+  .filter((n) => n !== null).join(':');
 
 const dateISO = article.data.publishedAt.toISOString().slice(0, 10);
 const updatedISO =
@@ -69,8 +72,7 @@ const updatedISO =
     ? article.data.updatedAt.toISOString().slice(0, 10)
     : null;
 const pageUrl = `${origin}${url(`/articles/${article.id}/`)}`;
-const hasCustomCover = Boolean(article.data.cover && article.data.cover !== '/images/default-cover.svg' && article.data.cover !== '/images/share-logo.jpg');
-const cover = article.data.cover && article.data.cover !== '/images/default-cover.svg' ? article.data.cover : '/images/share-logo.jpg';
+const cover = resolveArticleCover(article.id, article.data);
 
 // Contextual Topic-Cluster links from articles to the most relevant built-in tools
 const topicHay = `${article.data.title} ${article.data.topics.join(' ')} ${article.id}`.toLowerCase();
@@ -93,22 +95,19 @@ const relatedTools = [...new Set(relatedToolPaths)]
   .slice(0, 3);
 
 const authorSchema =
-  linkedSpeakers.length > 0
+  guests.length > 0
     ? [
         { '@type': 'Organization', name: 'T Salon', url: `${origin}${url('/about/')}` },
-        ...linkedSpeakers.slice(0, 6).map((p) => ({
+        ...guests.map((p) => ({
           '@type': 'Person',
-          name: speakerName(p, locale),
-          url: `${origin}${url(`/people/${p.slug}/`)}`,
-          jobTitle: speakerRole(p, locale),
+          name: t(p.nameZh, p.nameEn),
+          ...(p.slug ? { url: `${origin}${url(`/people/${p.slug}/`)}` } : {}),
         })),
       ]
     : { '@type': 'Organization', name: 'T Salon', url: `${origin}${url('/about/')}` };
 
 const copyIcon =
   '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M12.5 5V4.75A1.75 1.75 0 0 0 10.75 3H4.75A1.75 1.75 0 0 0 3 4.75v6c0 .97.78 1.75 1.75 1.75H5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
-const chevronSvg =
-  '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 2.75 9.25 7 5 11.25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const agentPayload = renderArticleMarkdown(article, locale, origin);
 const markdownTwinPath = `${url(`/articles/${article.id}`)}.md`;
@@ -120,7 +119,7 @@ const jsonLd: Record<string, unknown>[] = [
     headline: article.data.title,
     description: article.data.summary,
     ...(article.data.tldr?.length ? { abstract: article.data.tldr.join(' ') } : {}),
-    image: `${origin}${cover}`,
+    image: `${origin}${cover.src}`,
     datePublished: article.data.publishedAt.toISOString(),
     ...(article.data.updatedAt ? { dateModified: article.data.updatedAt.toISOString() } : {}),
     inLanguage: en ? 'en' : 'zh-CN',
@@ -169,7 +168,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
   locale={locale}
   title={article.data.seo.title || `${article.data.title} · T Salon`}
   description={article.data.seo.description || article.data.summary}
-  image={cover}
+  image={cover.src}
   noindex={article.data.seo.noindex}
   alternatePath={alternatePath}
   readingProgress={true}
@@ -200,11 +199,36 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
           </button>
         </div>
       </header>
-      {hasCustomCover ? (
+      {(cover.kind === 'concept' || cover.kind === 'photo') && (
         <figure class="wr-hero-cover">
-          <img src={article.data.cover} alt={cleanHeading} width="1200" height="630" loading="eager" decoding="async" fetchpriority="high" sizes="(max-width: 1120px) 94vw, 1080px" />
+          <CoverMedia cover={cover} eager />
         </figure>
-      ) : <hr class="wr-hairline" />}
+      )}
+      {sourceHref && (
+        <aside class="wr-source" aria-label={t('原始来源与嘉宾', 'Original source and guests')}>
+          {guests.map((guest) => {
+            const Tag = guest.slug ? 'a' : 'span';
+            return (
+              <Tag class="wr-source-guest" href={guest.slug ? url(`/people/${guest.slug}/`) : undefined}>
+                {cover.kind === 'portrait' && guests.length === 1 ? (
+                  <span class="wr-source-portrait"><CoverMedia cover={cover} eager /></span>
+                ) : guest.avatar && <img src={guest.avatar} width="30" height="30" alt="" />}
+                {t(guest.nameZh, guest.nameEn)}
+              </Tag>
+            );
+          })}
+          {uploadedMonth && (
+            <a class="wr-source-date" href={sourceHref}>
+              {t('录播发布于', 'Recording published')} <time datetime={uploadedMonth}>{uploadedMonth.replace('-', '.')}</time>
+              {' · '}<time datetime={`PT${seconds}S`}>{duration}</time>
+            </a>
+          )}
+          <a class="wr-source-action" href={sourceParts.length === 1 ? sourceParts[0].url : sourceHref}>
+            {recording ? t('观看原始录播', 'Watch original recording') : t('查看活动', 'View event')}{' '}
+            <span aria-hidden="true">→</span>
+          </a>
+        </aside>
+      )}
     </div>
     <div class="wrap wr-reader">
       <aside class="wr-nav">
@@ -228,35 +252,6 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
         )}
       </aside>
       <article class="wr-article">
-        {(primaryEventHref || linkedSpeakers.length > 0) && (
-          <div class="wr-credits">
-            {primaryEventHref && (
-              <a class="wr-credit-event" href={primaryEventHref}>
-                <span>
-                  <small>{t('关联活动', 'Related event')}</small>
-                  <b>{t('查看对应沙龙 / 对谈完整现场记录', 'View the salon or T Chat session')}</b>
-                </span>
-                <Fragment set:html={chevronSvg} />
-              </a>
-            )}
-            {linkedSpeakers.length > 0 && (
-              <div class="wr-credit-speakers">
-                {linkedSpeakers.slice(0, 6).map((p) => (
-                  <a class="wr-credit-speaker" href={url(`/people/${p.slug}/`)}>
-                    <span class="portrait">
-                      <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} loading="lazy" />
-                    </span>
-                    <span>
-                      <b>{speakerName(p, locale)}</b>
-                      <small>{speakerRole(p, locale)}</small>
-                    </span>
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
         {tocHeadings.length > 0 && (
           <details class="wr-mobile-toc">
             <summary>{t('文章目录', 'Contents')}</summary>
@@ -278,7 +273,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
           </aside>
         ) : null}
 
-        <div class="wr-text" lang={en ? 'en' : 'zh-CN'}>
+        <div class="wr-text" lang={en ? 'en' : 'zh-CN'} data-table-hint={t('左右滚动查看表格', 'Scroll horizontally to see more')}>
           <Content />
         </div>
 
@@ -345,14 +340,13 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
           <div class="wr-related-grid">
             {related.map(({ id, data }) => {
               const date = data.publishedAt.toISOString().slice(0, 10);
-              const custom = data.cover && !['/images/default-cover.svg', '/images/share-logo.jpg'].includes(data.cover);
               return (
                 <a href={url(`/articles/${id}/`)}>
-                  <div class="wr-frame" data-art={custom ? undefined : dom} aria-hidden="true">
-                    {custom ? <img src={data.cover} alt="" width="640" height="360" loading="lazy" decoding="async" sizes="(max-width: 820px) 92vw, 360px" /> : <span>T / {date.slice(0, 4)}</span>}
+                  <div class="wr-frame" aria-hidden="true">
+                    <CoverMedia cover={resolveArticleCover(id, data)} />
                   </div>
                   <time datetime={date}>{date.replaceAll('-', '.')}</time>
-                  <h3>{data.title.trim().replace(/[。.．]+$/, '')}</h3>
+                  <h3>{(data.shortTitle || data.title).trim().replace(/[。.．]+$/, '')}</h3>
                 </a>
               );
             })}
@@ -379,4 +373,32 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
       </footer>
     </div>
   </main>
+  <script>
+    // Keep table semantics and add a focus stop only when there are hidden columns.
+    const prose = document.querySelector<HTMLElement>('.wr-text');
+    prose?.querySelectorAll(':scope > table').forEach((table) => {
+      const frame = document.createElement('div');
+      frame.className = 'wr-table';
+      const hint = document.createElement('small');
+      hint.className = 'wr-table-hint';
+      hint.textContent = '↔ ' + prose.dataset.tableHint;
+      table.replaceWith(frame, hint);
+      frame.append(table);
+      const fadeEdges = () => {
+        frame.classList.toggle('can-scroll-left', frame.scrollLeft > 1);
+        frame.classList.toggle('can-scroll-right', frame.scrollWidth - frame.clientWidth - frame.scrollLeft > 1);
+      };
+      frame.addEventListener('scroll', fadeEdges, { passive: true });
+      const update = () => {
+        fadeEdges();
+        hint.hidden = frame.scrollWidth <= frame.clientWidth;
+        if (hint.hidden) frame.removeAttribute('tabindex');
+        else frame.tabIndex = 0;
+      };
+      const observer = new ResizeObserver(update);
+      observer.observe(frame);
+      observer.observe(table);
+      update();
+    });
+  </script>
 </BaseLayout>

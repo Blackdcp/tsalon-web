@@ -64,7 +64,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- [Tools](${origin}/tools/): 社区与同行开发者开源、免费的实用工具目录`,
     `- [Submit a tool](${origin}/submit/): 免费向 T Salon 社区提交开发者工具，审核通过后自动获得独立双语收录页`,
     `- [MCP & llms.txt](${origin}/mcp/): 远程 MCP 接入指南与机器可读全文索引`,
-    `- [Speakers](${origin}/people/): 35 位分享者名录与主题档案`,
+    `- [Speakers](${origin}/people/): ${SPEAKERS.length} 位分享者名录与主题档案`,
     `- [About](${origin}/about/): 社区介绍、十年历程、合作伙伴与发起人`,
     `- [Community archive](${origin}/about/#history): 2016 年以来的活动现场与社区历史`,
     `- [Join & Collaborate](${origin}/about/#join): 参加活动、成为嘉宾、联合主办与内容共创`,

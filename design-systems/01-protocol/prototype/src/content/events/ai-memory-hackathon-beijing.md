@@ -26,7 +26,8 @@ formats:
   - "Lightning Talk"
   - "90 分钟 Hack Time"
   - "现场 Demo 与投票"
-cover: "/images/events/ai-memory-hackathon/beijing-cover.jpg"
+cover: "/images/covers/ai-memory-hackathon-beijing.webp"
+originalPoster: "/images/events/ai-memory-hackathon/beijing-cover.jpg"
 coverAlt: "AI Memory Mini Hackathon 烂摊子接力赛北京站海报：The Handoff 别从头讲了，毛绒花括号接力视觉，T Salon 与记忆张量 MemTensor 联合主办"
 coOrganizers:
   - "记忆张量 MemTensor"

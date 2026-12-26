@@ -29,6 +29,16 @@ walk(root);
 const errors = [];
 for (const file of htmlFiles) {
   const html = readFileSync(file, 'utf8');
+  // Browsers silently split nested links, breaking card and speaker navigation.
+  const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  if (/<a(?:\s[^>]*)?>(?:(?!<\/a>)[\s\S])*?<a[\s>]/i.test(markup)) errors.push(`${file}: nested anchor`);
+  const socialImage = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  if (socialImage) {
+    const url = new URL(socialImage);
+    if (url.hostname === 'www.tsalon.tech' && !existsSync(join(root, decodeURIComponent(url.pathname)))) {
+      errors.push(`${file}: broken social image ${socialImage}`);
+    }
+  }
   const hrefs = [...html.matchAll(/\shref="([^"]+)"/g)].map((match) => match[1]);
   for (const href of hrefs) {
     if (/^(?:https?:|mailto:|tel:|javascript:)/.test(href)) continue;

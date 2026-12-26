@@ -10,7 +10,7 @@ topics:
   - Databases
   - Architecture
   - Security
-cover: /images/articles/scada-mes-erp-unified-ingestion-industrial-security-cover.png
+cover: /images/covers/scada-mes-erp-ingestion.webp
 coverAlt: "SCADA、MES、ERP 异构工业数据分域接入与工业智能体运行护栏架构封面图"
 draft: false
 allowSingleLocale: true

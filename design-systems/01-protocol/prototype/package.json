@@ -16,7 +16,7 @@
     "site:locale": "node scripts/site-locale-check.mjs",
     "site:headings": "node scripts/site-heading-check.mjs",
     "site:links": "node scripts/site-link-check.mjs",
-    "test:site": "node --test scripts/event-display.test.mjs scripts/reset-radar.test.mjs scripts/reset-window.test.mjs scripts/editorial-boundary.test.mjs scripts/weekly-calculator.test.mjs scripts/comparisons.test.mjs",
+    "test:site": "node --test scripts/event-display.test.mjs scripts/reset-radar.test.mjs scripts/reset-window.test.mjs scripts/editorial-boundary.test.mjs scripts/weekly-calculator.test.mjs scripts/comparisons.test.mjs scripts/covers.test.mjs",
     "test:site:http": "node --test scripts/canonical-redirect.test.mjs",
     "test:auth": "node --test scripts/github-oauth-config.test.mjs scripts/github-signin.test.mjs",
     "test:upload-cadence": "node --test scripts/upload-cadence.test.mjs",
@@ -41,6 +41,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.6",
     "parse5": "7.3.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "yaml": "2.9.0"
   }
 }

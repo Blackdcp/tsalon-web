@@ -26,7 +26,8 @@ formats:
   - "Lightning Talks"
   - "90-Min Hack Time"
   - "Live Demos & Voting"
-cover: "/images/events/ai-memory-hackathon/shenzhen-cover.jpg"
+cover: "/images/covers/ai-memory-hackathon-shenzhen.webp"
+originalPoster: "/images/events/ai-memory-hackathon/shenzhen-cover.jpg"
 coverAlt: "AI Memory Mini Hackathon Shenzhen poster: The Handoff cobalt blue running keycaps graphic, co-hosted by T Salon and MemTensor"
 coOrganizers:
   - "MemTensor (MemOS)"

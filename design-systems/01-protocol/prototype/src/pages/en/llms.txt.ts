@@ -65,7 +65,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- [Tools](${origin}/en/tools/): Directory of free open-source tools from T Salon and fellow developers`,
     `- [Submit a tool](${origin}/en/submit/): Free community tool submission with dedicated bilingual listing pages`,
     `- [MCP & llms.txt](${origin}/en/mcp/): Remote MCP setup and machine-readable full-text index`,
-    `- [Speakers](${origin}/en/people/): Directory of 35 frontline engineering speakers`,
+    `- [Speakers](${origin}/en/people/): Directory of ${SPEAKERS.length} frontline engineering speakers`,
     `- [About](${origin}/en/about/): History, partners, and co-founders`,
     `- [Community archive](${origin}/en/about/#history): A visual archive of the community since 2016`,
     '',

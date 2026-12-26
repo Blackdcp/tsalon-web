@@ -9,7 +9,7 @@ topics:
   - Engineering
   - Databases
   - Architecture
-cover: /images/articles/factory-data-catalog-unified-metrics-industrial-ontology-cover.png
+cover: /images/covers/industrial-ontology-grid.webp
 coverAlt: 工厂数据目录、统一数据口径与工业本体四条技术路线对比封面图
 draft: false
 allowSingleLocale: true

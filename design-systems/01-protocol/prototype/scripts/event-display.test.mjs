@@ -12,7 +12,7 @@ test('Shanghai date and 13:30 start do not depend on the build host timezone', (
     }));`;
   for (const hostZone of ['UTC', 'America/Los_Angeles']) {
     const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], {encoding:'utf8', env:{...process.env, TZ:hostZone}});
-    assert.deepEqual(JSON.parse(output), {time:'13:30—18:00', day:'2026/09/27'});
+    assert.deepEqual(JSON.parse(output), {time:'13:30–18:00', day:'2026/09/27'});
   }
 });
 
@@ -20,8 +20,8 @@ test('the event timezone controls the calendar date and time at a day boundary',
   const start = new Date('2026-09-26T05:30:00Z');
   const end = new Date('2026-09-26T06:30:00Z');
   assert.equal(formatEventDate(start, 'zh-CN', 'America/Los_Angeles'), '2026/09/25');
-  assert.equal(formatEventTimeRange(start, end, 'America/Los_Angeles'), '22:30—23:30');
-  assert.equal(formatEventTimeRange(new Date('2026-09-26T15:30:00Z'), new Date('2026-09-26T16:30:00Z'), 'Asia/Shanghai'), '23:30—2026/09/27 00:30');
+  assert.equal(formatEventTimeRange(start, end, 'America/Los_Angeles'), '22:30–23:30');
+  assert.equal(formatEventTimeRange(new Date('2026-09-26T15:30:00Z'), new Date('2026-09-26T16:30:00Z'), 'Asia/Shanghai'), '23:30–2026/09/27 00:30');
   assert.equal(formatEventDate(new Date('2026-12-31T16:30:00Z'), 'en', 'Asia/Shanghai', {year:'numeric'}), '2027');
 });
 

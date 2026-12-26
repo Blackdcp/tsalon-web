@@ -1,5 +1,5 @@
-import activityArchive from '../data/activity-archive.json';
-import teamData from '../data/team.json';
+import activityArchive from '../data/activity-archive.json' with { type: 'json' };
+import teamData from '../data/team.json' with { type: 'json' };
 
 export type Locale = 'zh' | 'en';
 export type DomainId = 'ai' | 'apple' | 'web' | 'systems';
@@ -21,16 +21,11 @@ export const domainName = (id: DomainId, locale: Locale) =>
   (DOMAINS.find((d) => d.id === id) ?? DOMAINS[0])[locale];
 
 export function domainForArticle(topics: string[] = [], title = '', slug = ''): DomainId {
-  const hay = `${topics.join(' ')} ${title} ${slug}`.toLowerCase();
-  if (/(agent|llm|gpt|claude|codex|token|mcp|memos|memmy|prompt|ai |rag|grok|gemini|vibe|whenreset|大模型|记忆|配额|上下文|推理|模型)/.test(hay)) {
-    return 'ai';
-  }
-  if (/(swift|ios|wwdc|apple|xcode|llvm|flutter|android|kotlin|compose|mobile|客户端|阅读器|排版|音视频|国际化|功耗|移动|动态化路由|闲鱼|1688)/.test(hay)) {
-    return 'apple';
-  }
-  if (/(webpack|webassembly|wasm|frontend|lynx|pag|css|react|vue|mpflutter|前端|动效|在线文档|跨端|小程序)/.test(hay)) {
-    return 'web';
-  }
+  // Prefer shared slugs and topic terms over translated headlines and speaker names.
+  const hay = [...topics, slug || title].join(' ').toLowerCase();
+  if (/\b(ai|agents?|agentic|llm|gpt|chatgpt|claude|codex|mcp|memos|memmy|prompt|rag|grok|gemini|vibe|whenreset)\b|大模型|记忆|配额|上下文|推理|模型/.test(hay)) return 'ai';
+  if (/\b(swift(ui)?|ios|wwdc\d*|apple|xcode|llvm|flutter|android|kotlin|compose|mobile|client|reader|internationalization|1688)\b|客户端|阅读器|排版|音视频|国际化|移动|闲鱼/.test(hay)) return 'apple';
+  if (/\b(webpack|webassembly|wasm|web|frontend|lynx|pag|css|react|vue|mpflutter|cross-platform)\b|前端|动效|在线文档|跨端|小程序/.test(hay)) return 'web';
   return 'systems';
 }
 
@@ -146,6 +141,10 @@ const rawProfiles: Array<[string, string, string, DomainId, string, string, Crop
   ['cao-yanbin', '曹雁彬', 'Cao Yanbin', 'ai', 'AI 与用户反馈', 'AI-driven user feedback', openDayCrop(425, 301), 0, 'hdx-3711187585200'],
   ['zhang-tao', '张涛', 'Zhang Tao', 'apple', '客户端架构与路由', 'Client architecture', openDayCrop(538, 300), 0, 'hdx-3711187585200'],
   ['wang-kaijing', '王恺靖', 'Wang Kaijing', 'apple', 'iOS 动态化路由', 'Dynamic routing on iOS', openDayCrop(652, 300), 0, 'hdx-3711187585200'],
+  ['laolv', '老驴', 'Laolv', 'systems', 'Google · 研发质量', 'Google · Engineering quality', chatCrop(1), 1],
+  ['kabi', '卡比', 'Kabi', 'apple', '哔哩哔哩 · 移动架构', 'Bilibili · Mobile architecture', chatCrop(3), 3],
+  ['yuu', 'Yuu', 'Yuu', 'apple', 'LinkedIn · 移动开发', 'LinkedIn · Mobile engineering', chatCrop(7), 7],
+  ['overtrue', 'overtrue', 'overtrue', 'systems', '开源项目维护', 'Open-source maintainer', chatCrop(16), 16],
 ];
 
 const CROP_TO_SLUG = new WeakMap<CropSpec, string>();

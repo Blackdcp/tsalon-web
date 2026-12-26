@@ -10,7 +10,7 @@ topics:
   - Agent
   - Memory
   - Engineering
-cover: /images/articles/support-bot-memory-apis-effort-and-cost-cover.png
+cover: /images/covers/support-bot-continuous-context.webp
 coverAlt: Cross-session support bot memory APIs setup and running cost comparison diagram
 draft: false
 allowSingleLocale: true

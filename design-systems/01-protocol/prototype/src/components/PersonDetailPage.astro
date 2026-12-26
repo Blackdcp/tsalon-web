@@ -65,7 +65,7 @@ for (const id of person.events) {
     appearances.push({
       href: url(`/events/archive/${arch.id}/`),
       title: en ? tr?.title ?? arch.id : arch.data.title,
-      meta: `${t('线下沙龙', 'In person')} · ${arch.data.startDate.toISOString().slice(0, 10)}`,
+      meta: `${arch.data.mode === 'online' ? t('线上直播', 'Livestream') : t('线下沙龙', 'In person')} · ${arch.data.startDate.toISOString().slice(0, 10)}`,
     });
     continue;
   }

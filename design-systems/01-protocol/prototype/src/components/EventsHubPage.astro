@@ -1,5 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
+import CoverMedia from './CoverMedia.astro';
+import { resolveEventCover, sessionGuests } from '../lib/covers';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { archiveEn, cityEn, talkSpeakerEn, talkTitleEn } from '../data/en';
 import {
@@ -7,12 +9,9 @@ import {
   ORGANIZERS,
   RECORDING_SUMMARIES_EN,
   RECORDING_TITLES_EN,
-  SPEAKERS,
-  portraitSrc,
-  portraitStyle,
-  speakerName,
   type Locale,
 } from '../lib/community';
+import { formatEventTimeRange } from '../lib/event-display';
 import { localizedPath } from '../lib/i18n';
 
 interface Props {
@@ -36,6 +35,7 @@ const t = <T,>(zh: T, eng: T) => (en ? eng : zh);
 const url = (path: string) => localizedPath(path, locale);
 
 const events = await getCollection(en ? 'eventsEn' : 'events', ({ data }) => !data.draft);
+const translations = await getCollection(en ? 'events' : 'eventsEn', ({ data }) => !data.draft);
 const archive = await getCollection('activityArchive');
 const talks = await getCollection('talks');
 const recordings = await getCollection('recordings');
@@ -44,7 +44,7 @@ const gallery = (await getCollection('gallery')).sort((a, b) => a.data.order - b
 const refId = (ref: string | { id: string }) => (typeof ref === 'string' ? ref : ref.id);
 const recordingArticleCount = new Map<string, number>();
 for (const article of publishedArticles) {
-  for (const ref of (article.data as Record<string, any>).relatedRecordings ?? []) {
+  for (const ref of article.data.relatedRecordings) {
     const rid = refId(ref);
     recordingArticleCount.set(rid, (recordingArticleCount.get(rid) ?? 0) + 1);
   }
@@ -67,7 +67,7 @@ const citySlug = (city?: string) => {
   return mapped.trim().toLowerCase().replace(/\s+/g, '-');
 };
 
-const artFiles = ['events-teal-coral', 'writing-cobalt', 'tchat-ochre', 'topics-amethyst'];
+const eventDay = (date: Date, timeZone = 'Asia/Shanghai') => date.toLocaleDateString('en-CA', { timeZone });
 
 interface HubSession {
   id: string;
@@ -80,10 +80,11 @@ interface HubSession {
   views: string[];
   kindLabel: string;
   duration?: string;
-  artIdx: number;
-  poster?: string;
+  hours?: string;
+  cover: ReturnType<typeof resolveEventCover>;
+  keywords: string[];
   isOpen?: boolean;
-  speakers: typeof SPEAKERS;
+  speakers: ReturnType<typeof sessionGuests>;
 }
 
 const openEvents = events
@@ -95,52 +96,52 @@ const openIds = openEvents.map((e) => e.id);
 const sessions: HubSession[] = [
   ...events
     .filter((e) => e.id !== 'tchat-series-launch')
-    .map((e, i) => {
-      const c = cityLabel(e.data.city);
+    .map((e) => {
+      const online = e.data.attendanceMode === 'online';
+      const c = online ? t('线上', 'Online') : cityLabel(e.data.city);
       const isOpen = openIds.includes(e.id);
       const isHackathon = e.data.format === 'hackathon';
-      const hasCustomPoster = Boolean(
-        e.data.cover && !['/images/default-cover.svg', '/images/share-logo.jpg'].includes(e.data.cover),
+      const translated = translations.find((entry) => entry.id === e.id)?.data;
+      const keywords = [e.data, translated].flatMap((data) =>
+        data ? [data.title, ...data.topics, ...data.guests.flatMap((g) => [g.name, g.handle ?? ''])] : [],
       );
       return {
         id: e.id,
         href: url(`/events/${e.id}/`),
-        title: e.data.stopLabel
+        title: e.data.shortTitle || (e.data.stopLabel
           ? e.data.title
-          : e.data.title.replace(/｜.*$/, '').replace(/\s*\|.*$/, ''),
+          : e.data.title.replace(/｜.*$/, '').replace(/\s*\|.*$/, '')),
         summary: e.data.summary,
-        date: e.data.startDate.toISOString().slice(0, 10),
+        date: eventDay(e.data.startDate, e.data.timezone),
+        hours: formatEventTimeRange(e.data.startDate, e.data.endDate, e.data.timezone),
         city: c,
-        cityFilter: citySlug(e.data.city),
-        views: ['salon'],
-        kindLabel: isHackathon
-          ? isOpen
-            ? t('黑客松 · 正在报名', 'Hackathon · Open')
-            : t('黑客松', 'Hackathon')
-          : isOpen
-            ? t('线下沙龙 · 正在报名', 'In person · Open')
-            : t('线下沙龙', 'In person'),
-        artIdx: [0, 3, 0][i % 3],
-        poster: hasCustomPoster ? e.data.cover : undefined,
+        cityFilter: citySlug(c),
+        views: online ? ['online'] : ['salon'],
+        kindLabel: isHackathon ? t('黑客松', 'Hackathon') : online ? t('线上直播', 'Livestream') : t('线下沙龙', 'In person'),
+        cover: resolveEventCover(e.id, e.data),
+        keywords,
         isOpen,
-        speakers: SPEAKERS.filter((p) => p.events.includes(e.id)),
+        speakers: sessionGuests(e.id),
       };
     }),
-  ...archive.map((e, i) => {
+  ...archive.map((e) => {
     const tr = archiveEn[e.id];
-    const c = en ? tr?.city ?? cityLabel(e.data.city) : cityLabel(e.data.city);
+    const online = e.data.mode === 'online';
+    const c = online ? t('线上', 'Online') : cityLabel(e.data.city);
     return {
       id: e.id,
       href: url(`/events/archive/${e.id}/`),
       title: (en ? tr?.title ?? e.id : e.data.title).replace(/ - T 技术沙龙$| — T Salon$/, ''),
       summary: en ? tr?.summary ?? 'T Salon community event archive.' : e.data.summary,
-      date: e.data.startDate.toISOString().slice(0, 10),
+      date: eventDay(e.data.startDate),
+      hours: formatEventTimeRange(e.data.startDate, e.data.endDate),
       city: c,
-      cityFilter: e.id === 'hdx-7732324341700' ? 'shenzhen shanghai' : citySlug(e.data.city),
-      views: e.data.mode === 'online' ? ['online', 'salon'] : ['salon'],
-      kindLabel: e.data.mode === 'online' ? t('线上直播', 'Livestream') : t('线下沙龙', 'In person'),
-      artIdx: [1, 2, 0, 3][i % 4],
-      speakers: SPEAKERS.filter((p) => p.events.includes(e.id)),
+      cityFilter: e.id === 'hdx-7732324341700' ? 'shenzhen shanghai' : citySlug(c),
+      views: online ? ['online'] : ['salon'],
+      kindLabel: online ? t('线上直播', 'Livestream') : t('线下沙龙', 'In person'),
+      cover: resolveEventCover(e.id, e.data),
+      keywords: [e.data.title, tr?.title ?? '', e.data.city, tr?.city ?? '', e.data.summary, tr?.summary ?? ''],
+      speakers: sessionGuests(e.id),
     };
   }),
   ...talks.map((tk) => {
@@ -152,17 +153,18 @@ const sessions: HubSession[] = [
       summary: en
         ? `Engineering talk and one-on-one interview with ${talkSpeakerEn[tk.id] ?? 'T Salon guest'}.`
         : tk.data.summary,
-      date: (tk.data.uploadedAt ?? '2022-05-01').slice(0, 10),
+      date: (tk.data.uploadedAt ?? tk.data.videoParts[0]?.uploadedAt ?? '').slice(0, 10),
       city: t('线上', 'Online'),
       cityFilter: 'online',
       views: ['chat'],
       kindLabel: t(`T Chat 第 ${tk.data.episode} 期`, `T Chat · Episode ${tk.data.episode}`),
       duration: secs ? fmtDuration(secs) : undefined,
-      artIdx: [2, 1, 3, 0][(17 - tk.data.episode) % 4],
-      speakers: SPEAKERS.filter((p) => p.events.includes(tk.id)),
+      cover: resolveEventCover(tk.id, tk.data),
+      keywords: [...tk.data.topics, tk.data.speaker, talkSpeakerEn[tk.id], tk.data.title, talkTitleEn[tk.id]],
+      speakers: sessionGuests(tk.id),
     };
   }),
-  ...recordings.map((rec, i) => {
+  ...recordings.map((rec) => {
     const city =
       rec.id === 'shenzhen-frontend-challenges'
         ? t('深圳', 'Shenzhen')
@@ -184,23 +186,30 @@ const sessions: HubSession[] = [
           ? t('现场录像 · 含整理文章', 'Recording · Recap')
           : t('现场录像', 'Recording'),
       duration: secs ? fmtDuration(secs) : undefined,
-      artIdx: [0, 2, 1, 3][i % 4],
-      speakers: SPEAKERS.filter((p) => p.events.includes(rec.id)),
+      cover: resolveEventCover(rec.id, rec.data),
+      keywords: [...rec.data.topics, ...rec.data.guests, rec.data.title, RECORDING_TITLES_EN[rec.id]],
+      speakers: sessionGuests(rec.id),
     };
   }),
 ];
 
 const featuredIds = ['hdx-7870619038900', 'tchat-17', 'hdx-6704677921900'];
-const pinnedIds = [...openIds, ...featuredIds];
-const ordered = [
-  ...openIds.map((id) => sessions.find((s) => s.id === id)).filter((s): s is HubSession => Boolean(s)),
-  ...featuredIds.map((id) => sessions.find((s) => s.id === id)).filter((s): s is HubSession => Boolean(s)),
-  ...sessions.filter((s) => !pinnedIds.includes(s.id)).sort((a, b) => b.date.localeCompare(a.date)),
-];
-
 const recordingOnly = initialView === 'recording';
-const displayList = recordingOnly ? sessions.filter((s) => s.views.includes('recording')).sort((a, b) => b.date.localeCompare(a.date)) : ordered;
+const byDate = [...sessions].sort((a, b) => b.date.localeCompare(a.date));
+const pick = (ids: string[]) =>
+  ids.map((id) => sessions.find((s) => s.id === id)).filter((s): s is HubSession => Boolean(s));
+const groups = recordingOnly
+  ? [{ title: '', items: byDate.filter((s) => s.views.includes('recording')) }]
+  : [
+      { title: t('正在报名', 'Open Registration'), items: pick(openIds) },
+      { title: t('精选现场与对谈', 'Featured Sessions'), items: pick(featuredIds.filter((id) => !openIds.includes(id))) },
+      { title: t('全部活动档案', 'Complete Archive'), items: byDate.filter((s) => !s.isOpen && !featuredIds.includes(s.id)) },
+    ];
+const initiallyVisible = (s: HubSession) => initialView === 'all' || s.views.includes(initialView);
+const count = initialView === 'gallery' ? gallery.length : sessions.filter(initiallyVisible).length;
 
+const galleryUnit = t(' 张现场照片', ' event photos');
+const eventsUnit = t(' 场线下沙龙、对谈与录播 · 始于 2016', ' salons, interviews & recordings · Since 2016');
 const viewLabels: Record<string, string> = {
   all: t('全部活动', 'All events'),
   salon: t('线下沙龙', 'In person'),
@@ -290,10 +299,14 @@ const hubAlternates = [
         <p>{desc}</p>
         <div class="wr-edition-line">
           <span>
-            <b data-archive-count>{displayList.length}</b>
+            <b data-archive-count>{count}</b>
             {recordingOnly
               ? t(' 场完整现场录像 · 直达原片', ' full session recordings · Direct video chapters')
-              : t(' 场线下沙龙、对谈与录播 · 始于 2016', ' salons, interviews & recordings · Since 2016')}
+              : (
+                  <span data-archive-unit data-gallery={galleryUnit} data-events={eventsUnit}>
+                    {initialView === 'gallery' ? galleryUnit : eventsUnit}
+                  </span>
+                )}
           </span>
           {alternatePath && (
             <a class="wr-switch pill outline" href={alternatePath} hreflang={en ? 'zh-CN' : 'en'}>
@@ -311,7 +324,7 @@ const hubAlternates = [
             ))}
           </div>
           <div class="archive-tools">
-            <label class="archive-search">
+            <label class="archive-search wr-search">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <circle cx="10.5" cy="10.5" r="7.2" />
                 <path d="m16 16 5 5" />
@@ -336,62 +349,53 @@ const hubAlternates = [
       )}
 
       <div class="archive-grid" aria-live="polite">
-        {displayList.map((item, i) => {
-          const [year, month, day] = item.date.split('-');
-          const visible = recordingOnly || initialView === 'all' || item.views.includes(initialView);
-          const metaLine = [item.city, item.kindLabel, item.duration].filter(Boolean).join(' · ');
-          return (
-            <article
-              class="archive-item session-tile"
-              data-views={`all ${item.views.join(' ')}`}
-              data-filter={item.cityFilter}
-              hidden={!visible}
-            >
-              <div class:list={['session-image', { 'is-poster': Boolean(item.poster) }]}>
-                {item.poster ? (
-                  <img
-                    class="archive-oil archive-poster"
-                    alt={item.title}
-                    src={item.poster}
-                    sizes="(max-width: 890px) 92vw, 370px"
-                    loading="lazy"
-                  />
-                ) : (
-                  <img
-                    class="archive-oil"
-                    alt=""
-                    src={`/images/studio/art-${artFiles[item.artIdx]}-sm.webp`}
-                    style={`object-position:50% ${15 + ((i * 27) % 78)}%`}
-                    loading="lazy"
-                  />
-                )}
-                <time datetime={item.date}>
-                  <span>{year}</span>
-                  {month}.{day}
-                </time>
-                {item.speakers.length > 0 && (
-                  <span class="archive-stack">
-                    {item.speakers.slice(0, 4).map((p) => (
-                      <a href={url(`/people/${p.slug}/`)} title={speakerName(p, locale)}>
-                        <span class="portrait">
-                          <img alt={speakerName(p, locale)} src={portraitSrc(p.crop)} style={portraitStyle(p.crop)} loading="lazy" />
-                        </span>
-                      </a>
-                    ))}
-                  </span>
-                )}
-              </div>
-              <div class:list={['session-meta', { 'is-open': item.isOpen }]}>
-                {item.isOpen && <span class="live-dot" aria-hidden="true"></span>}
-                {metaLine}
-              </div>
-              <h2>
-                <a href={item.href}>{item.title}</a>
-              </h2>
-              <p>{item.summary}</p>
-            </article>
-          );
-        })}
+        {groups.map(({ title, items }) => (
+          <>
+            {title && items.length > 0 && (
+              <h2 class="archive-heading" hidden={initialView !== 'all'}>{title}</h2>
+            )}
+            {items.map((item) => {
+              const keywords = [...item.keywords, ...item.speakers.flatMap((p) => [p.nameZh, p.nameEn])].join(' ');
+              const metaLine = [item.city && !item.kindLabel.startsWith(item.city) ? item.city : '', item.kindLabel, item.duration].filter(Boolean).join(' · ');
+              return (
+                <article
+                  class="archive-item session-tile"
+                  data-views={`all ${item.views.join(' ')}`}
+                  data-filter={item.cityFilter}
+                  data-search={en ? encodeURI(keywords).replaceAll('%20', ' ') : keywords}
+                  hidden={!initiallyVisible(item)}
+                >
+                  <div class="session-image">
+                    <CoverMedia cover={item.cover} />
+                  </div>
+                  <div class:list={['session-meta', { 'is-open': item.isOpen }]}>
+                    <time datetime={item.date}>{[item.date.replaceAll('-', '.'), item.hours].filter(Boolean).join(' ')}</time>
+                    <span>{metaLine}</span>
+                    {item.isOpen && <span class="live-dot" aria-hidden="true"></span>}
+                  </div>
+                  <h3>
+                    <a href={item.href}>{item.title}</a>
+                  </h3>
+                  <p>{item.summary}</p>
+                  {item.speakers.length > 0 && (
+                    <div class="archive-stack">
+                      {item.speakers.map((p) => {
+                        const name = t(p.nameZh, p.nameEn);
+                        const Tag = p.slug ? 'a' : 'span';
+                        return (
+                          <Tag href={p.slug ? url(`/people/${p.slug}/`) : undefined}>
+                            {p.avatar && <img alt="" src={p.avatar} width="26" height="26" loading="lazy" />}
+                            {name}
+                          </Tag>
+                        );
+                      })}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </>
+        ))}
 
         {!recordingOnly &&
           gallery.map((photo, idx) => {

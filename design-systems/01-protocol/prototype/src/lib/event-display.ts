@@ -14,7 +14,7 @@ export function formatEventTimeRange(start: Date, end: Date, timeZone = DEFAULT_
   const startDay = formatEventDate(start, 'zh-CN', timeZone);
   const endDay = formatEventDate(end, 'zh-CN', timeZone);
   const endLabel = startDay === endDay ? formatter.format(end) : `${endDay} ${formatter.format(end)}`;
-  return `${formatter.format(start)}—${endLabel}`;
+  return `${formatter.format(start)}–${endLabel}`;
 }
 
 type Registration = { status: 'open' | 'waitlist' | 'closed' | 'archived'; deadline?: Date };
