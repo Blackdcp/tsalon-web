@@ -39,6 +39,9 @@ export async function getPublishedUrls() {
 }
 
 const PRIORITY_ORDER = [
+  // Round 1 48-hour new-release zero-competition engineering cards (2026-12-26)
+  'https://www.tsalon.tech/compare/claude-opus-5-6-vs-gpt-6-3-astra/',
+  'https://www.tsalon.tech/articles/qwen4-35b-a3b-gguf-vram-engram-guide/',
   // Wave 2 high-ROI growth pages (2026-12-25) & active 3-city Hackathon (Jan 2027)
   'https://www.tsalon.tech/calculator/team-budget/',
   'https://www.tsalon.tech/reports/ai-subscription-index/',
