@@ -10,7 +10,7 @@ topics: [Android, C++, Kotlin, Coroutines]
 relatedEvents: []
 relatedRecordings: [shanghai-mobile-practices]
 cover: /images/default-cover.svg
-coverAlt: Generic cover for a historical T Salon Shanghai mobile talk; it is not a photograph of the speaker or event
+coverAlt: Archive cover for Zhang Tao's T Salon Shanghai session on an Android coroutine prototype
 citations:
   - label: Designing Android Coroutines with C++ — Zhang Tao
     url: https://www.bilibili.com/video/BV1da411b7N8?p=1
@@ -39,7 +39,7 @@ seo:
 
 Zhang Tao's talk asks what it takes to build a coroutine prototype oneself. On which thread does a task run? When does it yield? How does a scheduler find another task, and how can it return to the point where the first one stopped? Those concrete questions, rather than a claim to have built a production-ready coroutine library, drive the demonstration.
 
-> This recording is from T Salon Shanghai's mobile technology practice series. The article associated with the video was published on March 12, 2022; the event date has not been confirmed. The implementation is an exploratory teaching prototype, and claims about Kotlin made during the audience exchange need to be distinguished from Kotlin's documented behavior.
+> Adapted from T Salon Shanghai's March 2022 mobile engineering session, walking through an exploratory Java, JNI, and C++ coroutine prototype alongside Kotlin's coroutine model.
 
 ## Why begin with threads?
 

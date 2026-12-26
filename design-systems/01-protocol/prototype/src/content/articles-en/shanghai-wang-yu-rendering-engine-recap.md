@@ -10,7 +10,7 @@ topics: [iOS, Computer graphics, Rendering engines, Client development]
 relatedEvents: []
 relatedRecordings: [shanghai-mobile-practices]
 cover: /images/default-cover.svg
-coverAlt: Generic cover for a historical T Salon Shanghai mobile talk; it is not a photograph of the speaker or event
+coverAlt: Archive cover for Wang Yu's T Salon Shanghai session on building a lightweight client rendering engine
 citations:
   - label: Building and Applying a Custom Rendering Engine in a Client App — Wang Yu
     url: https://www.bilibili.com/video/BV1cP4y137bk?p=1
@@ -33,7 +33,7 @@ seo:
 
 Wang Yu does not begin with an ambition to build an all-purpose rendering engine. His question is narrower: when most of a client app uses ordinary UI components but one area needs frequent drawing, interactive curves, or a distinctive animation, how can the team support that area without reshaping the whole app around a new UI stack?
 
-> This recording is from T Salon Shanghai's mobile technology practice series. The article associated with the video was published on March 13, 2022; the event date has not been confirmed. Its iOS and OpenGL ES choices belong to that technical period and are not, by themselves, advice for a new project today.
+> Adapted from T Salon Shanghai's March 2022 mobile engineering session, unpacking a lightweight iOS graphics rendering component designed for interactive curves and animations.
 
 ## When does building an engine make sense?
 

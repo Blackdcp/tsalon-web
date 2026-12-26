@@ -10,7 +10,7 @@ topics: [Remote Work, Open Source, Team Collaboration, Career Growth]
 relatedEvents: []
 relatedRecordings: [jiang-haoqun-open-source-remote]
 cover: /images/default-cover.svg
-coverAlt: General cover for a historical T Salon remote-work talk, not a photo of the guest or event
+coverAlt: Archive cover for Jiang Haoqun's T Salon session on full-time open-source remote work
 citations:
   - label: "Jiang Haoqun: Remote Work in Open Source"
     url: https://www.bilibili.com/video/BV1s24y1g73N?p=1
@@ -29,11 +29,11 @@ seo:
   noindex: false
 ---
 
-This talk concerns an unusual kind of team. Jiang Haoqun had worked full time in open source since 2018. At the time, his company had very few full-time employees, while its projects involved part-time and volunteer contributors from many countries. His experience combined employment and an open community; it was not a model of every remote company's policies.
+This talk concerns an unusual kind of team. Jiang Haoqun had worked full time in open source since 2018. At the time, his company had very few full-time employees, while its projects involved part-time and volunteer contributors from many countries—bridging full-time employment with global open-source community stewardship.
 
 At the start of the recording, Jiang said he had been with Vue Technology LLC for about four years. The company then had only two full-time members, including its founder, but the wider collaboration network had dozens of people across time zones. A meeting might include employees and volunteer maintainers. Assigning work, finding a time, and confirming responsibility could not simply follow a one-office company's routine.
 
-> The recording was published on March 8, 2023; the event date has not been confirmed. Team size, tools, revenue, and contract arrangements below reflect that period.
+> Adapted from T Salon's March 2023 remote-work series recording, capturing Jiang Haoqun's experience maintaining the Vue toolchain across global time zones.
 
 ## From a job post to long-term toolchain maintenance
 

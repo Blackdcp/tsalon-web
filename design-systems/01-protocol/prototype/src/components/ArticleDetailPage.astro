@@ -4,6 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   BUILTIN_TOOLS,
   DOMAINS,
+  ORGANIZERS,
   SPEAKERS,
   domainForArticle,
   domainName,
@@ -207,25 +208,23 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
     </div>
     <div class="wrap wr-reader">
       <aside class="wr-nav">
-        <b>{t('技术领域', 'Engineering fields')}</b>
-        <nav aria-label={t('技术领域', 'Engineering fields')}>
-          {DOMAINS.map((field) => (
-            <a href={`${url('/articles/')}?domain=${field.id}`} aria-current={field.id === dom ? 'page' : undefined}>{field[locale]}</a>
-          ))}
-        </nav>
-        {primaryEventHref && <a class="wr-session-link" href={primaryEventHref}>{t('关联活动', 'Related session')}</a>}
-        {linkedSpeakers.slice(0, 3).map((person) => (
-          <a href={url(`/people/${person.slug}/`)}>{speakerName(person, locale)}</a>
-        ))}
+        <div class="wr-nav-group">
+          <b>{t('技术领域', 'Engineering fields')}</b>
+          <nav aria-label={t('技术领域', 'Engineering fields')}>
+            {DOMAINS.map((field) => (
+              <a href={`${url('/articles/')}?domain=${field.id}`} aria-current={field.id === dom ? 'page' : undefined}>{field[locale]}</a>
+            ))}
+          </nav>
+        </div>
         {relatedTools.length > 0 && (
-          <>
-            <b style="margin-top:20px">{t('关联工具', 'Related tools')}</b>
+          <div class="wr-nav-group">
+            <b>{t('关联工具', 'Related tools')}</b>
             <nav aria-label={t('关联工具', 'Related tools')}>
               {relatedTools.map((tool) => (
                 <a href={url(tool.path)}>{en ? tool.nameEn : tool.nameZh}</a>
               ))}
             </nav>
-          </>
+          </div>
         )}
       </aside>
       <article class="wr-article">
@@ -361,8 +360,22 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
         </nav>
       )}
       <footer class="wr-invite">
-        <a href={url('/events/')}>{t('参与下一次 T Salon 活动', 'Join the next T Salon')}</a>
-        <a class="pill outline" href={en ? '/en/rss.xml' : '/rss.xml'}>{t('订阅 RSS', 'Subscribe via RSS')}</a>
+        <div class="wr-invite-lead">
+          <span class="organizer-faces" aria-hidden="true">
+            {ORGANIZERS.map((org) => (
+              <img class="organizer-avatar" src={org.avatar} alt="" width="30" height="30" loading="lazy" />
+            ))}
+          </span>
+          <div>
+            <strong>{t('带着一个具体的问题来', 'Bring a real engineering question')}</strong>
+            <small>{t('参加下一场 T Salon 线下交流，或把你踩过的坑讲给同行听', 'Join our next meetup or share a hard-won production lesson with peers')}</small>
+          </div>
+        </div>
+        <div class="wr-invite-actions">
+          <a class="pill" href={url('/events/')}>{t('浏览近期活动', 'Explore events')}</a>
+          <a class="pill outline" href={`${url('/about/')}#speak`}>{t('成为分享者', 'Speak at T Salon')}</a>
+          <a class="pill outline" href={en ? '/en/rss.xml' : '/rss.xml'}>{t('订阅 RSS', 'Subscribe RSS')}</a>
+        </div>
       </footer>
     </div>
   </main>

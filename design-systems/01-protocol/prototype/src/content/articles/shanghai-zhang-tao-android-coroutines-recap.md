@@ -10,7 +10,7 @@ topics: [Android, C++, Kotlin, 协程]
 relatedEvents: []
 relatedRecordings: [shanghai-mobile-practices]
 cover: /images/default-cover.svg
-coverAlt: T Salon 上海移动端历史分享通用封面，非嘉宾或现场照片
+coverAlt: 张涛 Android 协程教学原型设计分享归档封面
 citations:
   - label: 基于 C++ 的 Android 协程设计 — 张涛
     url: https://www.bilibili.com/video/BV1da411b7N8?p=1
@@ -37,7 +37,7 @@ seo:
 
 张涛这场分享的重点，是亲手做一个协程原型时需要回答哪些问题：任务运行在哪个线程，何时交出执行权，调度器怎样找到下一个任务，又怎样回到之前暂停的位置。
 
-> 这段分享来自上海“移动端技术实践”录播，稿件发布于 2022 年 3 月 12 日，实际活动日期未确认。分享展示的是探索性的教学实现，涉及 Kotlin 的现场问答也应与官方机制区分。
+> 本篇整理自 2022 年 3 月上海「移动端技术实践」专场录播，通过一套连接 Java、JNI 与 C++ 的教学原型拆解协程任务调度与挂起恢复机制。
 
 ## 为什么从线程谈起
 

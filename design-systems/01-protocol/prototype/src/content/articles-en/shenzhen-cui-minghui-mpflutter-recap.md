@@ -10,7 +10,7 @@ topics: [Flutter, Mini Programs, Frontend, Cross-Platform]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: Generic cover for a historical T Salon Shenzhen frontend talk, not a photo of the guest or event
+coverAlt: Archive cover for Cui Minghui's T Salon Shenzhen session on MPFlutter and WeChat Mini Programs
 citations:
   - label: Frontend Challenges and Opportunities Part 2, Building WeChat Mini Programs with Flutter by Cui Minghui
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=2
@@ -37,7 +37,7 @@ seo:
 
 At the Shenzhen event on frontend challenges and opportunities, Cui Minghui introduces his open-source project MPFlutter. It keeps the Flutter development model while attempting to bring one application to WeChat Mini Programs and the Web. The question is how existing Flutter code crosses the limits of a mini-program environment, not whether every platform should use Flutter.
 
-> This is part 2 of the historical recording. The original event recap was published on May 9, 2022. Platform support, performance, and the example project reflect the versions and experience discussed then, not the capabilities of current releases.
+> Adapted from T Salon Shenzhen's May 2022 frontend engineering series, unpacking how MPFlutter bridges Flutter layout computation and incremental JSON updates inside WeChat Mini Programs.
 
 ## Where the problem begins: cross-platform still depends on the host
 

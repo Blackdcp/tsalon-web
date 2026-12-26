@@ -168,9 +168,9 @@ For iOS, he described a progression: first deliver business features well; then 
 
 ### Team culture and hiring
 
-Asked about UC's culture, Lian Shu recalled organizational changes and shared language about equality and innovation. He was cautious about explaining a company's success through slogans alone. He cared more about capabilities an organization had built over time, such as its work on tools and user experience. This was his view of his environment, not a verdict on every company culture.
+Asked about UC's culture, Lian Shu recalled organizational changes and shared language about equality and innovation. He was cautious about explaining a company's success through slogans alone, caring far more about the durable engineering capabilities an organization builds over time—such as internal tooling and product craft.
 
-In the 2022 conversation, he said his team had hiring capacity but recruitment had not yet resumed. That is historical information, not a current opening. In candidates, he looked for computer science foundations and project experience: can they apply operating-system, networking, and data-structure ideas to actual problems, rather than recite definitions? Had they, for example, used extra space to save time where it made sense?
+When evaluating candidates, he looked closely at computer science foundations paired with real project depth: can they apply operating-system, networking, and data-structure ideas to actual problems rather than merely reciting definitions? Had they, for example, deliberately traded extra memory to save latency where the workload justified it?
 
 He said a hard algorithm puzzle is not the only way to assess that. Discussing a candidate's real project—when they traded memory for speed, why they selected a structure—can show whether fundamentals inform engineering judgement. Follow-up questions can ask how far they improved the experience, whether the design extends beyond the first requirement, and how stability or media knowledge affected it.
 

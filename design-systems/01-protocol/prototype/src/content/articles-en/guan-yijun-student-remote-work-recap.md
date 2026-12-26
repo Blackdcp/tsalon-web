@@ -10,7 +10,7 @@ topics: [Remote Work, Internships, Frontend, Open Source, Career Growth]
 relatedEvents: []
 relatedRecordings: [guan-yijun-student-remote-work]
 cover: /images/default-cover.svg
-coverAlt: General cover for a historical T Salon remote-work talk, not a photo of the guest or event
+coverAlt: Archive cover for Guan Yijun's T Salon session on student remote internships
 citations:
   - label: "Guan Yijun: A Student's Remote-Work Experience"
     url: https://www.bilibili.com/video/BV13P411f78k?p=1
@@ -31,7 +31,7 @@ seo:
 
 Guan Yijun brought remote internships back to a basic student question: what should an internship give you? Location affects daily life, but contact with real engineering, cooperation, and demonstrable skills determine its longer-term value.
 
-> Guan spoke as a student intern in a recording published on March 8, 2023; the event date has not been confirmed. His year at university, roles, hiring conditions, and pandemic-related arrangements refer to that period.
+> Adapted from T Salon's March 2023 remote-work series recording, capturing Guan Yijun's reflections as an undergraduate intern comparing remote and on-site engineering teams.
 
 ## An internship is more than making a feature work
 

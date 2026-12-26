@@ -10,7 +10,7 @@ topics: [Frontend, Engineering, Team Collaboration, Performance]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: Generic cover for a historical T Salon Shenzhen frontend talk, not a photo of the guest or event
+coverAlt: Archive cover for Zhang Zeya's T Salon Shenzhen session on frontend engineering
 citations:
   - label: Frontend Challenges and Opportunities Part 3, Frontend Engineering by Zhang Zeya
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=3
@@ -31,7 +31,7 @@ seo:
 
 Zhang Zeya treats frontend engineering as the work of organizing development around concrete problems. In a complex product, writing code is only part of the path. Waiting and coordination across requirements, debugging, building, testing, and releasing determine whether a team can deliver reliably.
 
-> This is part 3 of the Shenzhen recording on frontend challenges and opportunities; the original event article was published on May 9, 2022. Zhang describes his experience in Feishu Docs and earlier teams at the time. Tools, figures, and plans belong to that historical setting.
+> Adapted from T Salon Shenzhen's May 2022 frontend engineering series, sharing lessons from scaling builds, progressive rollouts, and usability metrics on Feishu Docs.
 
 ## Engineering covers the whole lifecycle
 

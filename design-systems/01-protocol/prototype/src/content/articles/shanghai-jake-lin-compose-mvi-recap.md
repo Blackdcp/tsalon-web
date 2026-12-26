@@ -10,7 +10,7 @@ topics: [Android, Jetpack Compose, MVI, 软件架构, iOS]
 relatedEvents: []
 relatedRecordings: [shanghai-mobile-practices]
 cover: /images/default-cover.svg
-coverAlt: T Salon 上海移动端历史分享通用封面，非嘉宾或现场照片
+coverAlt: Jake Lin Jetpack Compose 与 MVI 架构分享归档封面
 citations:
   - label: MVI 范式在 Jetpack Compose 上的应用 — Jake Lin
     url: https://www.bilibili.com/video/BV1QT4y1U7U2?p=1
@@ -35,7 +35,7 @@ seo:
 
 Jake Lin 当时在 REA Group 从事移动产品与研发效能相关工作。他关注架构，不只是为了给代码分类，也为了让不同背景的开发者更容易参与同一个项目，并在引入新 UI 技术时继续理解原有逻辑。
 
-> 这段分享来自上海“移动端技术实践”录播，稿件发布于 2022 年 3 月 20 日，实际活动日期未确认。演示采用当时的 Compose、Kotlin 和 Swift 技术环境；文中的公司经历与团队安排也仅指分享时的情况。
+> 本篇整理自 2022 年 3 月上海「移动端技术实践」专场录播，记录 Jake Lin 在 Jetpack Compose 与 SwiftUI 双端推进 MVI 架构的实战演示。
 
 ## 统一架构有收益，也会增加成本
 
@@ -115,7 +115,7 @@ Jake 还提到，当时尝试在 SwiftUI 中组织相同输入控制流程时遇
 
 Jake 把两端的技术栈逐项对齐：iOS 侧用 `ObservableObject`、Combine、Swift 并发和 Codable，Android 侧用 StateFlow、SharedFlow、Kotlin 协程与序列化工具。视频里他先说 Android 的一处响应式设施名称写错了，随后口头更正。两端跑起后，他分别打开创建钱包界面，输入名称并提交，让观众看到相同的交互步骤；这种相似性来自设计和分别实现，而非跨平台共享二进制代码。
 
-创建钱包页面分为表单和备份等状态。表单包含输入内容和加载信息，事件包含字段变化与提交。提交后先进入创建中的状态，发出后台请求；成功后保存相应资料，并切到备份界面。这里展示的是应用流程，不能仅凭 UI 演示判断钱包整体安全性。
+创建钱包页面分为表单和备份等状态。表单包含输入内容和加载信息，事件包含字段变化与提交。提交后先进入创建中的状态，发出后台请求；成功后保存相应资料，并切到备份界面，重点呈现异步请求下的状态流转。
 
 更具体地说，表单要记录钱包名和服务端配置名，Action 分别对应两个字段的修改及点击创建按钮。提交后加载标记让按钮附近出现等待反馈；请求成功后，状态从表单切到备份，并展示需要保存的秘密资料。Jake 表示会把资料写入本地安全存储，但现场没有展开密钥管理、恢复流程或安全审计。
 

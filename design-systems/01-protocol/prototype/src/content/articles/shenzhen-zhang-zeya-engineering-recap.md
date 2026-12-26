@@ -10,7 +10,7 @@ topics: [前端, 工程化, 团队协作, 性能优化]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: T Salon 深圳前端历史分享通用封面，非嘉宾或现场照片
+coverAlt: 张泽亚前端工程化建设分享归档封面
 citations:
   - label: 前端的挑战与机遇 Part 3：前端工程化建设 — 张泽亚
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=3
@@ -29,7 +29,7 @@ seo:
 
 张泽亚把前端工程化理解为针对具体问题组织研发的过程。复杂业务里，写代码只是链路的一部分；需求、调试、构建、测试和发布之间的等待与协作，也决定团队能否稳定交付。
 
-> 这段分享来自深圳“前端的挑战与机遇”录播第 3 段，所属稿件发布于 2022 年 5 月 9 日。文中是张泽亚当时在飞书文档及此前团队的经历，工具选择、指标和规划均保留历史语境。
+> 本篇整理自 2022 年 5 月深圳「前端的挑战与机遇」专场录播，记录张泽亚围绕飞书文档大型前端项目展开的构建、灰度与质量治理经验。
 
 ## 工程化覆盖完整生命周期
 

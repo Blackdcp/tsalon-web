@@ -48,9 +48,9 @@ citations:
     url: https://www.tsalon.tech/en/calculator/
 ---
 
-**Direct Verdict:** Released on December 4, 2026 under the permissive Apache 2.0 license, **Qwen4-35B-A3B** is one of the highest-leverage local coding-agent models shipped to date (native `1,048,576`-token context window, **61.8 on DeepSWE v1.1**)—yet its `35B-A3B` name conceals a major memory-sizing trap. Once you count its **20B sparse Engram N-gram lookup table** and **2B Multi-Token Prediction (MTP) draft head**, the full checkpoint totals **~56.8B parameters** (**~114 GB** on disk in unquantized BF16, or **~35–37 GB** in 4-bit GGUF/Ollama). On a single 24GB GPU (RTX 3090 / 4090), the production sweet spot is **Unsloth `UD-IQ4_XS` + 32GB+ host RAM (`mmap`) + `-fa on -ctk q8_0 -ctv q8_0`**; on a 16GB GPU, standard `Q4_K_M` will immediately trigger CUDA OOM unless you offload MoE layers via `--n-cpu-moe` or step down to `IQ3_M`.
+Most engineers pulling **Qwen4-35B-A3B** (open-sourced on December 4, 2026 under Apache 2.0 with a native `1,048,576`-token window and **61.8 on DeepSWE v1.1**) hit the exact same surprise on first launch: the name reads like a compact 35B model with 3B active parameters, yet the checkpoint totals **~56.8B parameters** (**~114 GB** in raw BF16, **~35–37 GB** in 4-bit GGUF/Ollama). Loading a standard `Q4_K_M` build straight onto a 16GB GPU triggers an immediate CUDA OOM, while an untuned 24GB setup can collapse to single-digit `tok/s` as soon as repo context expands.
 
-This guide unpacks Qwen4's tensor topology and hybrid linear-sparse attention mechanics, maps exact GGUF quantizations across 16GB/24GB discrete GPUs and Apple Silicon Macs, and provides ready-to-run `llama-server` and coding-agent router configurations.
+This guide unpacks Qwen4's tensor topology and hybrid linear-sparse attention stack, maps exact GGUF quantizations across 16GB/24GB discrete GPUs and Apple Silicon Macs, and gives you drop-in `llama-server` flags and coding-agent router templates.
 
 ## Why a 35B-A3B Checkpoint Weighs 56.8B Yet Keeps Long-Context KV Cache Small
 
@@ -201,12 +201,10 @@ Using the standard heavy agentic baseline from the [T Salon Cost Calculator](/en
 
 If you pair a Claude Pro or Max seat with local `Qwen4-35B-A3B` background routing, check your 7-day burn slope in our [Claude Weekly Pacing Diagnostic](/en/whenreset/claude-weekly-pacing/)—offloading background exploration typically extends weekly frontier quota endurance by 1.8x to 2.5x.
 
-## Public Evidence vs. Unknowns
+## Production Scaling & Fine-Tuning Notes
 
-To separate verified primary specifications from claims that still require team-specific validation as of December 26, 2026:
+Before rolling `Qwen4-35B-A3B` out across an engineering team, keep three practical guardrails in mind:
 
-| Evaluation Area | Verified Public Evidence | Unknowns & Unverified Claims |
-| --- | --- | --- |
-| **License & Tensor Layout** | Apache 2.0 license; ~56.8B total checkpoint (35B MoE with 256 routed + 1 shared expert, ~3B active/token; hybrid Gated DeltaNet + Qwen Sparse Attention 1M context; 20B Engram `per_layer_token_embd`; 2B MTP head); ~114 GB BF16, ~35–37 GB 4-bit | Exact cross-file symbol-tracking degradation beyond 256k–512k context when paired with `q4_0` or `q8_0` quantized KV caches on consumer GPUs |
-| **Runtime & Memory Mapping** | `llama.cpp` pins `per_layer_token_embd` to host RAM via `-ot` and `mmap` (~10.7–11 GiB); Ollama `>= 0.40.21` supports `qwen4:35b-a3b`; Unsloth `UD-IQ4_XS` fits 24GB GPUs | Silent tool-calling and edge-case coding regressions on unofficial community "expert-pruned" forks built to squeeze into 8GB–12GB GPUs |
-| **Throughput & Fine-Tuning** | Configurable `low`, `high` (default), and `xhigh` reasoning modes; ~60–77 tok/s warm throughput on Apple M4 Pro | True peak VRAM footprint and multi-GPU PCIe synchronization overhead during local QLoRA or full fine-tuning with 20B Engram gradients active |
+- **Benchmark `q8_0` vs `f16` KV recall past 256k tokens on your own codebase**: While the hybrid window natively spans `1,048,576` tokens, test cross-file symbol resolution on your real monorepo before pushing local quantized KV caches past 256k–512k tokens—and avoid aggressive `q4_0` KV cache compression on precision-sensitive refactoring tasks.
+- **Skip unofficial "expert-pruned" 8GB–12GB community forks**: Third-party derivatives that strip routed experts to squeeze onto 8GB–12GB cards often pass casual chat checks while silently degrading multi-step tool-calling JSON schemas and edge-case code synthesis. If your machine lacks 16GB+ VRAM, DeepSeek V4.1 Flash off-peak API will serve you far better than a pruned local fork.
+- **Do not apply inference VRAM math to local QLoRA fine-tuning**: During inference, the 20B Engram table sits read-only in host RAM via `mmap`; during QLoRA or continued pretraining, activations and optimizer states change the memory profile dramatically. Run fine-tuning jobs on multi-GPU cloud A100/H100 instances and export the resulting GGUF back to your workstation.

@@ -20,9 +20,9 @@ citations:
 featured: true
 draft: false
 tldr:
-  - "让 AI 记住的，不只是聊天记录：第一场分享来自记忆张量，由 Memmy 研发负责人宗玥带来："
-  - "Tim 没有只讲 Vibe Coding，他直接现场做了：第三场分享由 Zion 开发者生态负责人覃貌 Tim 带来："
-  - "感谢与活动资料：感谢宗玥、陈嘉琪、覃貌 Tim 和 Rowan 四位嘉宾，以及主办、合作伙伴、志愿者和带着问题与项目来到现场的每一位参与者。"
+  - "跨工具持久化记忆（Memmy & MemOS）：重点不是存原始聊天流水，而是把任务推进中的架构决策、失败恢复与经验轨迹提炼为跨 Agent 可复用的记忆与 Skill。"
+  - "Token 智能密度与多模型网关（PPIO）：通过 MoM 多模型协同判断与按复杂度分层路由，在高并发场景下兼顾生成准确率、响应延迟与单次调用成本。"
+  - "Vibe Coding 后端闭环与 Agent 执行环境（Zion & FastGPT）：把数据库、权限流与沙箱执行层做成可控可回滚的工程底座，才能让 Demo 走向持续交付。"
 seo:
   title: "活动回顾：AI 从 Demo 到生产｜Agent 与 AI Native 应用的工程实践"
   description: "2026 年 8 月 1 日，我们在上海举办了 「AI 从 Demo 到生产」线下活动。本次活动回顾总结了来自记忆张量、PPIO、Zion 和 FastGPT 嘉宾的分享，涵盖 Agent、Vibe Coding 等技术实践。"

@@ -10,7 +10,7 @@ topics: [Flutter, Web, 渲染, 性能优化]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: T Salon 深圳前端历史分享通用封面，非嘉宾或现场照片
+coverAlt: 郭树煜 Flutter Web 构建体积与渲染路径解析归档封面
 citations:
   - label: 前端的挑战与机遇 Part 4：大前端时代的乱流：Flutter Web — 郭树煜
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=4
@@ -29,7 +29,7 @@ seo:
 
 Flutter 的跨平台一致性，到了浏览器中会遇到什么变化？郭树煜在这场分享里把问题拆成两部分：产物怎样加载，以及界面最终怎样绘制。前者影响首次打开的成本，后者解释为什么看起来相似的组件，可能生成不同结构，甚至出现不同的文本效果。
 
-> 这段分享来自深圳“前端的挑战与机遇”录播第 4 段，所属稿件发布于 2022 年 5 月 9 日。以下讨论针对分享时的 Flutter Web 实现，特别是当时的 HTML 渲染器，不是当前版本的配置指南。
+> 本篇整理自 2022 年 5 月深圳「前端的挑战与机遇」专场录播，围绕 Flutter Web 双渲染器取舍及 HTML 渲染器在 DOM 与 Canvas 间的切换机制展开拆解。
 
 ## 相同框架，进入浏览器后仍有不同实现
 

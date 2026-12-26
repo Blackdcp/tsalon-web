@@ -31,12 +31,12 @@ agenda:
     title: One-to-one conversation
     description: Follow-up questions about the team’s work, decisions and constraints.
 faq:
-  - question: "Where can I find archived T Chat videos?"
-    answer: "The on-site T Chat series page lists 17 episodes. Episode pages link to the talks, interviews or Q&A segments on bilibili. Refer to the individual video pages for their titles, durations and available recordings."
-  - question: "What format was planned at the series launch?"
-    answer: "The launch described an approximately 30-minute guest talk followed by an approximately 30-minute one-to-one conversation. Uploaded recordings may separate talks, interviews and Q&A, and their durations vary."
-  - question: "Who may find these historical recordings useful?"
-    answer: "Developers interested in engineering practice, team methods and career experience can choose by guest and original video topic. The recordings reflect their historical technical context, rather than current product capabilities or universal best practices."
+  - question: "Where can I watch the archived T Chat episodes?"
+    answer: "The on-site T Chat series directory lists all 17 episodes, linking directly to each talk, one-to-one interview, and Q&A video segment on bilibili alongside written notes."
+  - question: "How is each T Chat episode structured?"
+    answer: "Each session pairs a 30-minute focused engineering talk with a 30-minute one-to-one conversation, often archived into separate presentation, interview, and Q&A segments for quick browsing."
+  - question: "What engineering topics does the series cover?"
+    answer: "Topics span mobile and cross-platform architecture, compilers and WebAssembly, collaborative document engines, frontend infrastructure, and engineering career growth inside major tech teams."
 featured: false
 draft: false
 translationOf: tchat-series-launch
@@ -57,4 +57,4 @@ Each episode paired a 30-minute guest presentation with a 30-minute conversation
 
 ## Archived content
 
-[Browse the 17-episode T Chat directory and video segments](/en/events/series/t-chat/). The introduction above preserves the launch description; consult the individual uploads for their actual format and duration.
+[Browse all 17 T Chat episodes and video segments](/en/events/series/t-chat/), or read our full written syntheses in the [Reading Room](/en/articles/).

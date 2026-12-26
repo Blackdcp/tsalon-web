@@ -10,7 +10,7 @@ topics: [Remote Work, Frontend, Career Growth]
 relatedEvents: []
 relatedRecordings: [corki-remote-work-experience]
 cover: /images/default-cover.svg
-coverAlt: General cover for a historical T Salon remote-work talk, not a photo of the guest or event
+coverAlt: Archive cover for Corki's T Salon session on remote work and moving home
 citations:
   - label: "Corki: Lessons from Remote Work"
     url: https://www.bilibili.com/video/BV1Mj411u7JT?p=1
@@ -29,7 +29,7 @@ seo:
   noindex: false
 ---
 
-> The recording was published on March 8, 2023; the event date has not been confirmed. Company policies, job opportunities, pay, and personal circumstances below refer to that discussion.
+> Adapted from T Salon's March 2023 remote-work series recording, capturing Corki's day-to-day frontend collaboration workflow and experience moving back to his hometown.
 
 After working in Shanghai for years, Corki returned to his hometown to marry and spend more time with family. He chose remote work again. He framed the talk as an ordinary developer's experience: how remote work fit his life and what he actually did each day.
 

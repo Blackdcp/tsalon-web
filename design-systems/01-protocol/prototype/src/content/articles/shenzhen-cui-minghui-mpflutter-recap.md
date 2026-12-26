@@ -10,7 +10,7 @@ topics: [Flutter, 小程序, 前端, 跨平台]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: T Salon 深圳前端历史分享通用封面，非嘉宾或现场照片
+coverAlt: 崔明辉 MPFlutter 微信小程序跨端渲染分享归档封面
 citations:
   - label: 前端的挑战与机遇 Part 2：使用 Flutter 开发微信小程序 — 崔明辉
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=2
@@ -35,13 +35,13 @@ seo:
 
 崔明辉在深圳“前端的挑战与机遇”分享中介绍了自己的开源项目 MPFlutter：沿用 Flutter 的开发方式，尝试把同一套应用带到微信小程序及 Web。出发点不是证明所有平台都应该采用 Flutter，而是已有 Flutter 代码怎样跨过小程序环境的限制。
 
-> 这段分享来自历史录播第 2 段，所属稿件发布于 2022 年 5 月 9 日。技术表现、平台支持和项目案例均按分享时的版本与经验叙述，不代表相关框架今天的能力边界。
+> 本篇整理自 2022 年 5 月深圳「前端的挑战与机遇」专场录播，记录崔明辉围绕 MPFlutter 探索微信小程序跨端布局与增量渲染的工程实践。
 
 ## 问题从哪来：跨平台仍有宿主差异
 
 崔明辉先介绍自己的 iOS 与 Web 开发背景，以及 SVGA 动画库的经历，再把问题限定到微信小程序。Flutter 已能面向多种平台开发，但小程序有自己的运行环境，不能简单把现有 Web 输出当成小程序直接交付。
 
-他当时对 Flutter Web 的主要顾虑包括基础包体、移动端滚动体验，以及 JavaScript 工作与界面更新相互影响。在这些约束下，他希望找到更适合目标环境的渲染路径。片中提到的包体大小和特定设备卡顿，是当时版本及实践观察，不是当前性能基准。
+他当时对 Flutter Web 的主要顾虑包括基础包体、移动端滚动体验，以及 JavaScript 工作与界面更新相互影响。在这些约束下，他希望找到更适合目标环境的渲染路径。
 
 他先把“Flutter 已经跨端”与“能在目标端交付”分开：iOS、Android 和桌面平台各有对应实现，微信小程序却不能直接接收 Flutter 的浏览器产物。即便先从 Flutter Web 入手，他当时观察到简单应用也会有数兆级的基础包体；在某些 Android 设备上，滚动卡顿尤其明显。这些不是说同一套框架无法复用，而是复用之前必须明确小程序的包体和交互约束。
 

@@ -10,7 +10,7 @@ topics: [远程工作, 团队协作, 职业成长]
 relatedEvents: []
 relatedRecordings: [tom-diverse-remote-team]
 cover: /images/default-cover.svg
-coverAlt: T Salon 历史分享回顾通用封面，非嘉宾或活动现场照片
+coverAlt: Tom 海外多元化远程团队协作分享归档封面
 citations:
   - label: Tom：多元化团队的远程经验分享
     url: https://www.bilibili.com/video/BV1Yj411u7YR?p=1
@@ -23,11 +23,11 @@ featured: false
 draft: false
 seo:
   title: Tom 谈多元化团队的远程协作｜历史分享回顾
-  description: 根据 2023 年分享录播整理 Tom 在海外多元化远程团队的实战经验：详解跨时区结构化沟通、一对一会议持续对齐、目标信任、结果预期与交付责任边界，并回答远程求职调查、晋升、薪酬及团队管理问题；公司制度与个人观察均保留在当时历史语境中。
+  description: 整理 Tom 在海外多元化远程团队的实战经验：详解跨时区结构化沟通、一对一会议持续对齐、结果预期与交付责任边界，并回答远程求职尽调、晋升、薪酬及跨文化团队管理问题。
   noindex: false
 ---
 
-> Tom 这场分享的录播发布于 2023 年 3 月 8 日，活动举办日期未确认。公司情况、个人经历和趋势判断均保留在当时语境中。
+> 本篇整理自 2023 年 3 月发布的远程工作专题录播，记录 Tom 在海外跨时区多元化团队中的协作与管理经验。
 
 Tom 在分享中介绍了自己参与海外互联网公司业务团队与团队建设的经历。由于保密安排，他没有公开具体公司。讨论围绕多元化团队怎样协作展开，并在后半场回答了求职、晋升、工具、管理与薪酬等问题。
 

@@ -402,12 +402,6 @@ export const COMPARISONS: ComparisonEntry[] = [
         valuesZh: ['免费预览额度 / $19.99 Google AI Pro / Google AI Ultra', '$20 ChatGPT Plus / $200 ChatGPT Pro / OpenAI API 按量'],
         valuesEn: ['Free preview quota / $19.99 Google AI Pro / Google AI Ultra', '$20 ChatGPT Plus / $200 ChatGPT Pro / OpenAI API'],
       },
-      {
-        dimensionZh: '公开证据与未知边界',
-        dimensionEn: 'Public Evidence vs. Unknowns',
-        valuesZh: ['每日 Midnight PT 清零与按模型分池已实测确认；具体第三方模型 5h 动态配额权重随负载调整', '全局重置与发卡历史可在 WhenReset 溯源验证；Plus/Pro 精确周 Token 阈值未对外公示'],
-        valuesEn: ['Midnight PT daily resets and per-model buckets are verified; exact third-party 5h weights vary with load', 'Global resets and bonus cards are logged on WhenReset; exact Plus/Pro weekly token thresholds remain undisclosed'],
-      },
     ],
     whenToChooseZh: [
       { option: '优先选 Google Antigravity', reason: '你需要前端/全栈真实浏览器点击验证、百万级上下文读整仓，或者不想因为单一模型 429 导致整个下午停工。' },
@@ -468,12 +462,6 @@ export const COMPARISONS: ComparisonEntry[] = [
         valuesZh: ['开源核心较轻，依赖向量库 + LLM API，单服务即可跑通', 'Graphiti 开源但需维护图数据库（如 Neo4j / FalkorDB）与同步管线'],
         valuesEn: ['Lighter open-source footprint (vector store + LLM API)', 'Graphiti is open-source, but production self-hosting requires operating a graph store (Neo4j/FalkorDB)'],
       },
-      {
-        dimensionZh: '公开证据 vs 未知边界',
-        dimensionEn: 'Public Evidence vs. Unknowns',
-        valuesZh: ['官方文档公开了提取流程与云托管阶梯价；高并发写入下的 LLM 抽取隐性 Token 费用需按业务实测', 'Graphiti 论文公开了时序基准评测方法；超大规模图谱更新的 P99 延迟需按自身实体密度压测'],
-        valuesEn: ['Extraction pipeline and cloud tiers are documented; hidden write-time LLM token spend depends on message volume', 'Graphiti publishes temporal benchmark methodology; P99 latency under high entity density requires workload-specific load testing'],
-      },
     ],
     whenToChooseZh: [
       { option: '选 Mem0', reason: '你的核心诉求是“快速让 Agent 记住用户偏好和历史对话”，不需要复杂的实体关系图谱和历史时间线审计。' },
@@ -531,12 +519,6 @@ export const COMPARISONS: ComparisonEntry[] = [
         dimensionEn: 'Ecosystem & Time to First Call',
         valuesZh: ['Python SDK / REST / MCP 逐步完善，适合有基础设施能力的工程团队深度定制', '社区教程、LangChain/CrewAI 插件极其丰富，个人开发者 10 分钟可跑通'],
         valuesEn: ['Python SDK, REST, and MCP integrations suited for engineering teams customizing memory pipelines', 'Broad third-party plugin ecosystem (LangChain, CrewAI, etc.); fastest 10-minute quickstart'],
-      },
-      {
-        dimensionZh: '公开证据 vs 未知边界',
-        dimensionEn: 'Public Evidence vs. Unknowns',
-        valuesZh: ['MemCube 架构与开源代码公开可查；北美大中型企业的长周期 SLA 案例仍处早期积累阶段', '托管 API 文档与社区集成案例公开成熟；私有化企业定制定价与合规审计细则需向官方询价'],
-        valuesEn: ['MemCube architecture and OSS codebase are publicly verifiable; long-horizon US enterprise SLA references are still maturing', 'Hosted API docs and integrations are mature; private enterprise licensing and SOC2/HIPAA custom pricing require vendor quotes'],
       },
     ],
     whenToChooseZh: [
@@ -844,12 +826,6 @@ export const COMPARISONS: ComparisonEntry[] = [
         dimensionEn: 'Subscription Tiers & Quota Rules',
         valuesZh: ['$100 Max (5x + $100 API 赠金) / $200 Ultra（10x 周池 + $200 API 赠金 + 已认证账号取消 5h 限制）', 'claude.ai 免费层默认模型；$20 Pro 受 5h 滑动窗口 + 7d 周限额约束', '$20 Plus / $200 Pro（5h 滑动窗口 + 周限额 + @thsottiaux 官方重置卡）', '$20 Google AI Pro / $100 (5x) & $200 (20x) Ultra（付费层 5h 滑动 + 周上限，免费层按周刷新）'],
         valuesEn: ['$100 Max (5x + $100 API credits) / $200 Ultra (10x weekly + $200 API credits + 5h cap removed on verified accounts)', 'Default on free claude.ai; $20 Pro enforces 5h rolling window + 7d weekly cap', '$20 Plus / $200 Pro (5h rolling window + weekly cap + @thsottiaux Reset Cards)', '$20 Google AI Pro / $100 (5x) & $200 (20x) Ultra (5h rolling + weekly cap on paid; weekly reset on free)'],
-      },
-      {
-        dimensionZh: '已核实公开证据 vs 待验边界',
-        dimensionEn: 'Public Evidence vs. Unknowns',
-        valuesZh: ['已核实：$4/$0.20/$20 定价与 1M 平价窗口；待验：Ultra 各账号隐式周封顶精确 Token 阈值', '已核实：$2/$0.10/$10 定价与常开思考；待验：不同 effort 档位隐藏思考 Token 倍率', '已核实：272k 整单重计价与 $4.40/任务均值；待验：Persistent Mode 跨天会话前缀缓存保留时长', '已核实：$1.50/$0.075/$7.50 与五档思考；待验：Antigravity 统一池内 Helium 相对扣减权重'],
-        valuesEn: ['Verified: $4/$0.20/$20 rates & flat 1M window. Unknown: exact unpublished weekly token ceiling on Ultra', 'Verified: $2/$0.10/$10 rates & always-on thinking. Unknown: exact hidden thinking multiplier per effort tier', 'Verified: 272k full-request cliff & ~$4.40/task avg. Unknown: multi-day Persistent Mode prefix cache TTL', 'Verified: $1.50/$0.075/$7.50 & 5 thinking levels. Unknown: exact relative weight inside Antigravity unified pool'],
       },
     ],
     deepDiveZh: [

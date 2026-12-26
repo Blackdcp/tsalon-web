@@ -10,7 +10,7 @@ topics: [Remote Work, Team Collaboration, Career Growth, Work and Life]
 relatedEvents: []
 relatedRecordings: [remote-work-questions]
 cover: /images/default-cover.svg
-coverAlt: General cover for a historical T Salon remote-work talk, not a photo of the guest or event
+coverAlt: Archive cover for T Salon's remote-work Q&A session with EF
 citations:
   - label: "Remote-Work Questions Answered"
     url: https://www.bilibili.com/video/BV11X4y1U7ez?p=1
@@ -31,7 +31,7 @@ seo:
 
 In the final Q&A of this event, the host and T Salon guest EF answered audience questions about remote work. They repeatedly returned to one premise: remote work is not a single employment policy. A company's collaboration rules, the duties of a role, and a person's life circumstances all change the experience.
 
-> The recording was published on March 8, 2023; the event date has not been confirmed. Pay examples, company arrangements, software features, and policy discussions below are historical.
+> Adapted from T Salon's March 2023 remote-work Q&A recording with guest speaker EF, covering daily setup, cross-time-zone visibility, contracts, compensation, and work-life boundaries.
 
 ## What does someone need to start remote work?
 

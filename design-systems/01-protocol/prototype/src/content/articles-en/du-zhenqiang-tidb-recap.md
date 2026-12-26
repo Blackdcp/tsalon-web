@@ -15,7 +15,7 @@ relatedEvents: []
 relatedRecordings:
   - du-zhenqiang-tidb
 cover: /images/default-cover.svg
-coverAlt: General cover for Du Zhenqiang's historical talk on TiDB, not a photo of the guest or event
+coverAlt: Archive cover for Du Zhenqiang's T Salon sessions on TiDB distributed databases and open source
 citations:
   - label: "Du Zhenqiang's technical talk on TiDB cloud-native distributed databases"
     url: https://www.bilibili.com/video/BV1WX4y1R7me?p=1
@@ -38,7 +38,7 @@ seo:
   noindex: false
 ---
 
-> These two recordings were published in March 2023. Product versions, personal experiences, and opinions below refer to that period.
+> Adapted from Du Zhenqiang's March 2023 T Salon technical presentation and one-to-one interview on cloud-native distributed databases and open-source commercialization.
 
 Du Zhenqiang was working on industry solutions at PingCAP and had spent years with databases in e-commerce and internet businesses. His technical presentation began with the problem TiDB aims to solve, then covered cloud architecture and suitable workloads. The interview moved from ChatGPT to international business, career choices, open source, and commercialization. Together the recordings last about 83 minutes.
 

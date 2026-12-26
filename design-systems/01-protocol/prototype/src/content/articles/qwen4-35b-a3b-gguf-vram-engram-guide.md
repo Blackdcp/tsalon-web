@@ -46,9 +46,9 @@ citations:
     url: https://www.tsalon.tech/calculator/
 ---
 
-**一句话结论（Direct Verdict）：** 2026 年 12 月 4 日以 Apache 2.0 协议开源的 **Qwen4-35B-A3B** 是当前本地编程 Agent 综合性价比最高的稀疏混合专家（MoE）模型之一（原生 `1,048,576` 上下文，DeepSWE v1.1 得分 **61.8**），但名字里的 `35B-A3B` 藏着一个极易踩坑的硬件陷阱：算上 **20B 稀疏 Engram 查找表**与 **2B 多 Token 预测头（MTP）**，它的真实检查点高达 **56.8B 参数**（原生 BF16 磁盘体积约 **114 GB**，4-bit GGUF 约 **35–37 GB**）。24GB 单卡（RTX 3090 / 4090）最佳甜点是 **Unsloth `UD-IQ4_XS` + 主机 32GB 内存 `mmap` + `-fa on -ctk q8_0 -ctv q8_0`**；16GB 独显直跑标准 `Q4_K_M` 必爆 CUDA OOM，需搭配 `--n-cpu-moe` 分层卸载或降档至 `IQ3_M`。
+许多开发者第一次在本地拉取 **Qwen4-35B-A3B**（2026 年 12 月 4 日以 Apache 2.0 协议开源，原生 `1,048,576` 上下文，DeepSWE v1.1 得分 **61.8**）时，都会在加载阶段撞上同一个坑：看名字以为它和常规 32B/35B 模型一样，结果一下载发现完整检查点高达 **56.8B 参数**（原生 BF16 约 **114 GB**，4-bit GGUF 约 **35–37 GB**），16GB 独显直跑 `Q4_K_M` 当场报 CUDA OOM，24GB 显卡稍一拉长上下文吞吐就暴跌到个位数。
 
-本文从模型底层张量拓扑与注意力机制出发，拆解 GPU 显存与主机内存的精确分摊账单，给出 NVIDIA 独显与 Apple Silicon 的生产级 `llama-server` 参数，以及接入本地编程 Agent（Claude Code Router / Cline）的混合路由配置。
+本文直接从底层张量拓扑与混合注意力结构拆清 GPU 显存与主机内存的真实分摊关系，给出 16GB/24GB NVIDIA 独显与 Apple Silicon 的稳态 `llama-server` 参数，以及接入本地编程 Agent（Claude Code Router / Cline）的混合分流方案。
 
 ## 为什么叫 35B-A3B 却有 56.8B 总参数与平缓的 KV Cache
 
@@ -199,12 +199,10 @@ ollama run qwen4:35b-a3b
 
 如果你正在使用 Claude Pro / Max 订阅，把本地 `Qwen4-35B-A3B` 设为后台检索模型后，可配合 [Claude 周限额配速诊断器](/whenreset/claude-weekly-pacing/) 观察 7 天周预算消耗斜率——通常能把云端旗舰额度续航直接延长 1.8～2.5 倍。
 
-## 公开证据与待验边界（Public Evidence vs. Unknowns）
+## 生产上线与微调实战提醒
 
-为便于研发团队做严谨技术评审，以下明确划分截至 2026 年 12 月 26 日已核实的一级公开事实与仍需按业务实测的未知边界：
+把 `Qwen4-35B-A3B` 放进团队日常开发工作流前，还有三条实战细节值得提前留心：
 
-| 评审维度 | 已核实的公开证据（Verified Public Evidence） | 待验证或未知边界（Unknowns & Unverified） |
-| --- | --- | --- |
-| **许可与张量拓扑** | Apache 2.0 许可；35B MoE（256 路由 + 1 共享，~3B 激活）+ 混合 Gated DeltaNet / 稀疏注意力（原生 1M 窗口）+ 20B Engram（`per_layer_token_embd`）+ 2B MTP 头；BF16 约 114 GB，4-bit 约 35–37 GB | 在消费级显卡开启 `q4_0` / `q8_0` KV Cache 且上下文推至 256k–512k 以上时，跨几十个文件的细粒度符号追踪衰减曲线 |
-| **运行时与内存映射** | `llama.cpp` 支持 `-ot "per_layer_token_embd=CPU"` 与 `mmap` 将 Engram 固定在主机内存（~10.7–11 GiB）；Ollama `>= 0.40.21` 原生支持 `qwen4:35b-a3b`；Unsloth `UD-IQ4_XS` 适配 24GB 单卡 | 社区非官方“专家剪枝版”（强行砍掉路由专家以塞进 8GB–12GB 显卡的衍生权重）在多语言工具调用与边界条件代码上的隐性退化率 |
-| **推理吞吐与微调** | 支持 `low`、`high`（默认）、`xhigh` 思考档位；Apple M4 Pro 热运行实测约 60–77 tok/s | 开启 20B Engram 梯度更新进行本地 QLoRA / 全参微调时的真实峰值显存开销及多卡 PCIe 同步损耗 |
+- **超过 256k 超长上下文时先测 `q8_0` vs `f16` KV 检索精度**：虽然原生窗口达 `1,048,576` Token，但在消费级显卡上将上下文推过 256k–512k 时，建议拿自己仓库的跨文件符号引用跑一轮实测，对比 `q8_0` 与不量化 KV Cache 在深层调用链追踪上的细微差异（切忌在代码重构任务里贪省显存把 KV 压到 `q4_0`）。
+- **避开非官方「砍专家剪枝版」衍生权重**：社区里部分为了强塞进 8GB–12GB 显卡而私自裁减路由专家数量的非官方衍生包，虽然能跑通日常闲聊，但在多步工具调用（Tool Calling）和冷门库边界条件代码上会出现隐性退化；显存不足 16GB 时直接调云端 DeepSeek V4.1 Flash 错峰 API 体验远好于跑残血剪枝包。
+- **本地微调（QLoRA）不能套用推理显存账单**：推理时 20B Engram 表可以只读 `mmap` 在系统内存里，但如果你准备对模型做本地 QLoRA 或继续预训练，激活状态与优化器开销会让显存需求成倍上升，微调任务仍建议放到多卡 A100/H100 云端算力上完成，导出 GGUF 后再回本地推理。

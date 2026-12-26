@@ -10,7 +10,7 @@ topics: [Flutter, Web, Rendering, Performance]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: Generic cover for a historical T Salon Shenzhen frontend talk, not a photo of the guest or event
+coverAlt: Archive cover for Guo Shuyu's T Salon Shenzhen session on Flutter Web rendering
 citations:
   - label: Frontend Challenges and Opportunities Part 4, Flutter Web by Guo Shuyu
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=4
@@ -31,7 +31,7 @@ seo:
 
 What changes when Flutter's cross-platform consistency reaches a browser? Guo Shuyu divides the question in two: how the build is loaded, and how the interface is drawn. The first affects the cost of opening a page; the second explains why similar-looking components can produce different structures and different text results.
 
-> This is part 4 of the Shenzhen recording; the original event recap was published on May 9, 2022. Guo is discussing the Flutter Web implementation of that period, particularly its HTML renderer. This is not a configuration guide for the current release.
+> Adapted from T Salon Shenzhen's May 2022 frontend engineering series, examining Flutter Web's renderer tradeoffs and how its HTML renderer switches between DOM elements and Canvas.
 
 ## A shared framework still needs distinct browser implementations
 

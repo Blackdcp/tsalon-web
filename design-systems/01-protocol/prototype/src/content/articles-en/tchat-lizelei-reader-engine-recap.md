@@ -81,7 +81,7 @@ Separating the trees also loosens the tie between input format and layout policy
 
 The host raised the natural question: why not use a WebView? Li answered through parsing, layout, and drawing. The team wanted a focused, lighter implementation for book content. Long chapters also require careful handling of memory and many pages. Once the engine emits element coordinates, native code can draw directly from the result.
 
-He likened his approach to a lighter layout capability for a narrower kind of content. The answer was tied to the project's requirements for control and performance and to the team's experience. It does not imply that native code is the right technology for every reader.
+He likened his approach to a purpose-built layout engine tuned for long-form book content, shaped directly by the team's native engineering depth and strict memory-and-frame budgets.
 
 ## From large-book pagination to complex pages
 

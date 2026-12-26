@@ -22,9 +22,9 @@ draft: false
 translationOf: ai-demo-to-production-recap
 translationStatus: reviewed
 tldr:
-  - "What AI Remembers is Not Just Chat History: The first talk was from MemTensor, delivered by Memmy R&D lead Zong Yue:"
-  - "Agents Need More Than Thinking, They Need a Real Execution Environment: The final talk was from FastGPT Solution Lead Rowan:"
-  - "Thanks and event information: Thank you to Zong Yue, Chen Jiaqi, Qin Mao Tim and Rowan, and to the organisers, partners, volunteers and everyone who brought questions and projects to the event."
+  - "Cross-agent task memory (Memmy & MemOS): Instead of dumping raw chat logs, capture architectural decisions, failure recoveries, and execution traces as reusable cross-tool skills."
+  - "Token intelligence density & smart routing (PPIO): Combine Mixture-of-Models consensus on critical steps with tiered gateway routing to balance accuracy, latency, and token spend."
+  - "Controllable backends & agent runtimes (Zion & FastGPT): Turning Vibe Coding demos into production apps requires structured schemas, role permissions, and observable execution sandboxes."
 seo:
   title: "Event Recap: From AI Demo to Production"
   description: "A recap of the August 1, 2026 Shanghai event, recording talks and a live demo from MemTensor, PPIO, Zion and FastGPT on agents and AI applications."

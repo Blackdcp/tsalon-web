@@ -359,6 +359,17 @@ const detailAlternates =
         { type: 'application/json', title: t('T Salon 活动 JSON 源', 'T Salon Events JSON Feed'), href: url('/events.json') },
       ]
     : [];
+
+const jumpSections = [
+  agendaSlots.length > 0 ? ['#schedule', t('活动日程', 'Schedule')] : null,
+  eventGuests.length > 0 || guestsNote ? ['#guests', t('观察员与嘉宾', 'Observers & guests')] : null,
+  eventPrompts.length > 0 ? ['#prompts', t('选题灵感', 'Prompts')] : null,
+  eventPrizes ? ['#prizes', t('奖项与奖金', 'Prizes')] : null,
+  eventTickets.length > 0 ? ['#tickets', t('报名与票种', 'Tickets')] : null,
+  videoParts.length > 0 ? ['#session-recordings', t('现场录像', 'Recordings')] : null,
+  relatedNotes.length > 0 ? ['#session-notes', t('文字复盘', 'Recap')] : null,
+  faqItems.length > 0 ? ['#session-faq', t('常见问题', 'FAQ')] : null,
+].filter((item): item is [string, string] => Boolean(item));
 ---
 <BaseLayout
   locale={locale}
@@ -403,11 +414,13 @@ const detailAlternates =
       <header class="session-hero">
         <div class="session-hero-copy">
           <div class="session-dateline">
-            {isOpen && (
+            {isOpen ? (
               <b class="session-live-chip">
                 <i class="live-dot" aria-hidden="true"></i>
                 {statusLabel}
               </b>
+            ) : (
+              <b class="session-archive-chip">{statusLabel}</b>
             )}
             <time datetime={dateISO}>{dateText}</time>
             {dateLine && <span>{dateLine}</span>}
@@ -416,7 +429,7 @@ const detailAlternates =
           <h1>{safeTitle}</h1>
           <p>{summary}</p>
           {placeLine && <div class="session-venue">{placeLine}{hours ? ` · ${hours} (UTC+8)` : ''}</div>}
-          {isOpen && sourceUrl && (
+          {isOpen && sourceUrl ? (
             <div class="session-actions">
               <a class="pill" href={sourceUrl} target="_blank" rel="noopener noreferrer">
                 {ctaLabel}
@@ -425,6 +438,26 @@ const detailAlternates =
               <a class="pill outline" href={eventTickets.length > 0 ? '#tickets' : '#schedule'}>
                 {eventTickets.length > 0 ? t('查看票种与议程', 'Tickets & schedule') : t('查看活动议程', 'View schedule')}
               </a>
+            </div>
+          ) : (videoParts.length > 0 || relatedNotes.length > 0 || agendaSlots.length > 0) && (
+            <div class="session-actions">
+              {videoParts.length > 0 && (
+                <a class="pill" href="#session-recordings">
+                  <Fragment set:html={playIcon} />
+                  {t('观看现场录像', 'Watch recording')}
+                </a>
+              )}
+              {relatedNotes.length > 0 && (
+                <a class:list={['pill', { outline: videoParts.length > 0 }]} href={url(`/articles/${relatedNotes[0].id}/`)}>
+                  {t('阅读活动文字复盘', 'Read full recap')}
+                  <Fragment set:html={smallChevron} />
+                </a>
+              )}
+              {agendaSlots.length > 0 && (
+                <a class="pill outline" href="#schedule">
+                  {t('查看活动日程', 'View schedule')}
+                </a>
+              )}
             </div>
           )}
           {priceRange && <div class="session-price-note">{priceRange}</div>}
@@ -463,12 +496,8 @@ const detailAlternates =
             </figcaption>
           </figure>
         ) : cover ? (
-          <figure class="session-visual">
-            <img class="session-original" src={cover} alt={coverAlt} fetchpriority="high" sizes="(max-width: 900px) 92vw, 440px" />
-            <figcaption>
-              <span>{t('活动海报', 'Event poster')}</span>
-              <time datetime={dateISO}>{dateText}</time>
-            </figcaption>
+          <figure class="session-visual session-visual-poster">
+            <img class="session-original" src={cover} alt={coverAlt} fetchpriority="high" sizes="(max-width: 900px) 92vw, 480px" />
           </figure>
         ) : (
           <figure class="session-visual session-visual-portraits">
@@ -492,6 +521,13 @@ const detailAlternates =
 
       <div class="session-layout">
         <div class="session-main">
+          {jumpSections.length >= 2 && (
+            <nav class="session-jump-nav" aria-label={t('本页章节导航', 'Section navigation')}>
+              {jumpSections.map(([href, label]) => (
+                <a href={href}>{label}</a>
+              ))}
+            </nav>
+          )}
           {ContentComp && (
             <section class="session-prose">
               <ContentComp />
@@ -643,7 +679,6 @@ const detailAlternates =
                     {ctaLabel}
                     <Fragment set:html={smallChevron} />
                   </a>
-                  <span>{t('报名通过后在活动行查看具体场地地址与签到指引。', 'Exact venue details and check-in notes unlock on Huodongxing after registration.')}</span>
                 </div>
               )}
             </section>
@@ -708,7 +743,7 @@ const detailAlternates =
           )}
 
           {faqItems.length > 0 && (
-            <section class="session-faq">
+            <section class="session-faq" id="session-faq">
               <h2>{t('常见问题', 'FAQ')}</h2>
               <div class="faq-list">
                 {faqItems.map((item, idx) => (

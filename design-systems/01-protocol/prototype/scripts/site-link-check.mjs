@@ -52,6 +52,17 @@ for (const file of htmlFiles) {
       if (!new RegExp(`\\bid=["']${hash.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(targetHtml)) errors.push(`${file}: missing anchor ${href}`);
     }
   }
+  const imgSrcs = [...html.matchAll(/<img\b[^>]*\s+src="([^"]+)"/gi)].map((match) => match[1]);
+  for (const src of imgSrcs) {
+    if (/^(?:https?:|data:)/.test(src)) continue;
+    const rawPath = src.split(/[?#]/)[0];
+    if (serverRoutes.some((route) => route.test(rawPath))) continue;
+    const relativeUrl = rawPath.startsWith('/') ? rawPath.slice(1) : join(dirname(file.slice(root.length + 1)), rawPath).replaceAll('\\', '/');
+    const target = join(root, decodeURIComponent(relativeUrl));
+    if (!existsSync(target)) {
+      errors.push(`${file}: broken image ${src}`);
+    }
+  }
 }
 
 if (errors.length) {

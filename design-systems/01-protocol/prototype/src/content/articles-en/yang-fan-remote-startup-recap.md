@@ -10,7 +10,7 @@ topics: [Remote Work, Startups, Team Management, Product, Career Growth]
 relatedEvents: []
 relatedRecordings: [yang-fan-remote-startup]
 cover: /images/default-cover.svg
-coverAlt: Generic T Salon cover for a historical remote-work talk, not a photograph of the guest or event
+coverAlt: Archive cover for Yang Fan's T Salon session on building a remote startup team
 citations:
   - label: 'Yang Fan: How I Built a Remote Startup Team'
     url: https://www.bilibili.com/video/BV1GP411f7v9?p=1
@@ -31,7 +31,7 @@ seo:
 
 Yang Fan approaches remote work from the organizer's side. He liked the idea long before he started a company, yet his team returned to offices, struggled with a product that failed to retain users, and lost most of its members before it established a lasting remote culture. The practices he describes grew out of those setbacks rather than from a complete policy designed at the outset.
 
-The recording was published on March 8, 2023; the event date has not been confirmed. Team size, product capabilities, roles and working arrangements below refer to the time of the talk.
+> Adapted from T Salon's March 2023 remote-work series recording, tracing how CodeFun evolved from early remote experiments to an office team and back to a distributed engineering culture.
 
 ## An engineer becomes an organizer, while the product remains the test
 

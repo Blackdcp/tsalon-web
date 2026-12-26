@@ -53,9 +53,9 @@ measureHeader()
     if(u.origin!==location.origin)return
     const clean=u.pathname.replace(/^\/en(?=\/|$)/,'')||'/'
     const seg=clean.replace(/^\/+|\/+$/g,'').split('/')[0]||''
-    if(seg==='articles'||seg==='topics'||seg==='tools')prewarmCss('/assets/v2-articles.min.css?v=5')
-    if(toolSegs.has(seg)){prewarmCss('/assets/v2-tools.min.css?v=5');prewarmCss('/assets/subpages-legacy.min.css?v=5')}
-    else if((seg==='events'&&clean!=='/events/')||seg==='recordings')prewarmCss('/assets/subpages-legacy.min.css?v=5')
+    if(seg==='articles'||seg==='topics'||seg==='tools')prewarmCss('/assets/v2-articles.min.css?v=6')
+    if(toolSegs.has(seg)){prewarmCss('/assets/v2-tools.min.css?v=6');prewarmCss('/assets/subpages-legacy.min.css?v=6')}
+    else if((seg==='events'&&clean!=='/events/')||seg==='recordings')prewarmCss('/assets/subpages-legacy.min.css?v=6')
     if(nativeSpec||seenDocs.size>=16||(u.pathname===location.pathname&&u.search===location.search)||skipDoc.test(u.pathname))return
     const key=u.pathname+u.search
     if(seenDocs.has(key))return
@@ -140,43 +140,59 @@ const archive = document.querySelector('[data-archive]')
 if (archive) {
   const choices = [...archive.querySelectorAll('[data-archive-view]')]
   const picker = archive.querySelector('[data-archive-select]')
-  const items = [...archive.querySelectorAll('.archive-item')]
+  const searchInput = archive.querySelector('[data-archive-search]')
+  const countBadge = archive.querySelector('[data-archive-count]')
+  const items = [...archive.querySelectorAll('.archive-item')].map(el => ({
+    el,
+    hay: ((el.dataset.filter || '') + ' ' + el.textContent).toLowerCase()
+  }))
   const field = picker.dataset.archiveSelect
   const initial = archive.dataset.archive
-  const hasView = (item,view) => item.dataset.views.split(' ').includes(view)
-  const matches = (item,filter) => !filter || item.dataset.filter.split(' ').includes(filter)
+  const hasView = (item,view) => item.el.dataset.views.split(' ').includes(view)
+  const matches = (item,filter) => !filter || item.el.dataset.filter.split(' ').includes(filter)
+  const matchesQuery = (item,words) => !words.length || words.every(w => item.hay.includes(w))
   const first = archive.querySelector('h1').textContent
   const setFilters = (view,filter,save) => {
     if (!choices.some(b=>b.dataset.archiveView===view)) view=initial
     if (!items.some(item=>hasView(item,view)&&matches(item,filter))) filter=''
+    const qRaw = searchInput ? searchInput.value.trim() : ''
+    const words = qRaw ? qRaw.toLowerCase().split(/\s+/) : []
     for (const b of choices) b.setAttribute('aria-pressed', String(b.dataset.archiveView===view))
     for (const option of picker.options) {
       option.disabled=!!option.value && !items.some(item=>hasView(item,view)&&matches(item,option.value))
     }
     picker.value=filter
     archive.dataset.archive=view
-    for (const item of items) item.hidden=!hasView(item,view)||!matches(item,filter)
-    archive.querySelector('.archive-empty').hidden=items.some(item=>!item.hidden)
+    let visibleCount = 0
+    for (const item of items) {
+      item.el.hidden=!hasView(item,view)||!matches(item,filter)||!matchesQuery(item,words)
+      if (!item.el.hidden && !item.el.classList.contains('archive-photo')) visibleCount++
+      else if (!item.el.hidden && view==='gallery') visibleCount++
+    }
+    if (countBadge) countBadge.textContent = String(visibleCount)
+    archive.querySelector('.archive-empty').hidden=items.some(item=>!item.el.hidden)
     if (initial!=='all') {
       archive.querySelector('h1').textContent=view===initial ? first : choices.find(b=>b.dataset.archiveView===view).textContent
       archive.querySelector('.page-head p').hidden=view!==initial
     }
     if (save) {
       const address=new URL(location.href)
-      for (const [key,value] of [['view',view===initial?'':view],[field,filter]]) {
+      for (const [key,value] of [['view',view===initial?'':view],[field,filter],['q',qRaw]]) {
         if (value) address.searchParams.set(key,value)
         else address.searchParams.delete(key)
       }
-      history.pushState(null,'',address)
+      history.replaceState(null,'',address)
     }
   }
   const restore = () => {
     const params=new URLSearchParams(location.search)
+    if (searchInput) searchInput.value = params.get('q') || ''
     setFilters(params.get('view')||initial,params.get(field)||'',false)
   }
   choices.forEach(button=>button.addEventListener('click',()=>setFilters(button.dataset.archiveView,picker.value,true)))
   picker.addEventListener('change',()=>setFilters(archive.dataset.archive,picker.value,true))
-  archive.querySelector('[data-clear]').addEventListener('click',()=>setFilters('all','',true))
+  searchInput?.addEventListener('input',()=>setFilters(archive.dataset.archive,picker.value,true))
+  archive.querySelector('[data-clear]').addEventListener('click',()=>{if(searchInput)searchInput.value='';setFilters('all','',true)})
   window.addEventListener('popstate',restore)
   restore()
 

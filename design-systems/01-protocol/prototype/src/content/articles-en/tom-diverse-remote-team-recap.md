@@ -14,7 +14,7 @@ relatedEvents: []
 relatedRecordings:
   - tom-diverse-remote-team
 cover: /images/default-cover.svg
-coverAlt: A general cover for a historical T Salon talk, not a photograph of the speaker or event
+coverAlt: Archive cover for Tom's T Salon session on working with diverse remote teams
 citations:
   - label: Tom on working in a diverse remote team, full recording in Chinese
     url: https://www.bilibili.com/video/BV1Yj411u7YR?p=1
@@ -33,7 +33,7 @@ seo:
   noindex: false
 ---
 
-> This recording was published on March 8, 2023; the date of the event itself is unconfirmed. Company circumstances, experiences and predictions below belong to that period.
+> Adapted from T Salon's March 2023 remote-work series recording, capturing Tom's practical lessons from leading and shipping across multi-region engineering teams.
 
 Tom described work on business teams at overseas internet companies and his involvement in building a team with people in different countries and regions. He did not name the company for confidentiality reasons. Rather than offering a universal remote-work policy, he discussed situations in which expectations easily drift apart: when to reply, how to explain results, and who owns delivery. The host then asked about jobs, promotion, tools, management and compensation.
 

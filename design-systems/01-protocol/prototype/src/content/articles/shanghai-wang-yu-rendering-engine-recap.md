@@ -10,7 +10,7 @@ topics: [iOS, 图形学, 渲染引擎, 客户端]
 relatedEvents: []
 relatedRecordings: [shanghai-mobile-practices]
 cover: /images/default-cover.svg
-coverAlt: T Salon 上海移动端历史分享通用封面，非嘉宾或现场照片
+coverAlt: 王宇轻量客户端渲染引擎分享归档封面
 citations:
   - label: 自制渲染引擎及在客户端应用 — 王宇
     url: https://www.bilibili.com/video/BV1cP4y137bk?p=1
@@ -25,13 +25,13 @@ featured: false
 draft: false
 seo:
   title: 王宇谈自制渲染引擎：把图形管线收进一个客户端组件
-  description: 回顾王宇关于轻量客户端渲染引擎的分享，覆盖自研适用条件、MVP 变换、着色器、任务队列、渲染命令及曲线与骨骼动画应用，保留历史技术背景。
+  description: 回顾王宇关于轻量客户端渲染引擎的分享，覆盖自研适用条件、MVP 坐标变换、着色器、任务队列、渲染命令及曲线与骨骼动画落地实践。
   noindex: false
 ---
 
 王宇没有从“大而全的渲染引擎”讲起。他考虑的是一个更具体的问题：客户端的大部分界面由常规组件组成，只有某个局部需要高频绘制、曲线交互或特别的动画，怎样满足它，又不让整个应用为此改变架构？
 
-> 这段分享来自上海“移动端技术实践”录播，稿件发布于 2022 年 3 月 13 日，实际活动日期未确认。视频以当时的 iOS 与 OpenGL ES 实现为例，这些接口选择不等于今天的新项目选型建议。
+> 本篇整理自 2022 年 3 月上海「移动端技术实践」专场录播，以 iOS 客户端局部高频绘制为例拆解轻量图形渲染管线设计。
 
 ## 什么情况下，自己做一个引擎才有意义
 

@@ -10,7 +10,7 @@ topics: [前端, 监控, 可观测性, 工程化]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: T Salon 深圳前端历史分享通用封面，非嘉宾或现场照片
+coverAlt: 卢依宁前端监控与业务排查分享归档封面
 citations:
   - label: 前端的挑战与机遇 Part 1：前端监控如何影响前端 — 卢依宁
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=1
@@ -29,7 +29,7 @@ seo:
 
 页面的访问量大概是多少，用户主要使用什么平台，业务高峰出现在什么时候？卢依宁用这三个问题打开分享：前端监控不仅是收集报错，也能帮助工程师理解业务、定位问题，并主动发现体验改进的空间。
 
-> 这段分享来自深圳“前端的挑战与机遇”录播第 1 段，所属稿件发布于 2022 年 5 月 9 日。卢依宁介绍的是当时货拉拉团队的建设与案例，产品能力、价格和监控指标均保留历史语境。
+> 本篇整理自 2022 年 5 月深圳「前端的挑战与机遇」专场录播，记录卢依宁在货拉拉团队搭建前端监控 SDK 与排查线上业务故障的实践。
 
 ## 先确定监控要回答什么
 

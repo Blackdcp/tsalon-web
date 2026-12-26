@@ -10,7 +10,7 @@ topics: [webpack, 前端, 工程化, 性能优化]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: T Salon 深圳前端历史分享通用封面，非嘉宾或现场照片
+coverAlt: 范文杰 webpack 构建性能优化分享归档封面
 citations:
   - label: 前端的挑战与机遇 Part 5：webpack 性能优化指南 — 范文杰
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=5
@@ -31,7 +31,7 @@ seo:
 
 他举了两个经历：一个自研小程序预编译框架需要兼顾复杂功能与性能；另一些旧项目只有几万行代码，却可能从启动编译到完成等上七八分钟，甚至更久。第一次遇到时，他并不清楚 webpack 卡在何处。后来做过数次诊断，才形成这套先量后改的顺序。
 
-> 这段分享来自深圳“前端的挑战与机遇”录播第 5 段，所属稿件发布于 2022 年 5 月 9 日。当时讨论的是 webpack 4/5 及相关工具，演示数字不构成通用性能保证。
+> 本篇整理自 2022 年 5 月深圳「前端的挑战与机遇」专场录播，系统梳理 webpack 4/5 构建耗时诊断、持久化缓存与多进程并行优化思路。
 
 ## 核心流程：初始化、构建与生成
 

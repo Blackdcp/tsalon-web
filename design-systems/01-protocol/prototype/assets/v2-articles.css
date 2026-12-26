@@ -59,9 +59,8 @@
 @media(min-width:1051px){
   .wr-publication .wr-reader{grid-template-columns:minmax(150px,1fr) minmax(0,700px) minmax(150px,1fr);gap:clamp(28px,3vw,46px)}
 }
-.wr-nav>b{color:var(--ink)}
-.wr-nav>a{display:block;margin-top:12px}
-.wr-nav .wr-session-link{margin-top:26px;border-top:1px solid var(--line);padding-top:20px}
+.wr-nav b{display:block;color:var(--ink)}
+.wr-nav-group+.wr-nav-group{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
 .wr-toc [data-depth='3']{padding-left:13px}
 .wr-publication .wr-toc a[aria-current]{color:var(--red);font-weight:660}
 .wr-publication .wr-credits{margin:0 0 32px;background:var(--mist);border:0;padding:20px}
@@ -80,7 +79,7 @@
 .wr-publication .wr-text>table th{background:#f2f2f5;font-weight:680;color:var(--ink);white-space:nowrap}
 .wr-publication .wr-text>table tbody tr:nth-child(even){background:#fafafb}
 .wr-publication .wr-text>table tbody tr:last-child td{border-bottom:0}
-.wr-tldr{max-width:700px;margin:0 auto 30px;padding:18px 22px;border-radius:18px;background:var(--mist);border:1px solid var(--line)}
+.wr-tldr{max-width:700px;margin:0 auto 32px;padding:18px 22px;border-radius:18px;background:#fff;border:1px solid var(--line);border-left:3px solid var(--signal);box-shadow:0 12px 28px -24px rgba(29,31,35,.18)}
 .wr-tldr-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .wr-tldr-head .mono{font:660 12px var(--mono);letter-spacing:.05em;color:var(--ink)}
 .wr-md-link{font:600 12px var(--mono);color:var(--muted);padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:#fff}
@@ -104,7 +103,12 @@
 .wr-more,.wr-invite{margin-top:clamp(54px,7vw,100px)}
 .wr-related-grid{margin-top:30px}
 .wr-related-grid .wr-frame{aspect-ratio:16/9}
-.wr-invite{border-top:1px solid var(--line);padding-top:32px;font-size:20px;font-weight:650;letter-spacing:-.02em}
+.wr-invite{padding:26px 30px;border-radius:24px;background:var(--mist);border:1px solid var(--line);gap:18px 28px}
+.wr-invite-lead{display:flex;align-items:center;gap:14px}
+.wr-invite-lead strong{display:block;font-size:18px;font-weight:720;letter-spacing:-.02em;color:var(--ink)}
+.wr-invite-lead small{display:block;margin-top:3px;font-size:13.5px;font-weight:450;color:var(--muted);line-height:1.55}
+.wr-invite-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.wr-invite-actions .pill:not(.outline){min-height:40px;padding:0 19px;font-size:13px;color:#fff}
 @media(hover:hover){
   a:hover>.wr-frame img{transform:scale(1.035)}
   .wr-shelf button:hover{transform:translateY(-5px)}

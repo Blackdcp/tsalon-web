@@ -376,7 +376,6 @@ export function cleanLegacyEventHtml(rawHtml: string) {
     .replace(/\((?:嘉宾招募中|志愿者招募中)[^)]*\)/g, '')
     .replace(/(&nbsp;|\u00a0)+/g, ' ')
     .replace(/[↗↘]/g, '')
-    .replace(/ *→ */g, '，')
     .replace(/(<h[1-4]\b[^>]*>[^<]*?)[：:。\.，,！!；;]+(<\/h[1-4]>)/gi, '$1$2')
     .replace(/<p>\s*<\/p>/g, '')
     .trim();

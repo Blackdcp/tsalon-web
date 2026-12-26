@@ -10,7 +10,7 @@ topics: [webpack, Frontend, Engineering, Performance]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: Generic cover for a historical T Salon Shenzhen frontend talk, not a photo of the guest or event
+coverAlt: Archive cover for Fan Wenjie's T Salon Shenzhen session on webpack build performance
 citations:
   - label: Frontend Challenges and Opportunities Part 5, webpack Performance by Fan Wenjie
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=5
@@ -33,7 +33,7 @@ Fan Wenjie starts with the experience of inheriting slow builds. A custom framew
 
 He recalls a mini-program precompilation framework with challenging performance requirements and older applications with tens of thousands of lines of code that could take seven or eight minutes or longer to compile. At first he did not know where webpack was spending that time. Several investigations gradually gave him the diagnostic sequence he shares.
 
-> This is part 5 of the Shenzhen recording; the original event recap was published on May 9, 2022. The talk concerns webpack 4 and 5 and related tools at that time. Demonstration timings are not general performance guarantees.
+> Adapted from T Salon Shenzhen's May 2022 frontend engineering series, walking through webpack 4 and 5 bottleneck profiling, persistent caching, and parallel compilation strategies.
 
 ## The core workflow: initialization, module building, and output generation
 

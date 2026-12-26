@@ -12,7 +12,7 @@ endDate: 2027-01-16T17:30:00+08:00
 updatedAt: 2026-12-24
 timezone: "Asia/Shanghai"
 city: "北京"
-venue: "北京海淀（报名后查看详细地址）"
+venue: "北京海淀"
 address: "北京海淀（报名审核通过后在活动行查看具体场地）"
 attendanceMode: "offline"
 format: "hackathon"

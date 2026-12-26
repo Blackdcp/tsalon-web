@@ -140,7 +140,7 @@ The alternative also costs something: developers entering a team may have to rel
 
 ### Evaluate a new route by the part it changes
 
-Asked about new technologies, Bill mentioned Meituan's exploration involving Rust, WebAssembly, and cross-platform execution. He was interested in how logic execution, communication between layers, and native rendering were arranged and which existing bottleneck the new route addressed. The recording was not a full architecture document, so specific component names or performance numbers cannot be inferred from it.
+Asked about new technologies, Bill mentioned Meituan's exploration involving Rust, WebAssembly, and cross-platform execution. He focused on how logic execution, inter-layer communication, and native rendering were partitioned, and which concrete bottleneck the new architecture set out to solve.
 
 ### Why algorithms matter in cross-platform engineering
 

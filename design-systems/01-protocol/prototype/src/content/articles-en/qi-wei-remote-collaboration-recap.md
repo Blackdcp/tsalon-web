@@ -10,7 +10,7 @@ topics: [Remote Work, Requirements Management, Team Collaboration, Frontend, Car
 relatedEvents: []
 relatedRecordings: [qi-wei-remote-collaboration]
 cover: /images/default-cover.svg
-coverAlt: General cover for a historical T Salon remote-work talk, not a photo of the guest or event
+coverAlt: Archive cover for Nick Qi's T Salon session on remote requirements and cross-time-zone handoffs
 citations:
   - label: "Nick Qi: Requirements Management and Effective Communication in Remote Work"
     url: https://www.bilibili.com/video/BV1fk4y1872a?p=1
@@ -31,7 +31,7 @@ seo:
 
 Remote work removes a commute but turns questions that colleagues might resolve across a desk into processes a team has to design. Nick Qi focused on two of them: how to communicate a business requirement accurately, and how work can continue when colleagues are neither in the same place nor online at the same time.
 
-> The recording was published on March 8, 2023; the event date has not been confirmed. Team rules, tools, vacancies, and regional policies below belong to that period.
+> Adapted from T Salon's March 2023 remote-work series recording, capturing Nick Qi's cross-city and China-US time-zone collaboration practices.
 
 ## Four experiences brought four collaboration constraints
 

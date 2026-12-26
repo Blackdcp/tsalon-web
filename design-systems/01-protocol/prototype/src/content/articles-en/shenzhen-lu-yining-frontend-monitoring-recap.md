@@ -10,7 +10,7 @@ topics: [Frontend, Monitoring, Observability, Engineering]
 relatedEvents: []
 relatedRecordings: [shenzhen-frontend-challenges]
 cover: /images/default-cover.svg
-coverAlt: Generic cover for a historical T Salon Shenzhen frontend talk, not a photo of the guest or event
+coverAlt: Archive cover for Lu Yining's T Salon Shenzhen session on frontend monitoring
 citations:
   - label: Frontend Challenges and Opportunities Part 1, Frontend Monitoring by Lu Yining
     url: https://www.bilibili.com/video/BV1HY4y1r7rJ?p=1
@@ -31,7 +31,7 @@ seo:
 
 How many visits does your page get? Which platforms do your users favor? When is usage highest? Lu Yining opens the talk with these questions. Frontend monitoring is more than error capture: it can help engineers understand a business, diagnose failures, and proactively find opportunities to improve the experience.
 
-> This is part 1 of the Shenzhen recording on frontend challenges and opportunities; the original event article was published on May 9, 2022. Lu describes the Lalamove team's system and cases at that time. Product features, prices, and monitoring figures belong to that historical setting.
+> Adapted from T Salon Shenzhen's May 2022 frontend engineering series, detailing how the Lalamove engineering team designed its frontend monitoring SDKs and incident diagnostics.
 
 ## First decide what the monitoring must answer
 

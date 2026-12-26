@@ -10,7 +10,7 @@ topics: [远程工作, 前端, 职业成长]
 relatedEvents: []
 relatedRecordings: [corki-remote-work-experience]
 cover: /images/default-cover.svg
-coverAlt: T Salon 远程工作历史分享通用封面，非嘉宾或现场照片
+coverAlt: Corki 远程工作与回乡协作经验分享归档封面
 citations:
   - label: Corki：远程工作的经验之谈
     url: https://www.bilibili.com/video/BV1Mj411u7JT?p=1
@@ -23,11 +23,11 @@ featured: false
 draft: false
 seo:
   title: Corki 谈远程工作与回乡生活｜历史分享回顾
-  description: 整理 Corki 关于远程工作、前端协作、英语与面试准备的分享和问答，覆盖求职、薪酬、合同及家庭生活选择，保留当时语境。
+  description: 整理 Corki 关于远程工作、前端协作、英语与面试准备的分享和问答，覆盖求职、薪酬、合同及回乡家庭生活选择。
   noindex: false
 ---
 
-> Corki 这场分享的录播发布于 2023 年 3 月 8 日，活动举办日期未确认。公司制度、职位机会、薪酬及个人经历均为当时交流内容。
+> 本篇整理自 2023 年 3 月发布的远程工作专题录播，记录 Corki 当时的跨城前端协作与回乡生活经验。
 
 在上海工作多年后，Corki 因结婚和陪伴家人的考虑回到家乡，也再次选择了远程工作。他把这次分享定位为普通开发者的经验交流，重点是远程怎样进入自己的生活，以及真正开始后每天怎样工作。
 

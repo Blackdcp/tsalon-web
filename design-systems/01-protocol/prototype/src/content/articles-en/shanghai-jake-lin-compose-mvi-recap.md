@@ -10,7 +10,7 @@ topics: [Android, Jetpack Compose, MVI, Software architecture, iOS]
 relatedEvents: []
 relatedRecordings: [shanghai-mobile-practices]
 cover: /images/default-cover.svg
-coverAlt: Generic cover for a historical T Salon Shanghai mobile talk; it is not a photograph of the speaker or event
+coverAlt: Archive cover for Jake Lin's T Salon Shanghai session on Jetpack Compose and MVI architecture
 citations:
   - label: Applying the MVI pattern with Jetpack Compose — Jake Lin
     url: https://www.bilibili.com/video/BV1QT4y1U7U2?p=1
@@ -37,7 +37,7 @@ seo:
 
 At the time of this talk, Jake Lin worked at REA Group on mobile products, development effectiveness, and the developer experience. His interest in architecture was about more than sorting code into categories: he wanted developers from different backgrounds to contribute to the same project and still understand its logic when the team adopted a new UI technology.
 
-> This recording is from T Salon Shanghai's mobile technology practice series. The article associated with the video was published on March 20, 2022; the event date has not been confirmed. The Compose, Kotlin, and Swift examples, as well as the team's circumstances, belong to that period.
+> Adapted from T Salon Shanghai's March 2022 mobile engineering session, following Jake Lin's live refactoring walkthrough across Jetpack Compose, Kotlin, and SwiftUI.
 
 ## A common architecture brings benefits and costs
 
