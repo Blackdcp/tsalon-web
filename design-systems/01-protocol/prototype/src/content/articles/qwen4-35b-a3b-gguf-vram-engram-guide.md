@@ -11,8 +11,8 @@ topics:
   - Open Source
   - Engineering
   - Agent
-cover: /images/articles/qwen4-35b-a3b-gguf-vram-engram-guide-cover.png
-coverAlt: Qwen4-35B-A3B 56.8B 总参数内存拆分图（35B MoE 显存与 20B Engram 系统内存 mmap）
+cover: /images/articles/qwen4-35b-a3b-vram-cover.jpg
+coverAlt: 翡翠色发光活跃计算核心通过光路连接周围六组暗色金属与磨砂玻璃存储模块的微距硬件摄影
 featured: true
 draft: false
 tldr:

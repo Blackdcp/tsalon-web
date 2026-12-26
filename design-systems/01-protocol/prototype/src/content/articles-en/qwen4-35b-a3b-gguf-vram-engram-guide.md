@@ -11,8 +11,8 @@ topics:
   - Open Source
   - Engineering
   - Agent
-cover: /images/articles/qwen4-35b-a3b-gguf-vram-engram-guide-cover.png
-coverAlt: Qwen4-35B-A3B 56.8B memory architecture split across GPU VRAM and host RAM mmap
+cover: /images/articles/qwen4-35b-a3b-vram-cover.jpg
+coverAlt: Luminous emerald active compute crystal routing optical filaments into six surrounding dark metal and frosted-glass memory modules
 featured: true
 draft: false
 translationStatus: reviewed
