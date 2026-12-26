@@ -2,6 +2,8 @@ import type { APIRoute } from 'astro';
 import { acceptsRegistrations } from '../lib/event-display';
 import { getCollection } from 'astro:content';
 import { renderEventMarkdown } from '../lib/events-feed';
+import { COMPARISONS } from '../data/comparisons';
+import { renderComparisonMarkdown } from '../lib/geo-markdown';
 
 const stripImages = (markdown: string) =>
   markdown
@@ -71,6 +73,11 @@ export const GET: APIRoute = async ({ site }) => {
       '---',
       '',
     );
+  }
+
+  lines.push('## AI 编程选型与模型定价对比矩阵（Comparisons）', '');
+  for (const cmp of [...COMPARISONS].reverse()) {
+    lines.push(renderComparisonMarkdown(cmp, 'zh', origin).trim(), '', '---', '');
   }
 
   lines.push('## T Chat 人物访谈（视频节目）', '');

@@ -5,9 +5,24 @@ export interface ComparisonRow {
   valuesEn: string[];
 }
 
+export interface ComparisonDeepDiveSection {
+  heading: string;
+  paragraphs: string[];
+}
+
+export interface ComparisonCitation {
+  labelZh: string;
+  labelEn: string;
+  url: string;
+  urlEn?: string;
+}
+
 export interface ComparisonEntry {
   slug: string;
   badge: string;
+  publishedAt?: string;
+  updatedAt?: string;
+  simulatorType?: 'frontier-dec-2026';
   titleZh: string;
   titleEn: string;
   seoTitleZh: string;
@@ -19,6 +34,8 @@ export interface ComparisonEntry {
   columnsZh: string[];
   columnsEn: string[];
   rows: ComparisonRow[];
+  deepDiveZh?: ComparisonDeepDiveSection[];
+  deepDiveEn?: ComparisonDeepDiveSection[];
   whenToChooseZh: { option: string; reason: string }[];
   whenToChooseEn: { option: string; reason: string }[];
   toolPathZh: string;
@@ -27,6 +44,7 @@ export interface ComparisonEntry {
   toolLabelEn: string;
   faqZh: { q: string; a: string }[];
   faqEn: { q: string; a: string }[];
+  citations?: ComparisonCitation[];
 }
 
 export const COMPARISONS: ComparisonEntry[] = [
@@ -103,7 +121,7 @@ export const COMPARISONS: ComparisonEntry[] = [
   {
     slug: 'claude-pro-vs-claude-max-vs-api',
     badge: 'SUBSCRIPTION BREAK-EVEN · CLAUDE',
-    titleZh: 'Claude Pro ($20) vs Claude Max ($100 / $200) vs API 按量付费：多少 Token 用量值得升级？',
+    titleZh: 'Claude Pro ($20) vs Claude Max ($100 / $200) vs API 按量付费：多少 Token 用量值得升级',
     titleEn: 'Claude Pro ($20) vs Claude Max ($100 / $200) vs API Pay-As-You-Go: Break-Even Analysis',
     seoTitleZh: 'Claude Pro vs Max ($100/$200) vs API 哪个划算 | T Salon',
     seoTitleEn: 'Claude Pro vs Claude Max ($100/$200) vs API Cost Comparison | T Salon',
@@ -291,8 +309,8 @@ export const COMPARISONS: ComparisonEntry[] = [
   {
     slug: 'cursor-500-fast-requests-vs-claude-5-hour-window',
     badge: 'QUOTA MECHANICS · REQUESTS VS WINDOWS',
-    titleZh: 'Cursor Pro 500 次 Fast Requests vs Claude 5 小时滑动窗口：哪种计费更抗限流？',
-    titleEn: 'Cursor Pro 500 Fast Requests vs Claude 5-Hour Rolling Window: Which Quota Lasts Longer?',
+    titleZh: 'Cursor Pro 500 次 Fast Requests vs Claude 5 小时滑动窗口：哪种计费更抗限流',
+    titleEn: 'Cursor Pro 500 Fast Requests vs Claude 5-Hour Rolling Window: Which Quota Lasts Longer',
     seoTitleZh: 'Cursor 500次快速请求 vs Claude 5小时窗口对比 | T Salon',
     seoTitleEn: 'Cursor 500 Fast Requests vs Claude 5-Hour Window | T Salon',
     descZh: '对比 Cursor Pro 的「按月 500 次请求包干」与 Claude Pro/Max 的「5 小时滑动窗口 + 7 天周限额」两种限流模型：哪种工作流容易在月中旬耗尽 Cursor，哪种容易在下午锁死 Claude？',
@@ -415,7 +433,7 @@ export const COMPARISONS: ComparisonEntry[] = [
   {
     slug: 'mem0-vs-zep',
     badge: 'AGENT MEMORY 1V1 · MEM0 VS ZEP',
-    titleZh: 'Mem0 vs Zep（Graphiti）架构对比：向量提取 vs 时序知识图谱，生产环境怎么选？',
+    titleZh: 'Mem0 vs Zep（Graphiti）架构对比：向量提取 vs 时序知识图谱生产环境选型',
     titleEn: 'Mem0 vs Zep (Graphiti) in 2026: Vector Memory vs Temporal Knowledge Graphs',
     seoTitleZh: 'Mem0 vs Zep 对比：Agent 长期记忆架构与成本选型 | T Salon',
     seoTitleEn: 'Mem0 vs Zep: AI Agent Memory Architecture Comparison | T Salon',
@@ -661,7 +679,7 @@ export const COMPARISONS: ComparisonEntry[] = [
   {
     slug: 'cursor-vs-antigravity',
     badge: 'AGENTIC IDE 1V1 · CURSOR VS ANTIGRAVITY',
-    titleZh: 'Cursor vs Google Antigravity 深度对比：500 次 Fast Requests 还是按模型分池配额？',
+    titleZh: 'Cursor vs Google Antigravity 深度对比：500 次 Fast Requests 与按模型分池配额',
     titleEn: 'Cursor vs Google Antigravity (2026): 500 Fast Requests vs Per-Model Quotas',
     seoTitleZh: 'Cursor vs Google Antigravity 对比：AI IDE 选型与配额差异 | T Salon',
     seoTitleEn: 'Cursor vs Google Antigravity: AI IDE & Quota Comparison | T Salon',
@@ -690,6 +708,12 @@ export const COMPARISONS: ComparisonEntry[] = [
         valuesZh: ['依赖外部终端或自配 Playwright MCP', '原生内置可操控浏览器与视觉截图回传，改完 UI 自动点测'],
         valuesEn: ['Relies on external terminal scripts or custom Playwright MCP setup', 'Built-in browser subagent verifies live UI renders and clicks automatically'],
       },
+      {
+        dimensionZh: '主流订阅档位',
+        dimensionEn: 'Subscription Pricing',
+        valuesZh: ['$20 Pro / $40 Business / $200 Ultra', '免费预览额度 / $19.99 Google AI Pro / Google AI Ultra'],
+        valuesEn: ['$20 Pro / $40 Business / $200 Ultra', 'Free preview quota / $19.99 Google AI Pro / Google AI Ultra'],
+      },
     ],
     whenToChooseZh: [
       { option: '选 Cursor', reason: '你每天亲自写大量代码，最看重丝滑的 Tab 预测和毫秒级局部改写体验。' },
@@ -713,7 +737,7 @@ export const COMPARISONS: ComparisonEntry[] = [
   {
     slug: 'grok-vs-claude-vs-codex-resets',
     badge: 'RESET CADENCE BENCHMARK · GROK VS CLAUDE VS CODEX',
-    titleZh: 'Grok vs Claude vs Codex vs Cursor 额度重置规则横评：谁有周限额、谁给重置卡、谁恢复最快？',
+    titleZh: 'Grok vs Claude vs Codex vs Cursor 额度重置规则横评：周限额、重置卡与恢复速度',
     titleEn: 'Grok vs Claude vs Codex vs Cursor Reset Rules: Weekly Caps, Cards & Recovery Speed',
     seoTitleZh: 'Grok vs Claude vs Codex 额度重置频率与周限额对比 | T Salon',
     seoTitleEn: 'Grok vs Claude vs Codex vs Cursor Quota Reset Rules | T Salon',
@@ -742,6 +766,12 @@ export const COMPARISONS: ComparisonEntry[] = [
         valuesZh: ['高（@thsottiaux 定期发布里程碑重置与 Reset Card）', '中低（仅重大发版或严重故障后偶发全局重置）', '低（主要在故障恢复或新模型上线时偶发调整）', '极少（固定按个人账单日每月刷新）'],
         valuesEn: ['High (frequent milestone resets & Reset Cards via @thsottiaux)', 'Low–Medium (major releases or incident recoveries)', 'Low (mostly outage recoveries or launch windows)', 'Rare (strictly follows individual 30-day billing date)'],
       },
+      {
+        dimensionZh: '限流期间应急通道',
+        dimensionEn: 'Lockout Overflow Strategy',
+        valuesZh: ['核销囤积的 Reset Card 或切换 OpenAI API Key', '执行 /compact 压缩会话、升 $200 Ultra 或切 API Key', '切不同能力池或等待 2–5h 短窗口自动恢复', '自动降级至无限次慢速队列或开启按量计费'],
+        valuesEn: ['Redeem a banked Reset Card or fall back to OpenAI API key', 'Run /compact, upgrade to $200 Ultra, or use Anthropic API key', 'Switch capability pools or wait 2–5h for short window rollover', 'Drop into unlimited Slow Queue or enable usage-based billing'],
+      },
     ],
     whenToChooseZh: [
       { option: '怕周中突然断粮', reason: '优先搭配 Claude + Grok 或 Google Gemini（每日固定清零），避免所有任务单押同一个 7 天周池。' },
@@ -765,83 +795,139 @@ export const COMPARISONS: ComparisonEntry[] = [
   {
     slug: 'claude-opus-5-6-vs-gpt-6-3-astra',
     badge: 'FRONTIER CODING BENCHMARK · DEC 2026',
+    publishedAt: '2026-12-26',
+    updatedAt: '2026-12-26',
+    simulatorType: 'frontier-dec-2026',
     titleZh: 'Claude Opus 5.6 / Sonnet 5.6 vs GPT-6.3 Astra vs Gemini Helium：2026 年末四大编程模型价格、272k 阶梯与 Ultra 额度实算',
     titleEn: 'Claude Opus 5.6 & Sonnet 5.6 vs GPT-6.3 Astra vs Gemini Helium: Pricing, 272k Cliff & Coding Quotas',
     seoTitleZh: 'Claude Opus 5.6 vs GPT-6.3 Astra：价格与编程额度对比 | T Salon',
     seoTitleEn: 'Claude Opus 5.6 vs GPT-6.3 Astra: Price & Benchmarks | T Salon',
-    descZh: '深度对比 2026 年 12 月新发布的 Claude Opus 5.6、Sonnet 5.6、OpenAI GPT-6.3 Astra 与 Google Gemini Helium：拆解 API 缓存单价、Astra 272k 翻倍计费悬崖、Terminal-Bench 4.1 成绩与 Claude Ultra 去 5 小时限流规则。',
-    descEn: 'Engineering comparison of Claude Opus 5.6, Sonnet 5.6, OpenAI GPT-6.3 Astra, and Gemini Helium (Dec 2026): API cache rates, the 272k context cliff, Terminal-Bench 4.1 scores, and Claude Ultra quotas.',
-    directVerdictZh: '全职终端多文件重构首选 Claude Opus 5.6（Terminal-Bench 4.1 达 73.0%，1M 上下文全区间一口价 $4/$20、缓存读 $0.20/1M，搭配 $200 Claude Ultra 可免除 5 小时滑动窗口锁死）；日常高频 IDE 与工具调用性价比冠军是 Claude Sonnet 5.6（$2/$10、缓存读 $0.10/1M，默认常开自适应推理）或 Google Gemini Helium（$1.50/$7.50，五档 Thinking 可调）；需要原生音视频感知与跨小时 Persistent Mode 长程沙箱执行选 GPT-6.3 Astra，但务必把单轮上下文压在 272k Token 以内，否则整单触发翻倍阶梯价（$16/$60）。',
-    directVerdictEn: 'For heavy multi-file repository refactoring, choose Claude Opus 5.6 (73.0% on Terminal-Bench 4.1, flat 1M-context pricing at $4/$20 with $0.20/1M cache reads, and 5-hour session cap removed on $200 Claude Ultra). For high-volume daily IDE and agent loops, Claude Sonnet 5.6 ($2/$10, $0.10/1M cache reads) and Google Gemini Helium ($1.50/$7.50, 5 thinking tiers) cut monthly token spend by 60%–78% versus Astra. Choose GPT-6.3 Astra for Persistent Mode cloud sandboxes and native audio/video inputs, but keep prompts below 272k tokens to avoid its 2x full-request repricing cliff ($16/$60).',
+    descZh: '深度对比 2026 年 12 月新发布的 Claude Opus 5.6、Sonnet 5.6、OpenAI GPT-6.3 Astra 与 Google Gemini Helium：拆解 95% 缓存折扣、Astra 272k 整单翻倍计费悬崖、Terminal-Bench 4.1 成绩与 Claude Ultra 去 5 小时限流规则。',
+    descEn: 'Engineering comparison of Claude Opus 5.6, Sonnet 5.6, OpenAI GPT-6.3 Astra, and Gemini Helium (Dec 2026): 95% cache discounts, the 272k context cliff, Terminal-Bench 4.1 scores, and Claude Ultra quotas.',
+    directVerdictZh: '全职终端多文件重构首选 Claude Opus 5.6（Terminal-Bench 4.1 达 73.0%，1M 上下文全区间一口价 $4/$20、缓存读 $0.20/1M，搭配 $200 Claude Ultra 可对已认证账号免除 5 小时滑动窗口锁死）；日常高频 IDE 与子代理并发性价比冠军是 Claude Sonnet 5.6（$2/$10、缓存读 $0.10/1M，常开自适应推理）与 Google Gemini Helium（$1.50/$7.50、缓存读 $0.075/1M，五档思考可调）；需要原生音视频感知与跨小时 Persistent Mode 云端沙箱选 GPT-6.3 Astra，但必须通过 /compact 把单轮上下文锁在 272k Token 以内，否则整笔请求将触发翻倍阶梯价（输入 $16 / 缓存 $0.80 / 输出 $60）。',
+    directVerdictEn: 'For heavy multi-file repository refactoring, choose Claude Opus 5.6 (73.0% on Terminal-Bench 4.1, flat 1M-context pricing at $4/$20 with $0.20/1M cache reads, and 5-hour session cap removed on $200 Claude Ultra). For high-volume daily IDE and subagent loops, Claude Sonnet 5.6 ($2/$10, $0.10/1M cache reads) and Google Gemini Helium ($1.50/$7.50, $0.075/1M cache reads, 5 thinking tiers) cut monthly token bills by 75%–81% versus Astra. Choose GPT-6.3 Astra for Persistent Mode cloud sandboxes, large code migrations (89.6% Vals v1.1), and native audio/video inputs, but keep prompts below 272k tokens to avoid its non-marginal full-request repricing cliff ($16 in / $0.80 cache / $60 out).',
     columnsZh: ['对比维度', 'Claude Opus 5.6', 'Claude Sonnet 5.6', 'OpenAI GPT-6.3 Astra', 'Google Gemini Helium'],
     columnsEn: ['Dimension', 'Claude Opus 5.6', 'Claude Sonnet 5.6', 'OpenAI GPT-6.3 Astra', 'Google Gemini Helium'],
     rows: [
       {
         dimensionZh: '发布时间与上下文窗口',
         dimensionEn: 'Release Date & Context',
-        valuesZh: ['2026-12-21 · 1M 上下文（128k 输出）', '2026-12-21 · 1M 上下文（128k 输出）', '2026-12-11 · 1.05M 上下文（Persistent Mode）', '2026-12-18 · 1M 上下文（输入/思考/输出共享）'],
-        valuesEn: ['2026-12-21 · 1M context (128k max output)', '2026-12-21 · 1M context (128k max output)', '2026-12-11 · 1.05M context (Persistent Mode)', '2026-12-18 · 1M context (shared I/O + thinking)'],
+        valuesZh: ['2026-12-21 · 1M 上下文（最大 128k 输出）', '2026-12-21 · 1M 上下文（最大 128k 输出）', '2026-12-11 · 1.05M 上下文（Persistent Mode）', '2026-12-18 · 1,048,576 统一窗口（65,536 输出）'],
+        valuesEn: ['2026-12-21 · 1M context (128k max output)', '2026-12-21 · 1M context (128k max output)', '2026-12-11 · 1.05M context (Persistent Mode)', '2026-12-18 · 1,048,576 unified context (65,536 max out)'],
       },
       {
         dimensionZh: '标准 API 单价（每百万 Token）',
         dimensionEn: 'Standard API Price (per 1M)',
-        valuesZh: ['输入 $4.00 · 缓存读 $0.20 · 输出 $20.00', '输入 $2.00 · 缓存读 $0.10 · 输出 $10.00', '≤272k：输入 $8.00 · 缓存读 $0.40 · 输出 $40.00', '输入 $1.50 · 缓存读 $0.15 · 输出 $7.50（Batch 5 折）'],
-        valuesEn: ['$4.00 in · $0.20 cache read · $20.00 out', '$2.00 in · $0.10 cache read · $10.00 out', '≤272k: $8.00 in · $0.40 cache read · $40.00 out', '$1.50 in · $0.15 cache read · $7.50 out (50% off Batch)'],
+        valuesZh: ['输入 $4.00 · 缓存读 $0.20 · 输出 $20.00（5m 缓存写 $5.00）', '输入 $2.00 · 缓存读 $0.10 · 输出 $10.00（5m 缓存写 $2.50）', '≤272k：输入 $8.00 · 缓存读 $0.40 · 输出 $40.00（零缓存写附加费）', '输入 $1.50 · 缓存读 $0.075 · 输出 $7.50（Batch/Flex 5 折）'],
+        valuesEn: ['$4.00 in · $0.20 cache read · $20.00 out ($5.00 5m write)', '$2.00 in · $0.10 cache read · $10.00 out ($2.50 5m write)', '≤272k: $8.00 in · $0.40 cache read · $40.00 out ($0 write fee)', '$1.50 in · $0.075 cache read · $7.50 out (50% off Batch/Flex)'],
       },
       {
         dimensionZh: '长上下文与思考计费陷阱',
         dimensionEn: 'Long-Context & Thinking Billing Trap',
-        valuesZh: ['1M 内无阶梯涨价；自适应思考 Token 按输出计费', '1M 内无阶梯涨价；默认 medium 常开思考按输出计费', '超过 272k 输入后整单重算为 $16 输入 / $0.80 缓存 / $60 输出', 'minimal 至 xhigh 五档思考块全额计入 $7.50 输出账单'],
-        valuesEn: ['Flat rate across full 1M; adaptive thinking billed as output', 'Flat rate across full 1M; default medium thinking billed as output', 'Above 272k input, entire request reprices to $16 in / $0.80 cache / $60 out', '5 thinking tiers (minimal to xhigh) billed at $7.50/1M output rate'],
+        valuesZh: ['1M 内无阶梯涨价；自适应思考按输出计费（指定美区驻留 1.1x）', '1M 内无阶梯涨价；默认 medium 常开思考按输出计费', '超过 272k 输入后整单重算为 $16 输入 / $0.80 缓存 / $60 输出', 'minimal 至 xhigh 五档思考计入 $7.50 输出（思考量较上代降 40%+）'],
+        valuesEn: ['Flat rate across full 1M; adaptive thinking billed as output (1.1x US-only geo)', 'Flat rate across full 1M; default medium thinking billed as output', 'Above 272k input, entire request reprices to $16 in / $0.80 cache / $60 out', '5 thinking tiers (minimal to xhigh) billed at $7.50/1M output (>40% leaner than Hydrogen)'],
       },
       {
         dimensionZh: '核心编程与终端基准（公开证据）',
         dimensionEn: 'Coding & Terminal Benchmarks',
-        valuesZh: ['Terminal-Bench 4.1: 73.0% · FrontierCode 2.0: 57.6%', '多步终端循环逼近上代 Opus，吞吐显著更快', 'Terminal-Bench 4.1 (max): 67.3% · 代码迁移 Vals v1.1: 89.6%', '主打低延迟多子代理并发与 Android / 全栈仓库扫描'],
-        valuesEn: ['Terminal-Bench 4.1: 73.0% · FrontierCode 2.0: 57.6%', 'Near-Opus 5.5 multi-step coding accuracy at higher tok/s', 'Terminal-Bench 4.1 (max): 67.3% · Vals Code Migration v1.1: 89.6%', 'Optimized for low-latency agent swarms and full-repo scanning'],
+        valuesZh: ['Terminal-Bench 4.1: 73.0% · FrontierCode 2.0: 57.6% · BenchCAD 2.1: 91.4%', '多步终端循环逼近上代 Opus，高并发吞吐显著更快', 'Terminal-Bench 4.1 (max): 67.3%（约 $4.40/任务）· Vals 代码迁移 v1.1: 89.6%', '面向多子代理并发、全栈仓库扫描与低思考开销优化'],
+        valuesEn: ['Terminal-Bench 4.1: 73.0% · FrontierCode 2.0: 57.6% · BenchCAD 2.1: 91.4%', 'Near-Opus 5.5 multi-step coding accuracy at higher tok/s throughput', 'Terminal-Bench 4.1 (max): 67.3% (~$4.40/task) · Vals Code Migration v1.1: 89.6%', 'Engineered for parallel agent swarms, repo scanning, and lean reasoning'],
       },
       {
-        dimensionZh: '重度 Agent 月等效账单（25M/天 · 85% 缓存 · 22 天）',
-        dimensionEn: 'Monthly API Bill (25M/day · 85% Cache · 22d)',
-        valuesZh: ['$599.50 / 月（买 $200 Ultra 立省 67%）', '$299.75 / 月（买 $100 Max 立省 67%）', '$1,199.00 / 月（若跨过 272k 悬崖则飙升至 $2,288/月）', '$259.88 / 月（对照 DeepSeek V4.1 Flash 错峰仅 $18.73/月）'],
-        valuesEn: ['$599.50 / mo ($200 Ultra plan saves 67%)', '$299.75 / mo ($100 Max plan saves 67%)', '$1,199.00 / mo (jumps to $2,288/mo if requests cross 272k)', '$259.88 / mo (vs $18.73/mo on DeepSeek V4.1 Flash off-peak)'],
+        dimensionZh: '重度 Agent 月等效账单（25M/天 · 85% 缓存 · 2% 输出 · 22 天）',
+        dimensionEn: 'Monthly API Bill (25M/day · 85% Cache · 2% Out · 22d)',
+        valuesZh: ['$599.50 / 月（买 $200 Ultra 立省 67%）', '$299.75 / 月（买 $100 Max 立省 67%）', '≤272k：$1,199.00 / 月；跨过 272k 悬崖则升至 $2,178.00 / 月', '$224.81 / 月（对照 DeepSeek V4.1 Flash 错峰仅 $18.73 / 月）'],
+        valuesEn: ['$599.50 / mo ($200 Ultra plan saves 67%)', '$299.75 / mo ($100 Max plan saves 67%)', '≤272k: $1,199.00 / mo; jumps to $2,178.00 / mo above 272k cliff', '$224.81 / mo (vs $18.73 / mo on DeepSeek V4.1 Flash off-peak)'],
       },
       {
         dimensionZh: '订阅档位与限流重置规则',
         dimensionEn: 'Subscription Tiers & Quota Rules',
-        valuesZh: ['$100 Max (5x) / $200 Ultra（已认证账号取消 5h 窗口限制，保留周上限 + 赠送 API 额度）', 'claude.ai 免费层默认模型；$20 Pro 仍受 5h 滑动窗口 + 7d 周限额约束', '$20 Plus / $200 Pro（5h 滑动窗口 + 周限额 + @thsottiaux 官方重置卡）', '$20 Google AI Pro / $100 & $200 Ultra（付费层 5h 滑动 + 周上限，免费层每周清零）'],
-        valuesEn: ['$100 Max (5x) / $200 Ultra (removes 5h rolling cap for verified accounts; retains weekly cap + API credits)', 'Default on free claude.ai; $20 Pro enforces 5h rolling window + 7d weekly cap', '$20 Plus / $200 Pro (5h rolling window + weekly cap + @thsottiaux Reset Cards)', '$20 Google AI Pro / $100 & $200 Ultra (5h rolling + weekly cap on paid; weekly reset on free)'],
+        valuesZh: ['$100 Max (5x + $100 API 赠金) / $200 Ultra（10x 周池 + $200 API 赠金 + 已认证账号取消 5h 限制）', 'claude.ai 免费层默认模型；$20 Pro 受 5h 滑动窗口 + 7d 周限额约束', '$20 Plus / $200 Pro（5h 滑动窗口 + 周限额 + @thsottiaux 官方重置卡）', '$20 Google AI Pro / $100 (5x) & $200 (20x) Ultra（付费层 5h 滑动 + 周上限，免费层按周刷新）'],
+        valuesEn: ['$100 Max (5x + $100 API credits) / $200 Ultra (10x weekly + $200 API credits + 5h cap removed on verified accounts)', 'Default on free claude.ai; $20 Pro enforces 5h rolling window + 7d weekly cap', '$20 Plus / $200 Pro (5h rolling window + weekly cap + @thsottiaux Reset Cards)', '$20 Google AI Pro / $100 (5x) & $200 (20x) Ultra (5h rolling + weekly cap on paid; weekly reset on free)'],
       },
       {
         dimensionZh: '已核实公开证据 vs 待验边界',
         dimensionEn: 'Public Evidence vs. Unknowns',
-        valuesZh: ['已核实：官方 API 定价与 1M 窗口；待验：Ultra 各账户隐式周封顶精确 Token 阈值', '已核实：$2/$10 定价与常开思考；待验：不同 effort 档位下平均思考开销倍率', '已核实：272k 阶梯计费与 $4.40/任务均值；待验：Persistent Mode 跨天会话缓存过期细节', '已核实：五档思考与 $1.50/$7.50 定价；待验：Antigravity 统一池内 Helium 相对扣减权重'],
-        valuesEn: ['Verified: $4/$20 API rates & 1M window. Unknown: exact unpublished weekly token ceiling on Ultra', 'Verified: $2/$10 rates & always-on thinking. Unknown: exact hidden thinking multiplier per effort tier', 'Verified: 272k cliff & ~$4.40/task avg at max effort. Unknown: multi-day Persistent Mode cache TTL', 'Verified: 5 thinking levels & $1.50/$7.50 rates. Unknown: exact relative weight inside Antigravity unified pool'],
+        valuesZh: ['已核实：$4/$0.20/$20 定价与 1M 平价窗口；待验：Ultra 各账号隐式周封顶精确 Token 阈值', '已核实：$2/$0.10/$10 定价与常开思考；待验：不同 effort 档位隐藏思考 Token 倍率', '已核实：272k 整单重计价与 $4.40/任务均值；待验：Persistent Mode 跨天会话前缀缓存保留时长', '已核实：$1.50/$0.075/$7.50 与五档思考；待验：Antigravity 统一池内 Helium 相对扣减权重'],
+        valuesEn: ['Verified: $4/$0.20/$20 rates & flat 1M window. Unknown: exact unpublished weekly token ceiling on Ultra', 'Verified: $2/$0.10/$10 rates & always-on thinking. Unknown: exact hidden thinking multiplier per effort tier', 'Verified: 272k full-request cliff & ~$4.40/task avg. Unknown: multi-day Persistent Mode prefix cache TTL', 'Verified: $1.50/$0.075/$7.50 & 5 thinking levels. Unknown: exact relative weight inside Antigravity unified pool'],
+      },
+    ],
+    deepDiveZh: [
+      {
+        heading: '1. 拆解 GPT-6.3 Astra 的 272k 整单重计价悬崖（以及为什么 /compact 必须设在 230k）',
+        paragraphs: [
+          '与传统个人所得税的“超额累进”不同，GPT-6.3 Astra 在 272,000 输入 Token 处采用的是“整单重计价触发器（Full-Request Cliff）”。以一次典型的多文件重构请求为例（85% 命中前缀缓存、15% 为新增上下文与工具输出、本轮生成 4,000 输出 Token）：当输入上下文处在 260k 时，单轮费用为 39k × $8 + 221k × $0.40 + 4k × $40 = $0.560；而仅仅再多读一个测试文件跨到 280k 输入（仅增长 7.7%），整笔 280k 请求立即按长上下文档重算：42k × $16 + 238k × $0.80 + 4k × $60 = $1.102（单轮成本暴涨 96.8%）。同在 280k 规模下，1M 全程平价的 Claude Opus 5.6 单轮仅需 $0.296（Astra 是其 3.72 倍）。',
+          '工程对策非常明确：在 OpenAI Codex 或自建 Astra Agent 循环中，永远不要等到模型逼近 1.05M 上限才压缩历史，而应在上下文达到 220k–240k Token 时强制写入本地检查点并执行 /compact，留出 30k–50k 安全缓冲带，单这一条规则即可砍掉近一半的 Astra 长程重构账单。',
+        ],
+      },
+      {
+        heading: '2. 四大模型齐聚 95% 缓存读折扣：显式缓存写入税（1.25x）与自动前缀缓存的真实盈亏线',
+        paragraphs: [
+          '2026 年 12 月这一代前沿模型有一个极易被忽略的共同演进：Claude Opus 5.6（$0.20 vs $4.00）、Sonnet 5.6（$0.10 vs $2.00）、GPT-6.3 Astra（$0.40 vs $8.00）与 Gemini Helium（$0.075 vs $1.50）的缓存命中单价全部降至基准输入价的 5%（即 95% 折扣）。两家在计费结构上的真正差异在于“缓存写入税”：OpenAI 采用自动前缀缓存且写入不加价（按 1.0x 基准输入计费）；Anthropic 则对 5 分钟 TTL 缓存写入收取 1.25x（Opus 5.6 为 $5.00/1M，1 小时 TTL 为 2.0x $8.00/1M；若开启 inference_geo 美区数据驻留则全项再乘 1.1x）。',
+          '很多团队担心 Anthropic 的 1.25x 写入费会吞掉折扣，用算式算清即可消除误判：假设固定系统提示词与仓库索引共 N 百万 Token，不开启缓存连跑 2 轮成本为 2.00N；开启 Anthropic 5 分钟缓存后第 1 轮写入 1.25N + 第 2 轮命中 0.05N = 1.30N——也就是说只要 5 分钟内复用达到 2 次即净省 35%，而在典型 20 轮连续终端编码会话中（1.25 + 19 × 0.05 = 2.20 vs 无缓存 20.00），写入附加费摊薄后占总账单不到 2%，实际综合折扣依然高达 89%。前提只有一条：严禁在 CLAUDE.md 头部塞动态时间戳或每轮变动 MCP 工具列表，锁死静态前缀。',
+        ],
+      },
+      {
+        heading: '3. 生产级混合路由蓝图：如何把 12 人团队月度 Token 成本压低 70% 而不降代码质量',
+        paragraphs: [
+          '没有任何单一模型值得吃下团队 100% 的请求。结合 T Salon TokenRank 遥测分布，最高效的分层路由架构是：① 顶层架构拆解、跨 15+ 文件复杂重构与 300k–800k 大仓全局推理交由 Claude Opus 5.6（主力席位配 $200 Claude Ultra 免除 5 小时锁死，附赠的 $200 API 额度用于突发峰值）；② 日常 80% 的 IDE 局部实现、单测补齐与并行子代理交由 Claude Sonnet 5.6（$2/$10）或 Gemini Helium（$1.50/$7.50，常规编辑将思考档位锁在 low/medium 避免空耗 $7.50 输出费）；③ 需要数小时无人值守云端沙箱迁移或原生音视频多模态调试时调用 GPT-6.3 Astra（严格配 230k 自动压缩守卫）；④ CI 流水线自动化 PR 初审与夜间批跑切至 DeepSeek V4.1 Flash 错峰时段（$0.15/$0.60，缓存命中仅 $0.003/1M）或内网已有的 Qwen4-35B-A3B 本地节点。',
+        ],
+      },
+    ],
+    deepDiveEn: [
+      {
+        heading: '1. Anatomy of GPT-6.3 Astra’s 272k Full-Request Cliff (and the 230k /compact Rule)',
+        paragraphs: [
+          'Unlike marginal tax brackets, GPT-6.3 Astra enforces a full-request repricing trigger at 272,000 input tokens. Consider a typical multi-file refactor turn with 85% cached prefix hits, 15% fresh input/tool output, and 4,000 generated output tokens: at 260k input tokens, that single turn costs 39k × $8 + 221k × $0.40 + 4k × $40 = $0.560. Reading one extra test file to reach 280k input tokens (+7.7% context) reprices every token in the request to the long-context tier: 42k × $16 + 238k × $0.80 + 4k × $60 = $1.102 (+96.8% for a single turn). At the exact same 280k context size, flat-rate Claude Opus 5.6 costs just $0.296—making Astra 3.72x more expensive past the cliff.',
+          'The operational fix is straightforward: never let Astra sessions drift toward its 1.05M ceiling. Trigger an automated checkpoint and /compact cycle at 220k–240k tokens so tool outputs have a 30k–50k buffer below 272k, cutting long-horizon Astra API spend nearly in half.',
+        ],
+      },
+      {
+        heading: '2. Universal 95% Cache-Read Discounts vs. Explicit Cache-Write Taxes (1.25x vs. 0 Surcharge)',
+        paragraphs: [
+          'All four December 2026 frontier models converged on a 95% (0.05x) cached-read discount off base input rates: Opus 5.6 ($0.20 vs $4.00), Sonnet 5.6 ($0.10 vs $2.00), GPT-6.3 Astra ($0.40 vs $8.00), and Gemini Helium ($0.075 vs $1.50). Where billing diverges is cache creation: OpenAI applies automatic prefix caching with zero write surcharge (1.0x input on first miss), whereas Anthropic bills 1.25x ($5.00/1M on Opus 5.6, $2.50/1M on Sonnet 5.6) for 5-minute TTL cache writes and 2.0x for 1-hour TTL writes (plus an optional 1.1x multiplier across all token types when US-only inference_geo routing is specified).',
+          'Does Anthropic’s 1.25x write multiplier hurt coding agents? Run the exact two-turn math on a static prefix of N million tokens: two uncached turns cost 2.00N, while writing once and hitting once within 5 minutes costs 1.25N + 0.05N = 1.30N (already a 35% net saving on turn 2). Over a typical 20-turn terminal coding loop (1.25 + 19 × 0.05 = 2.20 vs 20.00 uncached), the upfront write tax amortizes to under 2% of total cost—yielding an effective 89% discount as long as your CLAUDE.md header and MCP tool definitions stay deterministic.',
+        ],
+      },
+      {
+        heading: '3. Production Multi-Model Routing Blueprint for Engineering Teams',
+        paragraphs: [
+          'Routing 100% of developer traffic to a single flagship wastes budget or hits rate limits prematurely. Based on T Salon TokenRank telemetry, high-output teams split workloads into four tiers: (1) Cross-module architecture refactors and 300k–800k context synthesis on Claude Opus 5.6 (backed by $200 Claude Ultra seats to eliminate 5-hour session lockouts, using the bundled $200 API credits for burst overflow); (2) 80% of daily IDE edits and parallel subagents on Claude Sonnet 5.6 ($2/$10) or Google Gemini Helium ($1.50/$7.50 with thinking pinned to low/medium on routine edits); (3) Unattended multi-hour Persistent Mode migrations or native audio/video debugging on GPT-6.3 Astra (guarded by a 230k compaction cap); and (4) Automated CI/PR linting and batch test generation on DeepSeek V4.1 Flash off-peak ($0.15/$0.60, $0.003/1M cache hits) or local Qwen4-35B-A3B nodes.',
+        ],
       },
     ],
     whenToChooseZh: [
-      { option: '选 Claude Opus 5.6（配 $100 Max / $200 Ultra）', reason: '需要超过 272k 甚至 500k+ 仓库上下文做跨模块重构且不想被阶梯翻倍计费背刺，同时在 Terminal-Bench 级终端闭环里追求最高一次通过率。' },
-      { option: '选 Claude Sonnet 5.6 或 Gemini Helium', reason: '团队日常 80% 的功能开发、子代理并发与 PR 审查——单价仅为 Astra 的 1/4 到 1/5，若再把 CI 批处理切到 DeepSeek V4.1 Flash 错峰（$0.15/$0.60），整体 API 预算可压缩 85% 以上。' },
-      { option: '选 OpenAI GPT-6.3 Astra', reason: '重度依赖 Codex 云端异步沙箱、跨小时 Persistent Mode 自动迁移任务（Vals 代码迁移 89.6%）或需要原生音视频输入联调，且能严格通过 /compact 把单次上下文控制在 272k 以内。' },
+      { option: '选 Claude Opus 5.6（配 $100 Max / $200 Ultra）', reason: '需要超过 272k 甚至 500k+ 仓库上下文做跨模块重构且不想被阶梯翻倍计费背刺，同时在 Terminal-Bench 级终端闭环里追求最高一次通过率（73.0%）。' },
+      { option: '选 Claude Sonnet 5.6 或 Gemini Helium', reason: '团队日常 80% 的功能开发、子代理并发与 PR 审查——单价仅为 Astra 的 1/4 到 1/5，若再把 CI 批处理切到 DeepSeek V4.1 Flash 错峰（$0.15/$0.60），整体 API 预算可压缩 80% 以上。' },
+      { option: '选 OpenAI GPT-6.3 Astra', reason: '重度依赖 Codex 云端异步沙箱、跨小时 Persistent Mode 自动代码迁移（Vals v1.1 达 89.6%）或需要原生音视频输入联调，且能严格通过 /compact 把单次上下文控制在 272k 以内。' },
     ],
     whenToChooseEn: [
       { option: 'Choose Claude Opus 5.6 ($100 Max / $200 Ultra)', reason: 'You feed 300k–800k repository contexts without wanting a 2x repricing cliff, and want leading Terminal-Bench 4.1 (73.0%) reliability without 5-hour session lockouts on Ultra.' },
       { option: 'Choose Claude Sonnet 5.6 or Gemini Helium', reason: 'You want frontier-grade daily IDE coding and parallel subagent execution at one-fourth to one-fifth of Astra API rates (pair with DeepSeek V4.1 Flash off-peak at $0.15/$0.60 for CI).' },
       { option: 'Choose OpenAI GPT-6.3 Astra', reason: 'You rely on Persistent Mode multi-hour autonomous runs, large-scale code migrations (89.6% Vals v1.1), or native audio/video perception—and keep prompts compacted below 272k tokens.' },
     ],
-    toolPathZh: '/calculator/',
-    toolPathEn: '/en/calculator/',
-    toolLabelZh: '在成本计算器中实算 Opus 5.6 vs Astra 6.3 月度账单 →',
-    toolLabelEn: 'Calculate Your Opus 5.6 vs GPT-6.3 Astra Monthly Bill →',
+    toolPathZh: '/calculator/team-budget/',
+    toolPathEn: '/en/calculator/team-budget/',
+    toolLabelZh: '打开团队席位 + Token 联合预算计算器 →',
+    toolLabelEn: 'Open Team Seat + Token Budget Calculator →',
     faqZh: [
-      { q: 'Claude Ultra ($200) 和之前的 Claude Max 到底有什么区别？', a: '2026 年 12 月更新后，$100 Max 提供 5 倍于 Pro 的用量上限并附赠 $100 API 平台额度；$200 Ultra 提供 10 倍于 Pro 的周用量上限、附赠 $200 API 平台额度，并对通过验证的账号移除了 5 小时滑动窗口锁死（仍保留每周总上限保护）。' },
-      { q: '为什么 GPT-6.3 Astra 在长代码仓重构时 API 账单会突然翻倍？', a: '因为 GPT-6.3 Astra 在 272,000 输入 Token 处设有“整单重计价悬崖”：一旦单次请求输入超过 272k，不是超出部分涨价，而是整笔请求全部按 $16/1M 输入、$0.80/1M 缓存读、$60/1M 输出计费。相比之下 Claude Opus 5.6 与 Sonnet 5.6 在 1M 窗口内全程保持 $4/$20 与 $2/$10 平价。' },
-      { q: 'Gemini Helium 的五档思考（minimal 到 xhigh）怎么影响实际费用？', a: 'Gemini Helium 的 1M 上下文由输入、思考块和输出共享，且所有内部推理 Token 均按 $7.50/1M 的输出单价计费。日常代码检索与简单修改建议设为 low 或 medium，仅在复杂架构诊断时开 high 或 xhigh。' },
+      { q: 'Claude Ultra ($200) 和 Claude Max ($100) 在 2026 年 12 月的真实区别是什么？', a: '$100 Max 提供 5 倍于 Pro 的用量上限并附赠 $100 API 平台额度（仍受 5 小时滑动窗口与周上限约束）；$200 Ultra 提供 10 倍于 Pro 的周用量上限、附赠 $200 API 平台额度，并对通过验证的账号移除了 5 小时滑动窗口限制（保留每周总上限保护）。' },
+      { q: '为什么 GPT-6.3 Astra 在长代码仓重构时 API 账单会突然从 $1,199 跳到 $2,178？', a: '因为 GPT-6.3 Astra 在 272,000 输入 Token 处设有整单重计价悬崖：一旦单次请求输入超过 272k，整笔请求全部按输入 $16/1M（2倍）、缓存读 $0.80/1M（2倍）、输出 $60/1M（1.5倍）计费。在 550M/月（85% 缓存、2% 输出）负载下，账单会从 $1,199.00 直接跳到 $2,178.00。' },
+      { q: 'Gemini Helium 的五档思考（minimal 到 xhigh）怎么影响实际费用？', a: 'Gemini Helium 的 1,048,576 窗口由输入、思考块和输出共享（默认最大输出 65,536），且所有内部推理 Token 均按 $7.50/1M 的输出单价计费（尽管其思考 Token 消耗已比上代 Hydrogen 降低 40% 以上）。日常代码检索与简单编辑建议固定在 low 或 medium，仅在复杂架构排障时开 high 或 xhigh。' },
+      { q: '既有本地 24GB 显卡或 36GB+ Mac，怎么和 Opus 5.6 / Astra 搭配最省钱？', a: '可在本地用 llama.cpp 部署 Apache 2.0 开源的 Qwen4-35B-A3B（UD-IQ4_XS 量化 + 20B Engram 系统内存 mmap，DeepSWE v1.1 达 61.8），承接高频仓库扫描、单测骨架生成与离线脚本，把云端订阅配额集中留给最核心的跨文件重构。' },
     ],
     faqEn: [
-      { q: 'What is the difference between Claude Max ($100) and Claude Ultra ($200) in December 2026?', a: 'Claude Max ($100/mo) provides 5x Pro usage plus $100 in API platform credits under the standard 5-hour rolling and weekly windows. Claude Ultra ($200/mo) provides 10x Pro weekly usage, $200 in API credits, and removes the 5-hour rolling session limit for verified accounts.' },
-      { q: 'Why did my GPT-6.3 Astra API bill suddenly double during a repository refactor?', a: 'GPT-6.3 Astra enforces a 272,000-input-token cliff. Once a request crosses 272k input tokens, the entire request (not just the overflow) reprices from $8/$0.40/$40 to $16/$0.80/$60 per million tokens. Claude Opus 5.6 and Sonnet 5.6 keep flat rates across their full 1M window.' },
-      { q: 'How do Gemini Helium thinking levels (minimal to xhigh) affect token cost?', a: 'Gemini Helium bills internal reasoning tokens at its $7.50/1M output rate and shares its 1M window across input, thinking, and output. Routing routine file edits to low or medium effort avoids unnecessary output-tier charges.' },
+      { q: 'What is the exact difference between Claude Max ($100) and Claude Ultra ($200) in December 2026?', a: 'Claude Max ($100/mo) provides 5x Pro usage plus $100 in API platform credits under standard 5-hour rolling and weekly windows. Claude Ultra ($200/mo) provides 10x Pro weekly usage, $200 in API credits, and removes the 5-hour rolling session limit for verified accounts while keeping a weekly ceiling.' },
+      { q: 'Why does a 550M-token/month GPT-6.3 Astra workload jump from $1,199 to $2,178 past 272k context?', a: 'GPT-6.3 Astra enforces a non-marginal 272,000-input-token cliff. Crossing 272k reprices the entire request from $8.00/$0.40/$40.00 to $16.00/$0.80/$60.00 per million tokens (2x input/cache, 1.5x output). On 550M monthly tokens (85% cache, 13% fresh input, 2% output), monthly spend jumps from $1,199.00 to $2,178.00.' },
+      { q: 'How do Gemini Helium thinking levels (minimal to xhigh) affect token bills?', a: 'Gemini Helium shares its 1,048,576 context window across input, thinking, and output (65,536 max output) and bills internal reasoning tokens at its $7.50/1M output rate. Even though Helium uses over 40% fewer reasoning tokens than Hydrogen, pinning routine edits to low or medium effort prevents unnecessary output-tier charges.' },
+      { q: 'Can I pair a local open-weight model with Opus 5.6 or GPT-6.3 Astra to preserve quota windows?', a: 'Yes. Teams with a 24GB GPU or 36GB+ Apple Silicon Mac increasingly run Apache 2.0 Qwen4-35B-A3B locally (UD-IQ4_XS + host RAM mmap for its 20B Engram table, scoring 61.8 on DeepSWE v1.1) for repo indexing and unit-test scaffolding, saving cloud quota windows for hard multi-module architecture changes.' },
+    ],
+    citations: [
+      { labelZh: 'Anthropic — Claude Opus 5.6 & Sonnet 5.6 官方发布说明与 API 定价文档（2026-12-21）', labelEn: 'Anthropic — Claude Opus 5.6 & Sonnet 5.6 Release & API Pricing Docs (2026-12-21)', url: 'https://www.anthropic.com/pricing' },
+      { labelZh: 'OpenAI — GPT-6.3 Astra 发布说明与 272k 上下文阶梯定价表（2026-12-11）', labelEn: 'OpenAI — GPT-6.3 Astra Release & 272k Tiered API Pricing (2026-12-11)', url: 'https://openai.com/api/pricing/' },
+      { labelZh: 'Google DeepMind — Gemini Helium 模型规格与 AI Studio 定价（2026-12-18）', labelEn: 'Google DeepMind — Gemini Helium Specs & AI Studio Pricing (2026-12-18)', url: 'https://ai.google.dev/pricing' },
+      { labelZh: 'DeepSeek — DeepSeek-V4.1-Flash (1214) 错峰与标准 API 定价文档', labelEn: 'DeepSeek — DeepSeek-V4.1-Flash (1214) Peak & Off-Peak API Pricing', url: 'https://api-docs.deepseek.com/quick_start/pricing/' },
+      { labelZh: 'T Salon — Qwen4-35B-A3B 本地 GGUF 显存与 20B Engram 内存算账指南', labelEn: 'T Salon — Qwen4-35B-A3B Local GGUF, VRAM & 20B Engram Sizing Guide', url: 'https://www.tsalon.tech/articles/qwen4-35b-a3b-gguf-vram-engram-guide/', urlEn: 'https://www.tsalon.tech/en/articles/qwen4-35b-a3b-gguf-vram-engram-guide/' },
     ],
   },
 ];

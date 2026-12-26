@@ -58,7 +58,7 @@ export const MODEL_PRICING = Object.freeze(Object.assign(Object.create(null), {
   'claude-3-7-sonnet': { input: 3, cacheRead: 0.3, cacheWrite: 3.75, output: 15 },
   'claude-3-5-haiku': { input: 0.8, cacheRead: 0.08, cacheWrite: 1, output: 4 },
   // Google Gemini, DeepSeek & xAI families
-  'gemini-helium': { input: 1.5, cacheRead: 0.15, cacheWrite: 1.5, output: 7.5 },
+  'gemini-helium': { input: 1.5, cacheRead: 0.075, cacheWrite: 1.5, output: 7.5 },
   'gemini-4-neon': { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 12 },
   'gemini-4-carbon': { input: 2.5, cacheRead: 0.25, cacheWrite: 2.5, output: 15 },
   'gemini-4-hydrogen-tiered': { input: 1.25, cacheRead: 0.125, cacheWrite: 1.25, output: 10 },

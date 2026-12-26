@@ -14,6 +14,7 @@ import {
   speakerRole,
   type Locale,
 } from '../lib/community';
+import { renderArticleMarkdown } from '../lib/geo-markdown';
 import { localizedPath } from '../lib/i18n';
 
 interface Props {
@@ -108,7 +109,8 @@ const copyIcon =
 const chevronSvg =
   '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 2.75 9.25 7 5 11.25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-const agentPayload = `# ${article.data.title}\n\nSource: ${pageUrl}\nPublished: ${dateISO}\n\n${article.data.summary}\n\n${article.body || ''}`;
+const agentPayload = renderArticleMarkdown(article, locale, origin);
+const markdownTwinPath = `${url(`/articles/${article.id}`)}.md`;
 
 const jsonLd: Record<string, unknown>[] = [
   {
@@ -116,6 +118,7 @@ const jsonLd: Record<string, unknown>[] = [
     '@type': 'TechArticle',
     headline: article.data.title,
     description: article.data.summary,
+    ...(article.data.tldr?.length ? { abstract: article.data.tldr.join(' ') } : {}),
     image: `${origin}${cover}`,
     datePublished: article.data.publishedAt.toISOString(),
     ...(article.data.updatedAt ? { dateModified: article.data.updatedAt.toISOString() } : {}),
@@ -125,6 +128,15 @@ const jsonLd: Record<string, unknown>[] = [
     mainEntityOfPage: pageUrl,
     author: authorSchema,
     publisher: { '@type': 'Organization', name: 'T Salon', url: origin, logo: `${origin}/images/logo-dark.png` },
+    ...(article.data.citations?.length
+      ? {
+          citation: article.data.citations.map((c) => ({
+            '@type': 'CreativeWork',
+            name: c.label,
+            url: c.url,
+          })),
+        }
+      : {}),
   },
   {
     '@context': 'https://schema.org',
@@ -161,6 +173,7 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
   alternatePath={alternatePath}
   readingProgress={true}
   ogType="article"
+  extraAlternates={[{ type: 'text/markdown', title: t('纯文本 Markdown（供 AI Agent 抓取）', 'Clean Markdown for AI agents'), href: markdownTwinPath }]}
   jsonLd={jsonLd}
 >
   <main class="v2-main wr-publication">
@@ -254,6 +267,18 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
           </details>
         )}
 
+        {article.data.tldr?.length ? (
+          <aside class="wr-tldr" aria-label={t('核心要点', 'Key takeaways')}>
+            <div class="wr-tldr-head">
+              <span class="mono">{t('核心要点 · TL;DR', 'KEY TAKEAWAYS · TL;DR')}</span>
+              <a class="wr-md-link" href={markdownTwinPath} data-no-prefetch>{t('纯文本 .md', 'Raw .md')}</a>
+            </div>
+            <ul>
+              {article.data.tldr.map((point) => <li>{point}</li>)}
+            </ul>
+          </aside>
+        ) : null}
+
         <div class="wr-text" lang={en ? 'en' : 'zh-CN'}>
           <Content />
         </div>
@@ -269,6 +294,19 @@ const cleanHeading = article.data.title.replace(/[。.\uFF0E]+$/, '');
                 </details>
               ))}
             </div>
+          </section>
+        ) : null}
+
+        {article.data.citations?.length ? (
+          <section class="wr-citations" aria-label={t('参考信源与核验出处', 'Verified sources and citations')}>
+            <h2>{t('参考信源与核验出处', 'Verified Sources & Citations')}</h2>
+            <ol>
+              {article.data.citations.map((c) => (
+                <li>
+                  <a href={c.url} target="_blank" rel="noopener noreferrer">{c.label}</a>
+                </li>
+              ))}
+            </ol>
           </section>
         ) : null}
 

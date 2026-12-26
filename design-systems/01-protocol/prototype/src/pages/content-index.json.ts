@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { registrationStatus } from '../lib/event-display';
 import { getCollection } from 'astro:content';
+import { COMPARISONS } from '../data/comparisons';
 import { fetchApprovedCommunityTools } from '../lib/feishu-bitable';
 
 export const GET: APIRoute = async ({ site }) => {
@@ -74,7 +75,8 @@ export const GET: APIRoute = async ({ site }) => {
       sourceName: entry.data.sourceName,
     })),
     eventSeries: series.map((entry) => ({ id: entry.id, name: entry.data.name, englishName: entry.data.englishName, status: entry.data.status, modes: entry.data.modes, topics: entry.data.topics, url: `${origin}/events/series/${entry.id}/` })),
-    content: articles.map((entry) => ({ id: entry.id, type: entry.data.type, title: entry.data.title, summary: entry.data.summary, topics: entry.data.topics, publishedAt: entry.data.publishedAt.toISOString(), updatedAt: (entry.data.updatedAt ?? entry.data.publishedAt).toISOString(), url: `${origin}/articles/${entry.id}/`, relatedRecordings: entry.data.relatedRecordings.map(ref => `${origin}/recordings/${ref.id}/`) })),
+    content: articles.map((entry) => ({ id: entry.id, type: entry.data.type, title: entry.data.title, summary: entry.data.summary, topics: entry.data.topics, publishedAt: entry.data.publishedAt.toISOString(), updatedAt: (entry.data.updatedAt ?? entry.data.publishedAt).toISOString(), url: `${origin}/articles/${entry.id}/`, markdownUrl: `${origin}/articles/${entry.id}.md`, relatedRecordings: entry.data.relatedRecordings.map(ref => `${origin}/recordings/${ref.id}/`) })),
+    comparisons: COMPARISONS.map((c) => ({ slug: c.slug, title: c.titleZh, summary: c.descZh, verdict: c.directVerdictZh, updatedAt: c.updatedAt ?? '2026-12-26', url: `${origin}/compare/${c.slug}/`, markdownUrl: `${origin}/compare/${c.slug}.md` })),
     recordings: recordings.map(entry => ({
       id: entry.id, type: 'video-archive', title: entry.data.title, summary: entry.data.summary,
       series: entry.data.series, guests: entry.data.guests, topics: entry.data.topics, eventDate: entry.data.eventDate,

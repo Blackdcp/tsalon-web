@@ -413,3 +413,51 @@
 @media (prefers-reduced-motion: reduce) {
   .instruments *,.instruments *::before { transition: none; animation: none }
 }
+/* Comparison GEO controls, 272k Cliff Simulator, Deep-Dive Cards & Citations */
+:where(.comparison-detail) .cmp-meta-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 10px }
+:where(.comparison-detail) .cmp-updated { font-size: 12px; color: #9ca3af; padding: 3px 10px; border-radius: 999px; border: 1px solid #ffffff1f; background: #ffffff0a }
+:where(.comparison-detail) .cmp-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 18px }
+:where(.comparison-detail) .cmp-hero-actions .pill { margin-top: 0 }
+.comparison-detail .cmp-agent-btn, .comparison-detail .cmp-raw-md { display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #e5e7eb; background: #ffffff12; border: 1px solid #ffffff26 }
+.comparison-detail .cmp-agent-btn:hover, .comparison-detail .cmp-raw-md:hover { background: #ffffff24; color: #fff }
+:where(.comparison-detail) .cmp-sim-intro { color: var(--muted); font-size: 15px; line-height: 1.7; margin: -6px 0 18px }
+:where(.comparison-detail) .cliff-sim-card { padding: clamp(18px,2.5vw,28px); border-radius: 22px; border: 1px solid var(--line); background: #fff; contain: content }
+:where(.comparison-detail) .cliff-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px }
+.comparison-detail .cliff-preset-btn { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--mist); border: 1px solid var(--line) }
+.comparison-detail .cliff-preset-btn:hover { color: var(--ink); border-color: #c5c8d0 }
+.comparison-detail .cliff-preset-btn.is-active { background: var(--ink); color: #fff; border-color: var(--ink) }
+:where(.comparison-detail) .cliff-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 24px; padding-bottom: 22px; border-bottom: 1px solid var(--line) }
+:where(.comparison-detail) .cliff-ctrl { display: flex; flex-direction: column; gap: 7px; padding: 14px 16px; border-radius: 14px; background: var(--mist) }
+:where(.comparison-detail) .cliff-ctrl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px }
+:where(.comparison-detail) .cliff-ctrl-top output { font-weight: 700; color: var(--ink); font-size: 13.5px }
+:where(.comparison-detail) .cliff-ctrl input[type="range"] { width: 100%; accent-color: var(--ink); cursor: pointer }
+:where(.comparison-detail) .cliff-ctrl small { font-size: 12.5px; color: var(--muted); line-height: 1.45 }
+:where(.comparison-detail) .cliff-ctrl small.cliff-safe { color: #166e54; font-weight: 600 }
+:where(.comparison-detail) .cliff-ctrl small.cliff-alert { color: #b42318; font-weight: 700 }
+:where(.comparison-detail) .cliff-results { display: grid; gap: 12px; margin-top: 20px }
+:where(.comparison-detail) .cliff-row { display: grid; grid-template-columns: minmax(190px,240px) minmax(0,1fr) 150px; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: #fcfcfd }
+:where(.comparison-detail) .cliff-row.is-cliff { background: #fff8f6; border-color: #efb8ae }
+:where(.comparison-detail) .cliff-model-meta strong { display: flex; align-items: center; gap: 7px; font-size: 14.5px; color: var(--ink) }
+:where(.comparison-detail) .cliff-model-meta small { display: block; font-size: 12px; color: var(--muted); margin-top: 3px }
+:where(.comparison-detail) .cliff-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font: 650 11px/1.4 var(--mono); background: var(--mist); border: 1px solid var(--line); color: var(--muted) }
+:where(.comparison-detail) .cliff-row.is-cliff .cliff-tag { background: #fee4e2; border-color: #fecdca; color: #b42318 }
+:where(.comparison-detail) .cliff-bar-wrap { height: 10px; border-radius: 999px; background: var(--mist); overflow: hidden }
+:where(.comparison-detail) .cliff-bar { height: 100%; border-radius: inherit; background: var(--ink); transition: width .18s ease }
+:where(.comparison-detail) .cliff-row[data-model="opus"] .cliff-bar, :where(.comparison-detail) .cliff-row[data-model="sonnet"] .cliff-bar { background: #1f9d7a }
+:where(.comparison-detail) .cliff-row.is-cliff .cliff-bar { background: #d92d20 }
+:where(.comparison-detail) .cliff-numbers { text-align: right; font-variant-numeric: tabular-nums }
+:where(.comparison-detail) .cliff-numbers strong { display: block; font-size: 16px; color: var(--ink) }
+:where(.comparison-detail) .cliff-numbers strong span { font-size: 12px; font-weight: 500; color: var(--muted) }
+:where(.comparison-detail) .cliff-numbers small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px }
+:where(.comparison-detail) .cliff-takeaway { margin: 18px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--mist); font-size: 14px; line-height: 1.65; color: var(--ink); font-weight: 560 }
+:where(.comparison-detail) .cmp-deep-list { display: grid; gap: 18px }
+:where(.comparison-detail) .cmp-deep-card { padding: clamp(18px,2.2vw,26px); border-radius: 18px; border: 1px solid var(--line); background: #fff }
+:where(.comparison-detail) .cmp-deep-card h3 { font-size: 18.5px; font-weight: 720; color: var(--ink); margin-bottom: 12px; line-height: 1.4 }
+:where(.comparison-detail) .cmp-deep-card p { font-size: 15px; line-height: 1.78; color: #3a3d45; margin-top: 10px }
+:where(.comparison-detail) .cmp-citation-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; color: var(--muted) }
+:where(.comparison-detail) .cmp-citation-list a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 780px) {
+  :where(.comparison-detail) .cliff-controls { grid-template-columns: 1fr }
+  :where(.comparison-detail) .cliff-row { grid-template-columns: 1fr auto; gap: 8px 12px }
+  :where(.comparison-detail) .cliff-bar-wrap { grid-column: 1 / -1; order: 3 }
+}

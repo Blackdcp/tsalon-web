@@ -5,6 +5,7 @@ import { archiveEn, talkSpeakerEn, talkTitleEn } from '../../data/en';
 import topics from '../../data/topics.json';
 import { topicSlugFor } from '../../lib/topics';
 import { SPEAKERS } from '../../lib/community';
+import { COMPARISONS } from '../../data/comparisons';
 import { fetchApprovedCommunityTools } from '../../lib/feishu-bitable';
 import { formatUtc8Iso } from '../../lib/events-feed';
 
@@ -29,10 +30,11 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     '## Machine-readable entry points',
     `- Site summary for AI: ${origin}/en/llms.txt (this file)`,
-    `- Full text (upcoming events + essays): ${origin}/en/llms-full.txt`,
+    `- Full text (upcoming events + benchmarks + essays): ${origin}/en/llms-full.txt`,
+    `- Per-page clean Markdown twins: append .md to any article or comparison route (e.g. ${origin}/en/articles/qwen4-35b-a3b-gguf-vram-engram-guide.md and ${origin}/en/compare/claude-opus-5-6-vs-gpt-6-3-astra.md)`,
     `- Structured Events JSON (recommended for Agents): ${origin}/en/events.json (includes upcoming[], tickets, prizes, observers, and direct registration URLs)`,
     `- Events Calendar feed (iCalendar .ics): ${origin}/en/events.ics`,
-    `- Remote MCP endpoint (tool: list_tsalon_events): ${origin}/api/reset/mcp`,
+    `- Remote MCP endpoint (tools: get_reset_forecast, calculate_5h_window, estimate_coding_model_cost, list_tsalon_events): ${origin}/api/reset/mcp`,
     `- Structured index: ${origin}/en/content-index.json`,
     `- Live developer tools catalog JSON: ${origin}/tools/catalog.json`,
     `- Sitemap: ${origin}/sitemap-index.xml (community tools sitemap: ${origin}/tools-sitemap.xml)`,
@@ -79,7 +81,7 @@ export const GET: APIRoute = async ({ site }) => {
     `  - [AI Quota Timezone & DST Converter](${origin}/en/whenreset/timezone/): Auto-converts Midnight PT (PDT/PST), 00:00 UTC, 00:00 UTC+8, and official reset announcements to any local timezone.`,
     `  - [Claude Weekly Pacing & 5h Session Planner](${origin}/en/whenreset/claude-weekly-pacing/): Diagnoses "On pace to hit your weekly limit early" and maps daily 5-hour session windows.`,
     `  - [Claude 5-Hour Window Calculator](${origin}/en/whenreset/claude-5-hour-calculator/) & [2026 Quotas Cheat Sheet](${origin}/en/whenreset/quotas/)`,
-    `- [AI Coding & Agent Memory Comparison Hub](${origin}/en/compare/): 12 side-by-side & 1v1 matrices including [Antigravity vs Codex](${origin}/en/compare/antigravity-vs-codex/), [Claude Code vs Codex](${origin}/en/compare/claude-code-vs-codex/), [Cursor vs Antigravity](${origin}/en/compare/cursor-vs-antigravity/), [Mem0 vs Zep](${origin}/en/compare/mem0-vs-zep/), [MemOS vs Mem0](${origin}/en/compare/memos-vs-mem0/), [Mem0 vs Zep vs Letta for Personal AI](${origin}/en/compare/mem0-vs-zep-vs-letta-personal-ai/), and [Grok vs Claude vs Codex Resets](${origin}/en/compare/grok-vs-claude-vs-codex-resets/).`,
+    `- [AI Coding, Frontier Models & Agent Memory Comparison Hub](${origin}/en/compare/): ${COMPARISONS.length} side-by-side & 1v1 matrices (${COMPARISONS.map((c) => `[${c.seoTitleEn.replace(/\s*\|\s*T Salon$/, '')}](${origin}/en/compare/${c.slug}/)`).join(', ')}).`,
     `- [Token-Saving AI Coding Config Templates](${origin}/en/templates/): Copy-ready CLAUDE.md, AGENTS.md, .cursorrules, and WhenReset .mcp.json templates.`,
     `- [AI Coding Cost & Team Budget Calculators](${origin}/en/calculator/): [Individual API vs Subscription Calculator](${origin}/en/calculator/) & [Team Seat + LLM Token Spend Budget Calculator](${origin}/en/calculator/team-budget/) (for 5–150 engineer rollouts, with Markdown/CSV export).`,
     `- [T Salon AI Coding Benchmarks & Value Index](${origin}/en/reports/): [2026 Token & Cache Efficiency Report](${origin}/en/reports/) & [2026 AI Subscription Value-per-Dollar Index](${origin}/en/reports/ai-subscription-index/).`,
@@ -114,7 +116,7 @@ export const GET: APIRoute = async ({ site }) => {
     ...archive.map((entry) => `- [${archiveEn[entry.id].title}](${origin}/en/events/archive/${entry.id}/): ${archiveEn[entry.id].summary}`),
     '',
     '## Published stories',
-    ...articles.map((entry) => `- [${entry.data.title}](${origin}/en/articles/${entry.id}/): ${entry.data.summary}`),
+    ...articles.map((entry) => `- [${entry.data.title}](${origin}/en/articles/${entry.id}/) ([.md](${origin}/en/articles/${entry.id}.md)): ${entry.data.summary}`),
     '',
     '## Topic collections',
     ...topics

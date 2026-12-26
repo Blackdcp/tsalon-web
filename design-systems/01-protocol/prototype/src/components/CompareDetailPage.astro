@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CommunityConversionCard from './CommunityConversionCard.astro';
 import { COMPARISONS, type ComparisonEntry } from '../data/comparisons';
+import { renderComparisonMarkdown } from '../lib/geo-markdown';
 
 interface Props {
   entry: ComparisonEntry;
@@ -11,13 +12,20 @@ interface Props {
 const { entry, locale } = Astro.props;
 const isEn = locale === 'en';
 const prefix = isEn ? '/en' : '';
+const origin = Astro.site?.origin ?? 'https://www.tsalon.tech';
 const pagePath = `${prefix}/compare/${entry.slug}/`;
 const altPath = isEn ? `/compare/${entry.slug}/` : `/en/compare/${entry.slug}/`;
-const canonicalUrl = new URL(pagePath, Astro.site).toString();
+const markdownTwinPath = `${prefix}/compare/${entry.slug}.md`;
+const canonicalUrl = new URL(pagePath, origin).toString();
 const faqs = isEn ? entry.faqEn : entry.faqZh;
 const columns = isEn ? entry.columnsEn : entry.columnsZh;
 const choices = isEn ? entry.whenToChooseEn : entry.whenToChooseZh;
+const deepDives = isEn ? entry.deepDiveEn : entry.deepDiveZh;
+const citations = entry.citations ?? [];
 const others = COMPARISONS.filter((c) => c.slug !== entry.slug).slice(0, 6);
+const agentPayload = renderComparisonMarkdown(entry, locale, origin);
+const pubDate = entry.publishedAt ?? '2026-11-18';
+const modDate = entry.updatedAt ?? '2026-12-26';
 
 const jsonLd = [
   {
@@ -25,11 +33,22 @@ const jsonLd = [
     '@type': 'TechArticle',
     headline: isEn ? entry.titleEn : entry.titleZh,
     description: isEn ? entry.descEn : entry.descZh,
-    datePublished: '2026-11-18',
-    dateModified: '2026-12-25',
+    abstract: isEn ? entry.directVerdictEn : entry.directVerdictZh,
+    datePublished: pubDate,
+    dateModified: modDate,
+    inLanguage: isEn ? 'en' : 'zh-CN',
     url: canonicalUrl,
     author: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
-    publisher: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
+    publisher: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/', logo: 'https://www.tsalon.tech/images/logo-dark.png' },
+    ...(citations.length
+      ? {
+          citation: citations.map((c) => ({
+            '@type': 'CreativeWork',
+            name: isEn ? c.labelEn : c.labelZh,
+            url: isEn ? (c.urlEn ?? c.url) : c.url,
+          })),
+        }
+      : {}),
   },
   {
     '@context': 'https://schema.org',
@@ -44,12 +63,51 @@ const jsonLd = [
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : '首页', item: new URL(`${prefix}/`, Astro.site).toString() },
-      { '@type': 'ListItem', position: 2, name: isEn ? 'Comparisons' : '选型对比库', item: new URL(`${prefix}/compare/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : '首页', item: new URL(`${prefix}/`, origin).toString() },
+      { '@type': 'ListItem', position: 2, name: isEn ? 'Comparisons' : '选型对比库', item: new URL(`${prefix}/compare/`, origin).toString() },
       { '@type': 'ListItem', position: 3, name: isEn ? entry.titleEn : entry.titleZh, item: canonicalUrl },
     ],
   },
 ];
+
+let secNum = 1;
+const matrixHeading = isEn
+  ? `${secNum++}. Side-by-Side Parameter & Quota Matrix`
+  : `${secNum++}. 核心参数与配额机制横向对比表`;
+const simHeading = entry.simulatorType === 'frontier-dec-2026'
+  ? (isEn ? `${secNum++}. Interactive 272k Cliff & Thinking Cost Simulator` : `${secNum++}. 交互实算：272k 计费悬崖与思考开销推演器`)
+  : '';
+const deepHeading = deepDives?.length
+  ? (isEn ? `${secNum++}. Deep Engineering Analysis` : `${secNum++}. 工程计费机制与架构深度拆解`)
+  : '';
+const choiceHeading = isEn
+  ? `${secNum++}. Decision Guide: When to Choose Which`
+  : `${secNum++}. 按工程场景对号入座：怎么选最划算`;
+const faqHeading = isEn
+  ? `${secNum++}. Frequently Asked Questions`
+  : `${secNum++}. 常见选型与成本疑问（FAQ）`;
+
+const simI18n = isEn
+  ? {
+      perTurn: ' / turn',
+      perMo: '/mo',
+      dailyTpl: '{d}M / day ({m}M / mo)',
+      cliffAlertTpl: '272k CLIFF TRIGGERED ({c}k > 272k): GPT-6.3 Astra reprices the ENTIRE request to $16 in / $0.80 cache / $60 out!',
+      cliffSafeTpl: 'Below 272k ({b}k buffer remaining): Astra bills standard $8 / $0.40 / $40 tier',
+      ultraSaveTpl: 'At {opus}/mo API value on Opus 5.6, a $200 Claude Ultra seat saves {save}/mo and removes the 5-hour session cap.',
+      proCoverTpl: 'At {opus}/mo on Opus 5.6 ({sonnet}/mo on Sonnet 5.6), $20 Pro or $100 Max easily covers this workload without needing $200 Ultra.',
+      verdictTpl: 'Live Comparison: GPT-6.3 Astra costs {r}x Claude Opus 5.6 at {c}k context. {sub}',
+    }
+  : {
+      perTurn: ' / 单轮',
+      perMo: '/月',
+      dailyTpl: '{d}M / 天（月 {m}M）',
+      cliffAlertTpl: '已触发 272k 悬崖（{c}k > 272k）：GPT-6.3 Astra 整笔请求重计价为 $16 输入 / $0.80 缓存 / $60 输出！',
+      cliffSafeTpl: '安全区内（距 272k 还有 {b}k 缓冲）：Astra 按标准档 $8 / $0.40 / $40 计费',
+      ultraSaveTpl: '当前负载下 Opus 5.6 按量 API 需 {opus}/月，升级 $200 Claude Ultra 固定订阅每月立省 {save} 且免除 5 小时锁死。',
+      proCoverTpl: '当前负载下 Opus 5.6 等效 API 为 {opus}/月（Sonnet 5.6 为 {sonnet}/月），用 $20 Pro 或 $100 Max 即可覆盖，无需直升 $200 Ultra。',
+      verdictTpl: '实时测算结论：在 {c}k 上下文下，GPT-6.3 Astra 账单是 Claude Opus 5.6 的 {r} 倍。{sub}',
+    };
 ---
 
 <BaseLayout
@@ -57,38 +115,50 @@ const jsonLd = [
   description={isEn ? entry.descEn : entry.descZh}
   alternatePath={altPath}
   languageSwitchPath={altPath}
+  extraAlternates={[{ type: 'text/markdown', title: isEn ? 'Clean Markdown for AI agents' : '纯文本 Markdown（供 AI Agent 抓取）', href: markdownTwinPath }]}
   jsonLd={jsonLd}
 >
   <main class="v2-main instruments comparison-detail">
     <section class="theatre instrument-stage" data-dark>
       <div class="wrap">
-      <nav class="cmp-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
-        <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
-        <span>/</span>
-        <a href={`${prefix}/compare/`}>{isEn ? 'Comparisons' : '选型对比库'}</a>
-        <span>/</span>
-        <span>{isEn ? entry.titleEn : entry.titleZh}</span>
-      </nav>
+        <nav class="cmp-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
+          <a href={isEn ? '/en/tools/' : '/tools/'}>{isEn ? 'Tools' : '工具'}</a>
+          <span>/</span>
+          <a href={`${prefix}/compare/`}>{isEn ? 'Comparisons' : '选型对比库'}</a>
+          <span>/</span>
+          <span>{isEn ? entry.titleEn : entry.titleZh}</span>
+        </nav>
 
-      <header class="cmp-detail-hero tool-head">
-        <span class="mono cmp-badge">{entry.badge}</span>
-        <h1>{isEn ? entry.titleEn : entry.titleZh}</h1>
+        <header class="cmp-detail-hero tool-head">
+          <div class="cmp-meta-bar">
+            <span class="mono cmp-badge">{entry.badge}</span>
+            <span class="mono cmp-updated">{isEn ? `Verified ${modDate}` : `数据核验于 ${modDate}`}</span>
+          </div>
+          <h1>{isEn ? entry.titleEn : entry.titleZh}</h1>
 
-        <div class="cmp-verdict-box">
-          <span class="mono cmp-verdict-label">{isEn ? 'Verdict' : '一句话选型结论（TL;DR）'}</span>
-          <p>{isEn ? entry.directVerdictEn : entry.directVerdictZh}</p>
-          <a class="pill" href={isEn ? entry.toolPathEn : entry.toolPathZh}>
-            {isEn ? entry.toolLabelEn : entry.toolLabelZh}
-          </a>
-        </div>
-      </header>
+          <div class="cmp-verdict-box">
+            <span class="mono cmp-verdict-label">{isEn ? 'Verdict' : '一句话选型结论（TL;DR）'}</span>
+            <p>{isEn ? entry.directVerdictEn : entry.directVerdictZh}</p>
+            <div class="cmp-hero-actions">
+              <a class="pill" href={isEn ? entry.toolPathEn : entry.toolPathZh}>
+                {isEn ? entry.toolLabelEn : entry.toolLabelZh}
+              </a>
+              <button type="button" class="cmp-agent-btn" data-copy={agentPayload}>
+                {isEn ? 'Copy Markdown for AI Agent' : '复制 Markdown 给 Agent'}
+              </button>
+              <a class="cmp-raw-md" href={markdownTwinPath} data-no-prefetch>
+                {isEn ? 'Raw .md' : '纯文本 .md'}
+              </a>
+            </div>
+          </div>
+        </header>
       </div>
     </section>
     <div class="fade-out"></div>
     <div class="wrap studio">
 
       <section class="cmp-section">
-        <h2>{isEn ? '1. Side-by-Side Parameter & Quota Matrix' : '一、核心参数与配额机制横向对比表'}</h2>
+        <h2>{matrixHeading}</h2>
         <div class="cmp-table-wrap tool-table-wrap">
           <table class="cmp-table">
             <thead>
@@ -111,8 +181,253 @@ const jsonLd = [
         </div>
       </section>
 
+      {entry.simulatorType === 'frontier-dec-2026' && (
+        <section class="cmp-section" id="cliff-simulator">
+          <h2>{simHeading}</h2>
+          <p class="cmp-sim-intro">
+            {isEn
+              ? 'Drag single-turn prompt context across 272k tokens to see how GPT-6.3 Astra’s non-marginal full-request cliff compares against flat-rate 1M windows on Claude Opus 5.6, Sonnet 5.6, and Gemini Helium (22 active coding days/month).'
+              : '拖动下方「单轮输入上下文」跨过 272k 阈值，实时对比 GPT-6.3 Astra 整单翻倍悬崖与 Claude Opus 5.6、Sonnet 5.6、Gemini Helium 1M 平价窗口的单轮及月度真实账单（按每月 22 个活跃编码日计算）。'}
+          </p>
+
+          <div class="cliff-sim-card">
+            <div class="cliff-presets" role="group" aria-label={isEn ? 'Workload presets' : '典型工程负载预设'}>
+              <button type="button" class="cliff-preset-btn" data-ctx="120" data-daily="15" data-cache="85" data-out="2">
+                {isEn ? '120k Routine IDE (15M/d)' : '120k 日常开发 (15M/天)'}
+              </button>
+              <button type="button" class="cliff-preset-btn is-active" data-ctx="180" data-daily="25" data-cache="85" data-out="2">
+                {isEn ? '180k Heavy Agent Baseline (25M/d)' : '180k 重度 Agent 基准 (25M/天)'}
+              </button>
+              <button type="button" class="cliff-preset-btn" data-ctx="300" data-daily="25" data-cache="85" data-out="2">
+                {isEn ? '300k Past Astra 272k Cliff!' : '300k 跨过 Astra 272k 悬崖！'}
+              </button>
+              <button type="button" class="cliff-preset-btn" data-ctx="420" data-daily="40" data-cache="80" data-out="4">
+                {isEn ? '420k Deep Refactor + High Thinking' : '420k 大仓重构 + 高思考强度'}
+              </button>
+            </div>
+
+            <div class="cliff-controls">
+              <label class="cliff-ctrl">
+                <span class="cliff-ctrl-top">
+                  <strong>{isEn ? 'Single-Turn Input Context' : '单轮输入上下文长度'}</strong>
+                  <output id="sim-ctx-out" class="mono">180k tokens</output>
+                </span>
+                <input id="sim-ctx" type="range" min="32" max="500" step="4" value="180" />
+                <small id="sim-cliff-status" class="cliff-safe">
+                  {isEn ? 'Safe (< 272k): Astra bills standard $8 / $0.40 / $40 tier' : '安全区内（≤ 272k）：Astra 按标准档 $8 / $0.40 / $40 计费'}
+                </small>
+              </label>
+
+              <label class="cliff-ctrl">
+                <span class="cliff-ctrl-top">
+                  <strong>{isEn ? 'Daily Raw Token Volume (×22d)' : '日均原始 Token 消耗（×22 工作日）'}</strong>
+                  <output id="sim-daily-out" class="mono">{isEn ? '25M / day (550M / mo)' : '25M / 天（月 550M）'}</output>
+                </span>
+                <input id="sim-daily" type="range" min="5" max="100" step="5" value="25" />
+                <small>{isEn ? 'Includes fresh input, cached prefix reads, and output' : '含新增输入、缓存前缀命中与模型输出总量'}</small>
+              </label>
+
+              <label class="cliff-ctrl">
+                <span class="cliff-ctrl-top">
+                  <strong>{isEn ? 'Prompt Cache Read Hit Rate' : '提示词缓存命中率（Cache Read）'}</strong>
+                  <output id="sim-cache-out" class="mono">85%</output>
+                </span>
+                <input id="sim-cache" type="range" min="0" max="95" step="5" value="85" />
+                <small>{isEn ? 'All 4 Dec-2026 models discount cached reads by 95% (0.05x)' : '四大 12 月新模型缓存命中均享 95% 折扣（0.05x 输入价）'}</small>
+              </label>
+
+              <label class="cliff-ctrl">
+                <span class="cliff-ctrl-top">
+                  <strong>{isEn ? 'Output + Thinking Share' : '输出 + 内部思考 Token 占比'}</strong>
+                  <output id="sim-out-out" class="mono">2.0%</output>
+                </span>
+                <input id="sim-out" type="range" min="1" max="8" step="0.5" value="2" />
+                <small>{isEn ? 'Reasoning blocks bill at output rates across all 4 providers' : '自适应与五档 Thinking 推理块均按输出单价计费'}</small>
+              </label>
+            </div>
+
+            <div class="cliff-results" id="sim-results">
+              <div class="cliff-row" data-model="opus">
+                <div class="cliff-model-meta">
+                  <strong>Claude Opus 5.6</strong>
+                  <small>{isEn ? 'Flat 1M · $4 in / $0.20 cache / $20 out' : '1M 平价 · $4 输入 / $0.20 缓存 / $20 输出'}</small>
+                </div>
+                <div class="cliff-bar-wrap"><div class="cliff-bar" id="bar-opus" style="width:50.0%"></div></div>
+                <div class="cliff-numbers mono">
+                  <strong id="mo-opus">$599.50<span>{isEn ? '/mo' : '/月'}</span></strong>
+                  <small id="turn-opus">{isEn ? '$0.200 / turn' : '$0.200 / 单轮'}</small>
+                </div>
+              </div>
+
+              <div class="cliff-row" data-model="sonnet">
+                <div class="cliff-model-meta">
+                  <strong>Claude Sonnet 5.6</strong>
+                  <small>{isEn ? 'Flat 1M · $2 in / $0.10 cache / $10 out' : '1M 平价 · $2 输入 / $0.10 缓存 / $10 输出'}</small>
+                </div>
+                <div class="cliff-bar-wrap"><div class="cliff-bar" id="bar-sonnet" style="width:25.0%"></div></div>
+                <div class="cliff-numbers mono">
+                  <strong id="mo-sonnet">$299.75<span>{isEn ? '/mo' : '/月'}</span></strong>
+                  <small id="turn-sonnet">{isEn ? '$0.100 / turn' : '$0.100 / 单轮'}</small>
+                </div>
+              </div>
+
+              <div class="cliff-row" data-model="astra" id="row-astra">
+                <div class="cliff-model-meta">
+                  <strong>OpenAI GPT-6.3 Astra <span class="cliff-tag" id="astra-tier-tag">≤272k</span></strong>
+                  <small id="astra-rate-note">{isEn ? '$8 in / $0.40 cache / $40 out (>272k: $16/$0.80/$60)' : '$8 输入 / $0.40 缓存 / $40 输出（>272k 跳至 $16/$0.80/$60）'}</small>
+                </div>
+                <div class="cliff-bar-wrap"><div class="cliff-bar" id="bar-astra" style="width:100.0%"></div></div>
+                <div class="cliff-numbers mono">
+                  <strong id="mo-astra">$1,199.00<span>{isEn ? '/mo' : '/月'}</span></strong>
+                  <small id="turn-astra">{isEn ? '$0.400 / turn' : '$0.400 / 单轮'}</small>
+                </div>
+              </div>
+
+              <div class="cliff-row" data-model="helium">
+                <div class="cliff-model-meta">
+                  <strong>Google Gemini Helium</strong>
+                  <small>{isEn ? 'Flat 1M · $1.50 in / $0.075 cache / $7.50 out' : '1M 平价 · $1.50 输入 / $0.075 缓存 / $7.50 输出'}</small>
+                </div>
+                <div class="cliff-bar-wrap"><div class="cliff-bar" id="bar-helium" style="width:18.7%"></div></div>
+                <div class="cliff-numbers mono">
+                  <strong id="mo-helium">$224.81<span>{isEn ? '/mo' : '/月'}</span></strong>
+                  <small id="turn-helium">{isEn ? '$0.075 / turn' : '$0.075 / 单轮'}</small>
+                </div>
+              </div>
+
+              <div class="cliff-row" data-model="deepseek">
+                <div class="cliff-model-meta">
+                  <strong>{isEn ? 'DeepSeek V4.1 Flash (Off-Peak)' : 'DeepSeek V4.1 Flash（错峰 5 折）'}</strong>
+                  <small>{isEn ? 'CI / Overflow Floor · $0.15 in / $0.003 cache / $0.60 out' : 'CI 错峰底线 · $0.15 输入 / $0.003 缓存 / $0.60 输出'}</small>
+                </div>
+                <div class="cliff-bar-wrap"><div class="cliff-bar" id="bar-deepseek" style="width:2.5%"></div></div>
+                <div class="cliff-numbers mono">
+                  <strong id="mo-deepseek">$18.73<span>{isEn ? '/mo' : '/月'}</span></strong>
+                  <small id="turn-deepseek">{isEn ? '$0.006 / turn' : '$0.006 / 单轮'}</small>
+                </div>
+              </div>
+            </div>
+
+            <p class="cliff-takeaway" id="sim-verdict"></p>
+          </div>
+
+          <script is:inline define:vars={{ simI18n }}>
+            (() => {
+              const ctxEl = document.getElementById('sim-ctx');
+              const dailyEl = document.getElementById('sim-daily');
+              const cacheEl = document.getElementById('sim-cache');
+              const outEl = document.getElementById('sim-out');
+              if (!ctxEl || !dailyEl || !cacheEl || !outEl) return;
+
+              const fmtUsd = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              const fmtTurn = (n) => '$' + n.toFixed(3) + simI18n.perTurn;
+              const tr = (tpl, map) => tpl.replace(/\{(\w+)\}/g, (_, k) => map[k] ?? '');
+
+              function update() {
+                const ctxK = Number(ctxEl.value) || 180;
+                const dailyM = Number(dailyEl.value) || 25;
+                const cachePct = Number(cacheEl.value) || 85;
+                const rawOut = Number(outEl.value) || 2;
+                const outPct = Math.min(rawOut, Math.max(0.5, 100 - cachePct));
+                const inPct = Math.max(0, 100 - cachePct - outPct);
+
+                const monthlyM = dailyM * 22;
+                const inM = monthlyM * (inPct / 100);
+                const cacheM = monthlyM * (cachePct / 100);
+                const outM = monthlyM * (outPct / 100);
+
+                const inputShare = Math.max(0.01, (100 - outPct) / 100);
+                const turnTotalM = (ctxK / 1000) / inputShare;
+                const tInM = turnTotalM * (inPct / 100);
+                const tCacheM = turnTotalM * (cachePct / 100);
+                const tOutM = turnTotalM * (outPct / 100);
+
+                const overCliff = ctxK > 272;
+                const rates = {
+                  opus: [4, 0.2, 20],
+                  sonnet: [2, 0.1, 10],
+                  astra: overCliff ? [16, 0.8, 60] : [8, 0.4, 40],
+                  helium: [1.5, 0.075, 7.5],
+                  deepseek: [0.15, 0.003, 0.6],
+                };
+
+                const mo = {};
+                const turn = {};
+                let maxMo = 1;
+                for (const [k, [rIn, rCache, rOut]] of Object.entries(rates)) {
+                  mo[k] = inM * rIn + cacheM * rCache + outM * rOut;
+                  turn[k] = tInM * rIn + tCacheM * rCache + tOutM * rOut;
+                  if (mo[k] > maxMo) maxMo = mo[k];
+                }
+
+                document.getElementById('sim-ctx-out').textContent = ctxK + 'k tokens';
+                document.getElementById('sim-daily-out').textContent = tr(simI18n.dailyTpl, { d: dailyM, m: monthlyM });
+                document.getElementById('sim-cache-out').textContent = cachePct + '%';
+                document.getElementById('sim-out-out').textContent = outPct.toFixed(1) + '%';
+
+                const statusEl = document.getElementById('sim-cliff-status');
+                const rowAstra = document.getElementById('row-astra');
+                const tagAstra = document.getElementById('astra-tier-tag');
+                if (overCliff) {
+                  statusEl.className = 'cliff-alert';
+                  statusEl.textContent = tr(simI18n.cliffAlertTpl, { c: ctxK });
+                  rowAstra.classList.add('is-cliff');
+                  tagAstra.textContent = '>272k 2x CLIFF';
+                } else {
+                  statusEl.className = 'cliff-safe';
+                  statusEl.textContent = tr(simI18n.cliffSafeTpl, { b: 272 - ctxK });
+                  rowAstra.classList.remove('is-cliff');
+                  tagAstra.textContent = '≤272k';
+                }
+
+                for (const k of ['opus', 'sonnet', 'astra', 'helium', 'deepseek']) {
+                  document.getElementById('mo-' + k).innerHTML = fmtUsd(mo[k]) + '<span>' + simI18n.perMo + '</span>';
+                  document.getElementById('turn-' + k).textContent = fmtTurn(turn[k]);
+                  const pct = Math.max(2.5, Math.min(100, (mo[k] / maxMo) * 100));
+                  document.getElementById('bar-' + k).style.width = pct.toFixed(1) + '%';
+                }
+
+                const ratio = (mo.astra / Math.max(0.01, mo.opus)).toFixed(2);
+                const subAdvice = mo.opus >= 200
+                  ? tr(simI18n.ultraSaveTpl, { opus: fmtUsd(mo.opus), save: fmtUsd(mo.opus - 200) })
+                  : tr(simI18n.proCoverTpl, { opus: fmtUsd(mo.opus), sonnet: fmtUsd(mo.sonnet) });
+                document.getElementById('sim-verdict').textContent = tr(simI18n.verdictTpl, { r: ratio, c: ctxK, sub: subAdvice });
+              }
+
+              [ctxEl, dailyEl, cacheEl, outEl].forEach((el) => el.addEventListener('input', update));
+              document.querySelectorAll('.cliff-preset-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                  document.querySelectorAll('.cliff-preset-btn').forEach((b) => b.classList.remove('is-active'));
+                  btn.classList.add('is-active');
+                  ctxEl.value = btn.dataset.ctx;
+                  dailyEl.value = btn.dataset.daily;
+                  cacheEl.value = btn.dataset.cache;
+                  outEl.value = btn.dataset.out;
+                  update();
+                });
+              });
+              update();
+            })();
+          </script>
+        </section>
+      )}
+
+      {deepDives && deepDives.length > 0 && (
+        <section class="cmp-section">
+          <h2>{deepHeading}</h2>
+          <div class="cmp-deep-list">
+            {deepDives.map((sec) => (
+              <article class="cmp-deep-card">
+                <h3>{sec.heading}</h3>
+                {sec.paragraphs.map((p) => <p>{p}</p>)}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section class="cmp-section">
-        <h2>{isEn ? '2. Decision Guide: When to Choose Which' : '二、按工程场景对号入座：怎么选最划算'}</h2>
+        <h2>{choiceHeading}</h2>
         <div class="cmp-choice-grid">
           {choices.map((c) => (
             <div class="cmp-choice-card">
@@ -124,7 +439,7 @@ const jsonLd = [
       </section>
 
       <section class="cmp-section">
-        <h2>{isEn ? '3. Frequently Asked Questions' : '三、常见选型与成本疑问（FAQ）'}</h2>
+        <h2>{faqHeading}</h2>
         <div class="cmp-faq-list">
           {faqs.map((f) => (
             <div class="cmp-faq-item">
@@ -134,6 +449,19 @@ const jsonLd = [
           ))}
         </div>
       </section>
+
+      {citations.length > 0 && (
+        <section class="cmp-section cmp-citations">
+          <h2>{isEn ? 'Verified Primary Sources & Citations' : '官方信源与核验出处'}</h2>
+          <ol class="cmp-citation-list">
+            {citations.map((c) => (
+              <li>
+                <a href={isEn ? (c.urlEn ?? c.url) : c.url} target="_blank" rel="noopener noreferrer">{isEn ? c.labelEn : c.labelZh}</a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section class="cmp-section">
         <h2>{isEn ? 'More Side-by-Side Comparisons' : '更多 AI 编程横向对比'}</h2>

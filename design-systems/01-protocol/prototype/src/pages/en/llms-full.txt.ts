@@ -3,6 +3,8 @@ import { acceptsRegistrations } from '../../lib/event-display';
 import { getCollection } from 'astro:content';
 import { talkSpeakerEn, talkTitleEn } from '../../data/en';
 import { renderEventMarkdown } from '../../lib/events-feed';
+import { COMPARISONS } from '../../data/comparisons';
+import { renderComparisonMarkdown } from '../../lib/geo-markdown';
 
 const stripImages = (markdown: string) =>
   markdown
@@ -71,6 +73,11 @@ export const GET: APIRoute = async ({ site }) => {
       '---',
       '',
     );
+  }
+
+  lines.push('## AI Coding & Frontier Model Comparisons', '');
+  for (const cmp of [...COMPARISONS].reverse()) {
+    lines.push(renderComparisonMarkdown(cmp, 'en', origin).trim(), '', '---', '');
   }
 
   lines.push('## T Chat video interviews (recorded in Chinese)', '');

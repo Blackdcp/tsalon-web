@@ -53,9 +53,9 @@ measureHeader()
     if(u.origin!==location.origin)return
     const clean=u.pathname.replace(/^\/en(?=\/|$)/,'')||'/'
     const seg=clean.replace(/^\/+|\/+$/g,'').split('/')[0]||''
-    if(seg==='articles'||seg==='topics'||seg==='tools')prewarmCss('/assets/v2-articles.min.css?v=4')
-    if(toolSegs.has(seg)){prewarmCss('/assets/v2-tools.min.css?v=4');prewarmCss('/assets/subpages-legacy.min.css?v=4')}
-    else if((seg==='events'&&clean!=='/events/')||seg==='recordings')prewarmCss('/assets/subpages-legacy.min.css?v=4')
+    if(seg==='articles'||seg==='topics'||seg==='tools')prewarmCss('/assets/v2-articles.min.css?v=5')
+    if(toolSegs.has(seg)){prewarmCss('/assets/v2-tools.min.css?v=5');prewarmCss('/assets/subpages-legacy.min.css?v=5')}
+    else if((seg==='events'&&clean!=='/events/')||seg==='recordings')prewarmCss('/assets/subpages-legacy.min.css?v=5')
     if(nativeSpec||seenDocs.size>=16||(u.pathname===location.pathname&&u.search===location.search)||skipDoc.test(u.pathname))return
     const key=u.pathname+u.search
     if(seenDocs.has(key))return

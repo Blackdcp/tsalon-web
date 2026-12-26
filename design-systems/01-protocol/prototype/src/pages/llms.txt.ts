@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 import topics from '../data/topics.json';
 import { topicSlugFor } from '../lib/topics';
 import { SPEAKERS } from '../lib/community';
+import { COMPARISONS } from '../data/comparisons';
 import { fetchApprovedCommunityTools } from '../lib/feishu-bitable';
 import { formatUtc8Iso } from '../lib/events-feed';
 
@@ -28,10 +29,11 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     '## 机器可读入口',
     `- 本站 AI 摘要：${origin}/llms.txt（本文件）`,
-    `- 本站文章与活动纯文本：${origin}/llms-full.txt（含正在报名活动全文、已发布文章正文与视频目录）`,
+    `- 本站文章、活动与选型对比全文：${origin}/llms-full.txt（含正在报名活动全文、13 组选型对比表、已发布文章正文与视频目录）`,
+    `- 单页纯文本 Markdown 镜像：任意文章或对比页支持直接追加 .md 获取零噪音原文（如 ${origin}/articles/qwen4-35b-a3b-gguf-vram-engram-guide.md 与 ${origin}/compare/claude-opus-5-6-vs-gpt-6-3-astra.md）`,
     `- 活动结构化 JSON（Agent 推荐优先抓取）：${origin}/events.json（含 upcoming 与 past 数组、票价、奖金、议程与报名直达链接）`,
     `- 活动日历订阅（iCalendar .ics）：${origin}/events.ics`,
-    `- 远程 MCP 端点（含 list_tsalon_events 活动查询工具）：${origin}/api/reset/mcp`,
+    `- 远程 MCP 端点（含 get_reset_forecast、calculate_5h_window、estimate_coding_model_cost、list_tsalon_events）：${origin}/api/reset/mcp`,
     `- 结构化索引：${origin}/content-index.json`,
     `- 工具实时目录 JSON：${origin}/tools/catalog.json`,
     `- 站点地图：${origin}/sitemap-index.xml（社区工具动态地图：${origin}/tools-sitemap.xml）`,
@@ -79,7 +81,7 @@ export const GET: APIRoute = async ({ site }) => {
     `  - [AI 额度重置时区与夏/冬令时换算器](${origin}/whenreset/timezone/): 自动换算 Midnight PT (PDT/PST)、00:00 UTC、00:00 UTC+8 与官方重置公告时刻。`,
     `  - [Claude 周限额配速诊断与 5h 窗口节拍器](${origin}/whenreset/claude-weekly-pacing/): 诊断 "On pace to hit your weekly limit early" 并规划一天多轮 5 小时窗口。`,
     `  - [Claude 5 小时滑动窗口计算器](${origin}/whenreset/claude-5-hour-calculator/) & [2026 配额规则总表](${origin}/whenreset/quotas/)`,
-    `- [AI 编程工具、记忆框架与额度选型横评中心](${origin}/compare/): 含 12 组横向与 1v1 对决（[Antigravity vs Codex](${origin}/compare/antigravity-vs-codex/)、[Claude Code vs Codex](${origin}/compare/claude-code-vs-codex/)、[Cursor vs Antigravity](${origin}/compare/cursor-vs-antigravity/)、[Mem0 vs Zep](${origin}/compare/mem0-vs-zep/)、[MemOS vs Mem0](${origin}/compare/memos-vs-mem0/)、[个人 AI 记忆 Mem0 vs Zep vs Letta](${origin}/compare/mem0-vs-zep-vs-letta-personal-ai/)、[Grok vs Claude vs Codex 重置规则](${origin}/compare/grok-vs-claude-vs-codex-resets/)）。`,
+    `- [AI 编程工具、最新模型与记忆框架选型横评中心](${origin}/compare/): 含 ${COMPARISONS.length} 组横向与 1v1 对决（${COMPARISONS.map((c) => `[${c.seoTitleZh.replace(/\s*\|\s*T Salon$/, '')}](${origin}/compare/${c.slug}/)`).join('、')}）。`,
     `- [AI 编程省 Token 与高缓存命中率配置模板库](${origin}/templates/): 开源可直接复制的 CLAUDE.md、AGENTS.md、.cursorrules 与 WhenReset .mcp.json 配置模板。`,
     `- [AI 编程成本与团队预算计算器](${origin}/calculator/): [个人 API vs 订阅盈亏计算器](${origin}/calculator/) & [团队席位费 + Token 消耗联合预算计算器](${origin}/calculator/team-budget/)（支持 5/12/30/100+ 工程师预算导出）。`,
     `- [T Salon AI 编程数据基准与价值指数](${origin}/reports/): [Token 与缓存效率基准报告](${origin}/reports/) & [2026 AI 编程订阅“每美元 API 价值”排行榜](${origin}/reports/ai-subscription-index/)。`,
@@ -112,7 +114,7 @@ export const GET: APIRoute = async ({ site }) => {
     '## Published articles',
     ...articles
       .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime())
-      .map((entry) => `- [${entry.data.title}](${origin}/articles/${entry.id}/): ${entry.data.summary}`),
+      .map((entry) => `- [${entry.data.title}](${origin}/articles/${entry.id}/) ([.md](${origin}/articles/${entry.id}.md)): ${entry.data.summary}`),
     '',
     '## Topic collections',
     ...topics

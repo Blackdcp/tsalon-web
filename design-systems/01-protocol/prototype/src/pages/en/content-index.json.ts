@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { archiveEn } from '../../data/en';
+import { COMPARISONS } from '../../data/comparisons';
 import { fetchApprovedCommunityTools } from '../../lib/feishu-bitable';
 
 const enText = (value?: string) => (/\p{Script=Han}/u.test(value ?? '') ? '' : value?.trim() || '');
@@ -34,7 +35,8 @@ export const GET: APIRoute = async ({ site }) => {
       ...events.map((entry) => ({ id: entry.id, title: entry.data.title, summary: entry.data.summary, startDate: entry.data.startDate.toISOString(), url: `${origin}/en/events/${entry.id}/`, alternateLanguageUrl: `${origin}/events/${entry.data.translationOf}/` })),
       ...archive.map((entry) => ({ id: entry.id, title: archiveEn[entry.id].title, summary: archiveEn[entry.id].summary, startDate: entry.data.startDate.toISOString(), url: `${origin}/en/events/archive/${entry.id}/`, alternateLanguageUrl: `${origin}/events/archive/${entry.id}/` })),
     ],
-    stories: articles.map((entry) => ({ id: entry.id, type: entry.data.type, title: entry.data.title, summary: entry.data.summary, topics: entry.data.topics, publishedAt: entry.data.publishedAt.toISOString(), updatedAt: (entry.data.updatedAt ?? entry.data.publishedAt).toISOString(), url: `${origin}/en/articles/${entry.id}/`, alternateLanguageUrl: entry.data.translationOf ? `${origin}/articles/${entry.data.translationOf}/` : undefined })),
+    stories: articles.map((entry) => ({ id: entry.id, type: entry.data.type, title: entry.data.title, summary: entry.data.summary, topics: entry.data.topics, publishedAt: entry.data.publishedAt.toISOString(), updatedAt: (entry.data.updatedAt ?? entry.data.publishedAt).toISOString(), url: `${origin}/en/articles/${entry.id}/`, markdownUrl: `${origin}/en/articles/${entry.id}.md`, alternateLanguageUrl: entry.data.translationOf ? `${origin}/articles/${entry.data.translationOf}/` : undefined })),
+    comparisons: COMPARISONS.map((c) => ({ slug: c.slug, title: c.titleEn, summary: c.descEn, verdict: c.directVerdictEn, updatedAt: c.updatedAt ?? '2026-12-26', url: `${origin}/en/compare/${c.slug}/`, markdownUrl: `${origin}/en/compare/${c.slug}.md`, alternateLanguageUrl: `${origin}/compare/${c.slug}/` })),
     communityTools: communityTools.map((tool) => ({
       slug: tool.slug,
       name: enText(tool.name) || tool.slug,

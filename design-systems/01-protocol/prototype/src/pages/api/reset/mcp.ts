@@ -3,6 +3,8 @@ import { getCollection } from 'astro:content';
 import { buildEventsJsonPayload, normalizeCitySlug } from '../../../lib/events-feed';
 import { getResetRadarData } from '../../../lib/reset-radar';
 import { calculateResetWindow } from '../../../lib/reset-window';
+import { computeMonthlyBreakdown } from '../../../lib/cost-calculator.mjs';
+import { PRICING_SNAPSHOT_DATE } from '../../../lib/token-pricing.mjs';
 
 export const prerender = false;
 
@@ -46,6 +48,36 @@ const TOOLS = [
     },
   },
   {
+    name: 'estimate_coding_model_cost',
+    description:
+      'Calculate and compare exact monthly API-equivalent costs across December 2026 frontier AI coding models (Claude Opus 5.6, Claude Sonnet 5.6, OpenAI GPT-6.3 Astra including its >272k 2x cliff, Google Gemini Helium, and DeepSeek V4.1 Flash Off-Peak) given daily raw tokens, prompt cache hit rate, output share, and single-turn context size.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        dailyMillions: {
+          type: 'number',
+          description: 'Daily raw token volume in millions (default: 25, e.g. 25 = 25M tokens/day)',
+        },
+        cacheRatePct: {
+          type: 'number',
+          description: 'Prompt cache read hit percentage from 0 to 95 (default: 85)',
+        },
+        outputRatePct: {
+          type: 'number',
+          description: 'Output + thinking token percentage from 0.5 to 30 (default: 2)',
+        },
+        activeDays: {
+          type: 'number',
+          description: 'Active coding days per month from 1 to 31 (default: 22)',
+        },
+        contextTokensK: {
+          type: 'number',
+          description: 'Typical single-turn input context in thousands of tokens (default: 180; crossing 272 triggers GPT-6.3 Astra 2x input/cache and 1.5x output full-request repricing)',
+        },
+      },
+    },
+  },
+  {
     name: 'list_tsalon_events',
     description:
       'List upcoming open-registration and past T Salon developer events, hackathons, and tech salons in China and online with dates, venues, ticket tiers, prize pools, observers, and direct Huodongxing registration links.',
@@ -80,7 +112,7 @@ export const GET: APIRoute = async () => {
     JSON.stringify(
       {
         name: 'tsalon-whenreset-mcp',
-        version: '1.2.0',
+        version: '1.3.0',
         protocol: 'mcp-streamable-http',
         endpoint: 'https://www.tsalon.tech/api/reset/mcp/',
         documentation: 'https://www.tsalon.tech/whenreset/',
@@ -124,7 +156,7 @@ export const POST: APIRoute = async ({ request }) => {
         result: {
           protocolVersion: '2024-11-05',
           capabilities: { tools: {} },
-          serverInfo: { name: 'tsalon-whenreset-mcp', version: '1.2.0' },
+          serverInfo: { name: 'tsalon-whenreset-mcp', version: '1.3.0' },
         },
       }),
       { status: 200, headers: CORS_HEADERS }
@@ -170,6 +202,74 @@ export const POST: APIRoute = async ({ request }) => {
                         valid: false,
                         error: 'Invalid knownStartBeijing format. Expected YYYY-MM-DDTHH:mm in UTC+8.',
                       },
+                  null,
+                  2
+                ),
+              },
+            ],
+          },
+        }),
+        { status: 200, headers: CORS_HEADERS }
+      );
+    }
+
+    if (toolName === 'estimate_coding_model_cost') {
+      const ctxK = Math.max(4, Math.min(1000, Number(args.contextTokensK) || 180));
+      const breakdown = computeMonthlyBreakdown({
+        dailyMillions: args.dailyMillions ?? 25,
+        cacheRatePct: args.cacheRatePct ?? 85,
+        outputRatePct: args.outputRatePct ?? 2,
+        activeDays: args.activeDays ?? 22,
+      });
+      const astraLong = ctxK > 272;
+      const models = breakdown.models.map((m: any) => {
+        if (m.id === 'gpt-6.3-astra' && astraLong) {
+          const inputCost = m.inputCost * 2;
+          const cacheCost = m.cacheCost * 2;
+          const outputCost = m.outputCost * 1.5;
+          return {
+            id: 'gpt-6.3-astra-long',
+            label: 'OpenAI GPT-6.3 Astra (>272k Long-Context Tier)',
+            subTier: m.subTier,
+            monthlyUsd: Number((inputCost + cacheCost + outputCost).toFixed(2)),
+            cliffTriggered: true,
+          };
+        }
+        return {
+          id: m.id,
+          label: m.label,
+          subTier: m.subTier,
+          monthlyUsd: Number(m.totalCost.toFixed(2)),
+        };
+      });
+      return new Response(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id,
+          result: {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify(
+                  {
+                    pricingSnapshotDate: PRICING_SNAPSHOT_DATE,
+                    workload: {
+                      dailyMillions: breakdown.daily,
+                      activeDays: breakdown.days,
+                      monthlyRawMillions: breakdown.monthlyRawM,
+                      cacheRatePct: breakdown.cachePct,
+                      freshInputPct: breakdown.inPct,
+                      outputAndThinkingPct: breakdown.outPct,
+                      contextTokensK: ctxK,
+                      astra272kCliffActive: astraLong,
+                    },
+                    estimates: models,
+                    sources: {
+                      calculator: 'https://www.tsalon.tech/en/calculator/',
+                      teamBudget: 'https://www.tsalon.tech/en/calculator/team-budget/',
+                      frontierBenchmark: 'https://www.tsalon.tech/en/compare/claude-opus-5-6-vs-gpt-6-3-astra/',
+                    },
+                  },
                   null,
                   2
                 ),
