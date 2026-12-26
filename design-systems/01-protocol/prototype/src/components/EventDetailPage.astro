@@ -320,9 +320,13 @@ const detailAlternates =
         { type: 'application/json', title: t('T Salon 活动 JSON 源', 'T Salon Events JSON Feed'), href: url('/events.json') },
       ]
     : [];
+const isUltraThinRecording = kind === 'recording' && totalSeconds > 0 && totalSeconds < 300;
+const hasSubstantiveBody = Boolean(ContentComp || legacyHtml);
 ---
 <BaseLayout
   locale={locale}
+  noindex={isUltraThinRecording}
+  disableAds={!hasSubstantiveBody || isUltraThinRecording}
   title={seoTitle}
   description={summary}
   image={media.src}

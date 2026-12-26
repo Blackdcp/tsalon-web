@@ -2,6 +2,9 @@ import GitHub from '@auth/core/providers/github';
 import { defineConfig } from 'auth-astro';
 
 export default defineConfig({
+  // Read AUTH_SECRET dynamically from runtime process.env on Vercel so prebuilt
+  // serverless bundles do not inline undefined via build-time import.meta.env.
+  secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
   // Vercel serves behind a proxy; Auth.js requires trustHost in this setup or
   // it refuses to set session cookies (login appears to "not stick").
   trustHost: true,

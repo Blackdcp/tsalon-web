@@ -77,6 +77,7 @@ const jsonLd = {
   alternateName: en ? 'T Salon Developer Community' : 'T 技术沙龙',
   url: 'https://www.tsalon.tech/',
   logo: 'https://www.tsalon.tech/images/logo-dark.png',
+  email: 'black.dcp@outlook.com',
   foundingDate: '2016-03',
   description,
   sameAs: ['https://github.com/Code-T', 'https://space.bilibili.com/488340243'],
@@ -84,6 +85,7 @@ const jsonLd = {
 ---
 <BaseLayout
   locale={locale}
+  disableAds={mode === 'contact'}
   title={`${title} · T Salon`}
   description={description}
   image="/images/gallery/gallery-17.jpeg"
@@ -99,6 +101,25 @@ const jsonLd = {
           <a class="arrow" href={url('/people/')}>{t('查看分享者名录', 'View the speaker directory')}</a>
         )}
       </div>
+      {mode === 'contact' && (
+        <section
+          aria-labelledby="direct-email-heading"
+          style="margin-top: 28px; padding: 26px 30px; border-radius: 22px; background: var(--mist); border: 1px solid var(--line); text-align: left;"
+        >
+          <h2 id="direct-email-heading" style="font-size: clamp(20px, 1.8vw, 24px); margin: 0 0 10px;">
+            {t('官方联系邮箱', 'Official Email Contact')}
+          </h2>
+          <p style="margin: 0 0 12px; color: var(--muted); line-height: 1.7;">
+            {t(
+              '用于内容纠错、隐私与版权事务、活动共建、工具收录咨询及商务合作，我们通常会在 1–2 个工作日内回复：',
+              'For editorial corrections, privacy and copyright inquiries, event partnerships, tool submissions, and collaborations (typical response within 1–2 business days):',
+            )}
+          </p>
+          <p style="margin: 0; font-size: 18px; font-weight: 650;">
+            <a href="mailto:black.dcp@outlook.com" style="text-decoration: underline; text-underline-offset: 4px;">black.dcp@outlook.com</a>
+          </p>
+        </section>
+      )}
       {mode === 'about' && (
         <div class="history" id="history">
           {years.map(([year, heading, text, src, alt]) => (

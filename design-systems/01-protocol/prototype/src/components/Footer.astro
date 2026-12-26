@@ -46,6 +46,7 @@ const columns = [
       [`${route('/about/')}#history`, en ? 'Our story' : '十年历程'],
       [route('/people/'), en ? 'Speaker directory' : '分享者名录'],
       [`${route('/about/')}#partners`, en ? 'Partners' : '共建伙伴'],
+      [route('/contact/'), en ? 'Contact' : '联系我们'],
       [`${route('/about/')}#join`, en ? 'Join on WeChat' : '加入交流群'],
     ],
   },
@@ -91,6 +92,8 @@ const columns = [
           <a href={route('/privacy/')}>{en ? 'Privacy' : '隐私'}</a>
           <span aria-hidden="true">·</span>
           <a href={route('/terms/')}>{en ? 'Terms' : '条款'}</a>
+          <span aria-hidden="true">·</span>
+          <a href={route('/contact/')}>{en ? 'Contact' : '联系'}</a>
         </div>
         <div>
           <a href={route('/llms.txt')}>llms.txt</a>

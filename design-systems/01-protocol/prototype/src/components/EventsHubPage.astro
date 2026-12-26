@@ -185,7 +185,17 @@ const sessions: HubSession[] = [
 ];
 
 const recordingOnly = initialView === 'recording';
-const items = recordingOnly ? sessions.filter((s) => s.views.includes('recording')) : sessions;
+const chatOnly = initialView === 'chat';
+const galleryOnly = initialView === 'gallery';
+const isDedicatedSubHub = recordingOnly || chatOnly || galleryOnly;
+
+const items = galleryOnly
+  ? []
+  : recordingOnly
+    ? sessions.filter((s) => s.views.includes('recording'))
+    : chatOnly
+      ? sessions.filter((s) => s.views.includes('chat'))
+      : sessions;
 items.sort((a, b) => {
   if (a.isOpen && b.isOpen) return (a.stopOrder ?? 99) - (b.stopOrder ?? 99) || a.date.localeCompare(b.date);
   if (a.isOpen || b.isOpen) return a.isOpen ? -1 : 1;
@@ -201,6 +211,12 @@ const viewLabels: Record<string, string> = {
   recording: t('分享录像', 'Recordings'),
 };
 const tabs = (['all', 'salon', 'chat', 'gallery'] as const).map((id) => [id, viewLabels[id]]);
+const subHubNav = [
+  ['all', url('/events/'), viewLabels.all],
+  ['chat', url('/talks/'), viewLabels.chat],
+  ['recording', url('/recordings/'), viewLabels.recording],
+  ['gallery', url('/gallery/'), viewLabels.gallery],
+] as const;
 const cities = new Map([
   ['beijing', t('北京', 'Beijing')],
   ['shanghai', t('上海', 'Shanghai')],
@@ -211,18 +227,28 @@ for (const { data } of events) {
   const slug = citySlug(data.city);
   if (slug && !cities.has(slug)) cities.set(slug, cityLabel(data.city));
 }
+const galleryCities = new Map([
+  ['shanghai', t('上海', 'Shanghai')],
+  ['beijing', t('北京', 'Beijing')],
+  ['shenzhen', t('深圳', 'Shenzhen')],
+]);
+for (const photo of gallery) {
+  const slug = citySlug(photo.data.city);
+  if (slug && !galleryCities.has(slug)) galleryCities.set(slug, cityLabel(photo.data.city));
+}
+const activeCities = galleryOnly ? galleryCities : cities;
 
 const heading = pageTitle ?? (initialView === 'all' ? t('活动', 'Events') : viewLabels[initialView]);
 const desc =
   pageDescription ??
   (recordingOnly
     ? t('按上传时间回看社区录播，每段均可直达原片。', 'Browse community recordings by upload date. Each chapter links to the original video.')
-    : initialView === 'gallery'
+    : galleryOnly
       ? t(
           '记录 2016 年以来 T Salon 在上海、北京、深圳等五城的线下沙龙合影与现场瞬间。',
           'Photos from T Salon in-person developer salons across Shanghai, Beijing, Shenzhen, and five cities since 2016.',
         )
-      : initialView === 'chat'
+      : chatOnly
         ? t(
             '17 期 T Chat 工程师深度对谈：半场一线架构实战，半场 1v1 问答，覆盖编译、移动端、前端与开源。',
             '17 episodes of T Chat one-on-one engineering interviews covering compilers, mobile architecture, frontend tooling, and open source.',
@@ -232,6 +258,23 @@ const desc =
             'Revisit live demos, Q&As, and candid conversations from weekend meetups and one-on-one T Chat interviews.',
           ));
 
+const subHubEditorialNote = chatOnly
+  ? t(
+      'T Chat 由 T Salon 与老司机周报联合出品：每期邀请一位一线技术负责人，先用 30 分钟拆解真实生产系统的架构演进与踩坑细节，再用 30 分钟进行无预设 1v1 追问，每期均配有完整录像与结构化文字复盘。',
+      'Co-produced by T Salon and Laosiji Weekly, each T Chat episode pairs a 30-minute production architecture walkthrough from a working tech lead with a 30-minute unscripted 1-on-1 engineering Q&A and written recap.',
+    )
+  : galleryOnly
+    ? t(
+        '自 2016 年 3 月首场线下聚会起，T Salon 走过上海、北京、深圳、杭州与广州五座城市，持续把移动端、基础架构与 AI Agent 工程师聚在同一间会议室面对面切磋代码与工程判断。',
+        'Since our first meetup in March 2016, T Salon has hosted in-person developer gatherings across Shanghai, Beijing, Shenzhen, Hangzhou, and Guangzhou—bringing mobile, systems, and AI Agent engineers into the same room.',
+      )
+    : recordingOnly
+      ? t(
+          '这里归档了 T Salon 在 Bilibili 官方频道公开的历届线下专场、WWDC 开发者圆桌与远程工程专题完整原片，按上传时间倒序排列并支持直达各分集章节。',
+          'Full-length session videos from T Salon in-person meetups, WWDC developer roundtables, and remote-engineering panels archived on our official channel in reverse chronological order.',
+        )
+      : '';
+
 const metaDesc =
   pageDescription ??
   (recordingOnly
@@ -239,12 +282,12 @@ const metaDesc =
         '按上传时间回看 T Salon 开发者社区历届线下沙龙与技术分享完整录播，涵盖前端工程化、移动端架构、AI Agent 与远程协作，每段直达原片。',
         'Watch T Salon developer community session recordings by upload date covering frontend tooling, mobile architecture, AI agents, and remote engineering.',
       )
-    : initialView === 'gallery'
+    : galleryOnly
       ? t(
           '收录 2016 年以来 T Salon 在上海、北京、深圳、杭州与广州五城的线下技术沙龙合影与交流现场，记录一线工程师面对面演示与讨论的真实瞬间。',
           'Browse T Salon event photography from developer salons and hackathons across Shanghai, Beijing, Shenzhen, and five cities since 2016.',
         )
-      : initialView === 'chat'
+      : chatOnly
         ? t(
             '17 期 T Chat 工程师深度对谈全集：每期半场一线架构实战拆解，半场 1v1 问答，覆盖 LLVM 编译、移动端跨端、前端工程化、音视频与开源成长。',
             '17 episodes of T Chat one-on-one engineering interviews: half deep-dive architecture walkthrough, half candid Q&A on compilers, mobile, frontend, and open source.',
@@ -262,13 +305,17 @@ const jsonLd = {
   url: `https://www.tsalon.tech${Astro.url.pathname}`,
   inLanguage: en ? 'en' : 'zh-CN',
 };
-const hubAlternates = [
-  { type: 'application/json', title: t('T Salon 活动 JSON 源（Agent 友好）', 'T Salon Events JSON Feed (Agent-ready)'), href: url('/events.json') },
-  { type: 'text/calendar', title: t('T Salon 活动日历订阅 (.ics)', 'T Salon Events Calendar (.ics)'), href: url('/events.ics') },
-];
+const hubAlternates =
+  initialView === 'all'
+    ? [
+        { type: 'application/json', title: t('T Salon 活动 JSON 源（Agent 友好）', 'T Salon Events JSON Feed (Agent-ready)'), href: url('/events.json') },
+        { type: 'text/calendar', title: t('T Salon 活动日历订阅 (.ics)', 'T Salon Events Calendar (.ics)'), href: url('/events.ics') },
+      ]
+    : [];
 ---
 <BaseLayout
   locale={locale}
+  disableAds={galleryOnly}
   title={`${heading} · T Salon`}
   description={metaDesc}
   alternatePath={alternatePath}
@@ -280,15 +327,56 @@ const hubAlternates = [
       <div class="page-head">
         <h1>{heading}</h1>
         <p>{desc}</p>
+        {subHubEditorialNote && (
+          <p style="margin-top: 12px; max-width: 780px; font-size: 15px; line-height: 1.75; color: var(--muted);">
+            {subHubEditorialNote}
+          </p>
+        )}
       </div>
 
-      {!recordingOnly && (
-        <div class="archive-controls">
-          <div>
-            {tabs.map(([id, label]) => (
-              <button type="button" data-archive-view={id} aria-pressed={id === initialView ? 'true' : 'false'}>{label}</button>
-            ))}
+      <div class="archive-controls">
+        <div>
+          {isDedicatedSubHub
+            ? subHubNav.map(([id, href, label]) => (
+                <a
+                  href={href}
+                  aria-current={id === initialView ? 'page' : undefined}
+                  style={`display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:${id === initialView ? '650' : '520'};background:${id === initialView ? 'var(--ink)' : 'transparent'};color:${id === initialView ? '#fff' : 'var(--muted)'};`}
+                >
+                  {label}
+                </a>
+              ))
+            : tabs.map(([id, label]) => (
+                <button type="button" data-archive-view={id} aria-pressed={id === initialView ? 'true' : 'false'}>{label}</button>
+              ))}
+        </div>
+        {!recordingOnly && !chatOnly && (
+          <div class="archive-tools">
+            {!galleryOnly && (
+              <label class="archive-search wr-search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="7.2" />
+                  <path d="m16 16 5 5" />
+                </svg>
+                <input
+                  type="search"
+                  data-archive-search
+                  aria-label={t('搜索活动、城市或嘉宾', 'Search events, cities, or speakers')}
+                  placeholder={t('搜索活动、城市或嘉宾', 'Search events or speakers')}
+                />
+              </label>
+            )}
+            <label class="archive-select">
+              <select data-archive-select="city" aria-label={t('全部城市', 'All cities')}>
+                <option value="">{t('全部城市', 'All cities')}</option>
+                {Array.from(activeCities, ([id, label]) => (
+                  <option value={id}>{label}</option>
+                ))}
+              </select>
+            </label>
           </div>
+        )}
+        {chatOnly && (
           <div class="archive-tools">
             <label class="archive-search wr-search">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -298,21 +386,19 @@ const hubAlternates = [
               <input
                 type="search"
                 data-archive-search
-                aria-label={t('搜索活动、城市或嘉宾', 'Search events, cities, or speakers')}
-                placeholder={t('搜索活动、城市或嘉宾', 'Search events or speakers')}
+                aria-label={t('搜索 T Chat 嘉宾或技术主题', 'Search T Chat guests or engineering topics')}
+                placeholder={t('搜索嘉宾或主题', 'Search guests or topics')}
               />
             </label>
-            <label class="archive-select">
+            <label class="archive-select" hidden>
               <select data-archive-select="city" aria-label={t('全部城市', 'All cities')}>
                 <option value="">{t('全部城市', 'All cities')}</option>
-                {Array.from(cities, ([id, label]) => (
-                  <option value={id}>{label}</option>
-                ))}
+                <option value="online">{t('线上', 'Online')}</option>
               </select>
             </label>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <div class="archive-grid" aria-live="polite">
         {items.map((item, idx) => {
@@ -343,6 +429,7 @@ const hubAlternates = [
         })}
 
         {!recordingOnly &&
+          !chatOnly &&
           gallery.map((photo, idx) => {
             const photoTitle = en ? GALLERY_TITLES_EN[idx] ?? `T Salon ${photo.data.year}` : photo.data.title;
             const photoAlt = en ? photoTitle : photo.data.coverAlt;
@@ -355,7 +442,7 @@ const hubAlternates = [
                 data-filter={citySlug(photo.data.city)}
                 hidden={initialView !== 'gallery'}
               >
-                <img loading="lazy" src={photo.data.cover} alt={photoAlt} sizes="(max-width: 890px) 92vw, 370px" />
+                <img loading={galleryOnly && idx < 6 ? 'eager' : 'lazy'} src={photo.data.cover} alt={photoAlt} sizes="(max-width: 890px) 92vw, 370px" />
                 <span class="session-meta">{[photo.data.year, photoCity].filter(Boolean).join(' · ')}</span>
                 <strong>{photoTitle}</strong>
               </button>

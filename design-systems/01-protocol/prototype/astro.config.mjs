@@ -145,8 +145,8 @@ for (const p of [
   '/errors/codex-global-reset-history-tibo-tracker/', '/en/errors/codex-global-reset-history-tibo-tracker/',
   '/errors/chatgpt-codex-cloud-sandbox-timeout-cpu-limits/', '/en/errors/chatgpt-codex-cloud-sandbox-timeout-cpu-limits/',
   '/errors/codex-reset-card-not-received-ip-change/', '/en/errors/codex-reset-card-not-received-ip-change/',
-  '/tokenrank/', '/tokenrank/methodology/', '/tokenrank/connect/',
-  '/en/tokenrank/', '/en/tokenrank/methodology/', '/en/tokenrank/connect/',
+  '/tokenrank/', '/tokenrank/methodology/',
+  '/en/tokenrank/', '/en/tokenrank/methodology/',
 ]) {
   lastmodBySlug.set(p, todayUtc);
 }
@@ -193,6 +193,10 @@ export default defineConfig({
         }
         // Keep /people/ and /en/people/ directories in sitemap, but exclude thin individual /people/<slug>/ stubs
         if (/\/(?:en\/)?people\/[^/]+\/$/.test(page)) {
+          return false;
+        }
+        // Exclude private/no-store onboarding utility and ultra-thin 72s promo video page
+        if (/\/(?:en\/)?(?:tokenrank\/connect|recordings\/tsalon-2022-restart)\/$/.test(page)) {
           return false;
         }
         return true;

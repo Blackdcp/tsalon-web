@@ -7,15 +7,22 @@ import { getOrCreateUploadToken, saveUserInfo } from '../../lib/kv';
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
-const session = await getSession(Astro.request);
+let session: Awaited<ReturnType<typeof getSession>> = null;
 let uploadToken: string | null = null;
 
-if (session?.user?.id) {
-  uploadToken = await getOrCreateUploadToken(session.user.id);
-  const name = session.user?.name || 'Anonymous';
-  const login = (session.user as any)?.login || '';
-  const image = session.user?.image || '/icon-512x512.png';
-  await saveUserInfo(session.user.id, { name, login, image });
+try {
+  session = await getSession(Astro.request);
+  if (session?.user?.id) {
+    uploadToken = await getOrCreateUploadToken(session.user.id);
+    const name = session.user?.name || 'Anonymous';
+    const login = (session.user as any)?.login || '';
+    const image = session.user?.image || '/icon-512x512.png';
+    await saveUserInfo(session.user.id, { name, login, image });
+  }
+} catch (err) {
+  console.error('[tokenrank/connect] graceful session fallback:', err);
+  session = null;
+  uploadToken = null;
 }
 
 const aiPromptZh = '请用本地终端读取 https://www.tsalon.tech/tokenrank/agent.md ，按里面步骤先只读查一下我最近 7 天用了多少 AI Token，再引导我填个昵称上 T Salon 排行榜并开启每天自动更新。';
@@ -38,6 +45,8 @@ const sessionClientInfo = session?.user?.id
 ---
 
 <BaseLayout
+  noindex={true}
+  disableAds={true}
   alternatePath="/en/tokenrank/connect/"
   title="本地体检与免登录上榜 — T Salon TokenRank"
   description="T Salon TokenRank 本地账单体检与快速上榜：支持免登录纯本地 --dry-run 扫描 Claude Code、Codex、Antigravity 与 Cursor 用量，输入昵称 30 秒上榜，也支持可选绑定 GitHub。"

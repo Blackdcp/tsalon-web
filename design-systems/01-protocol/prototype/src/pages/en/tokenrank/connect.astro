@@ -7,17 +7,24 @@ import { getOrCreateUploadToken, saveUserInfo } from '../../../lib/kv';
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
-const session = await getSession(Astro.request);
-const displayName = /\p{Script=Han}/u.test(session?.user?.name || '') ? 'Developer' : session?.user?.name;
+let session: Awaited<ReturnType<typeof getSession>> = null;
 let uploadToken: string | null = null;
 
-if (session?.user?.id) {
-  uploadToken = await getOrCreateUploadToken(session.user.id);
-  const name = session.user?.name || 'Anonymous';
-  const login = (session.user as any)?.login || '';
-  const image = session.user?.image || '/icon-512x512.png';
-  await saveUserInfo(session.user.id, { name, login, image });
+try {
+  session = await getSession(Astro.request);
+  if (session?.user?.id) {
+    uploadToken = await getOrCreateUploadToken(session.user.id);
+    const name = session.user?.name || 'Anonymous';
+    const login = (session.user as any)?.login || '';
+    const image = session.user?.image || '/icon-512x512.png';
+    await saveUserInfo(session.user.id, { name, login, image });
+  }
+} catch (err) {
+  console.error('[en/tokenrank/connect] graceful session fallback:', err);
+  session = null;
+  uploadToken = null;
 }
+const displayName = /\p{Script=Han}/u.test(session?.user?.name || '') ? 'Developer' : session?.user?.name;
 
 const displayToken = uploadToken || '';
 const aiPromptEn = 'Fetch https://www.tsalon.tech/en/tokenrank/agent.md using your local terminal, run the read-only local checkup for my last 7 days of AI token usage, and then guide me to pick a nickname to join T Salon TokenRank with daily auto-sync.';
@@ -40,6 +47,8 @@ const sessionClientInfo = session?.user?.id
 ---
 
 <BaseLayout
+  noindex={true}
+  disableAds={true}
   alternatePath="/tokenrank/connect/"
   title="Local Token Checkup & Zero-Login Sync — T Salon TokenRank"
   description="Run a zero-login local AI token receipt checkup (--dry-run) on Mac, Linux, or Windows, join TokenRank in 30 seconds with just a nickname, or optionally link GitHub."

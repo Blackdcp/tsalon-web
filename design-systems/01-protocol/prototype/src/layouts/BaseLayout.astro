@@ -10,11 +10,11 @@ interface Props {
   description: string;
   image?: string;
   noindex?: boolean;
+  disableAds?: boolean;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   locale?: SiteLocale;
   alternatePath?: string | null;
   languageSwitchPath?: string;
-  autoDetectLocale?: boolean;
   keywords?: string;
   isHome?: boolean;
   readingProgress?: boolean;
@@ -27,11 +27,11 @@ const {
   description,
   image = '/images/share-logo.jpg',
   noindex = false,
+  disableAds = false,
   jsonLd,
   locale = localeFromPath(Astro.url.pathname),
   alternatePath,
   languageSwitchPath,
-  autoDetectLocale = false,
   isHome = false,
   readingProgress = false,
   ogType = 'website',
@@ -76,19 +76,35 @@ const needsLegacyCss =
   needsToolsCss ||
   (topSegment === 'events' && cleanRoute !== '/events/') ||
   topSegment === 'recordings';
+
+const NON_AD_EXACT_ROUTES = new Set([
+  '/privacy/',
+  '/terms/',
+  '/contact/',
+  '/submit/',
+  '/gallery/',
+  '/tokenrank/connect/',
+  '/recordings/tsalon-2022-restart/',
+]);
+const isAutoNonAdRoute =
+  NON_AD_EXACT_ROUTES.has(cleanRoute) ||
+  (cleanRoute.startsWith('/people/') && cleanRoute !== '/people/') ||
+  cleanRoute.startsWith('/tokenrank/user/');
+const shouldLoadAds = !disableAds && !noindex && !isAutoNonAdRoute;
+const adsenseClientId = 'ca-pub-9912575932665397';
 ---
 <!doctype html>
 <html lang={locale === 'zh' ? 'zh-CN' : 'en'} data-locale={locale}>
   <head>
     <meta charset="utf-8" />
-    {autoDetectLocale && locale === 'zh' && (
-      <script is:inline>
-        (() => {
-          try { if (localStorage.getItem('tsalon-locale')) return; } catch {}
-          const preferred = (navigator.languages?.[0] || navigator.language || '').toLowerCase();
-          if (preferred.startsWith('en')) location.replace('/en/');
-        })();
-      </script>
+    <meta name="google-adsense-account" content={adsenseClientId} />
+    {shouldLoadAds && (
+      <script
+        is:inline
+        async
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
+        crossorigin="anonymous"
+      ></script>
     )}
     <meta name="baidu-site-verification" content="codeva-V09RTo12fc" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />

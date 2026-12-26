@@ -6,24 +6,26 @@ const jsonLd = {
   '@type': 'WebPage',
   name: '隐私政策 — T Salon',
   url: 'https://www.tsalon.tech/privacy/',
-  description: 'T Salon 社区隐私政策：详细说明本站公开浏览、TokenRank 匿名用量上报、GitHub OAuth 登录授权、Google Analytics 4 Cookie 与数据最小化保护原则。',
+  dateModified: '2026-12-27',
+  description: 'T Salon 社区隐私政策：说明本站公开浏览、TokenRank 匿名用量上报、GitHub OAuth 登录授权、Google Analytics 4 与 Google AdSense Cookie 披露及个人隐私保护原则。',
   publisher: {
     '@type': 'Organization',
     name: 'T Salon',
     url: 'https://www.tsalon.tech/',
+    email: 'black.dcp@outlook.com',
   },
 };
 ---
-<BaseLayout alternatePath="/en/privacy/" title="隐私政策 — T Salon" description="T Salon 社区隐私政策：详细说明本站公开浏览、TokenRank 匿名用量上报、GitHub OAuth 登录授权、Google Analytics 4 Cookie 与数据最小化保护原则。" jsonLd={jsonLd}>
+<BaseLayout disableAds={true} alternatePath="/en/privacy/" title="隐私政策 — T Salon" description="T Salon 社区隐私政策：说明本站公开浏览、TokenRank 匿名用量上报、GitHub OAuth 登录授权、Google Analytics 4 与 Google AdSense Cookie 披露及个人隐私保护原则。" jsonLd={jsonLd}>
   <main class="content-detail-page">
     <div class="content-detail-shell" style="padding-top: 2rem; padding-bottom: 4rem;">
       <nav class="content-detail-breadcrumb" aria-label="面包屑">
         <a href="/">首页</a><span aria-hidden="true">/</span><span>隐私政策</span>
       </nav>
       <header class="content-detail-header" style="margin-bottom: 2.5rem;">
-        <div class="content-detail-kicker"><p class="eyebrow">LEGAL & TRUST / T SALON</p><span class="mono">PRIVACY</span></div>
+        <div class="content-detail-kicker"><p class="eyebrow">LEGAL & TRUST / T SALON</p><span class="mono">PRIVACY · 2026-12-27</span></div>
         <h1>隐私政策</h1>
-        <p class="content-detail-summary">T Salon 坚持开放、透明的技术交流准则，并承诺最大程度尊重与保护每位访问者与社区成员的个人隐私。</p>
+        <p class="content-detail-summary">T Salon 坚持开放、透明的技术交流准则，并承诺最大程度尊重与保护每位访问者与社区成员的个人隐私。最后更新日期：2026 年 12 月 27 日。</p>
       </header>
       <article class="prose content-detail-prose">
         <h2>1. 适用范围</h2>
@@ -38,13 +40,22 @@ const jsonLd = {
         </ul>
 
         <h2>3. Cookie 与本地存储说明</h2>
-        <p>本站使用浏览器本地存储（LocalStorage）记录语言偏好（如 <code>tsalon-locale</code>）。我们还使用 Google Analytics 4 统计页面访问、流量来源及站内互动。Google Analytics 可能通过 <code>_ga</code> 等第一方 Cookie 区分浏览器和访问会话，并接收访问页面、来源、设备及大致地区等信息。相关数据可能由 Google 在境外处理；详情请参阅 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google 隐私权政策</a>。您可通过浏览器设置限制或删除 Cookie。本站不投放基于访问记录的商业广告，也不向数据经纪商出售访问者信息。</p>
+        <p>本站使用浏览器本地存储（LocalStorage）记录语言偏好（如 <code>tsalon-locale</code>）。我们还使用 Google Analytics 4 统计页面访问、流量来源及站内互动。Google Analytics 可能通过 <code>_ga</code> 等第一方 Cookie 区分浏览器和访问会话，并接收访问页面、来源、设备及大致地区等信息。相关数据可能由 Google 在境外处理；详情请参阅 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google 隐私权政策</a>。您可通过浏览器设置限制或删除 Cookie。本站不向数据经纪商出售访问者个人信息。</p>
 
-        <h2>4. 第三方平台与外部链接</h2>
+        <h2>4. 广告服务与第三方 Cookie（Google AdSense）</h2>
+        <p>为维持社区基础设施、开源工具与原创工程内容的长期运营，本站接入了 Google AdSense 广告服务：</p>
+        <ul>
+          <li>包括 Google 在内的第三方供应商会使用 Cookie，根据访问者此前对本站或互联网上其他网站的访问记录来投放广告。</li>
+          <li>Google 使用广告 Cookie，使 Google 及其合作伙伴能够根据您对本站（tsalon.tech）和/或互联网上其他网站的访问情况向您展示个性化或非个性化广告。</li>
+          <li>您可以随时访问 <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google 广告设置（https://adssettings.google.com/）</a> 停用个性化广告；也可访问 <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">https://www.aboutads.info/choices/</a> 选择退出第三方供应商将 Cookie 用于个性化广告。</li>
+          <li>关于 Google 如何在其广告与合作网站中使用数据，请参阅 <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Google 广告技术与隐私政策（https://policies.google.com/technologies/ads）</a>。</li>
+        </ul>
+
+        <h2>5. 第三方平台与外部链接</h2>
         <p>本站包含指向 GitHub、Bilibili、活动行以及微信公众平台的外部链接。当您点击并离开本站后，相关平台的数据收集与隐私保护将受其自身隐私协议约束，建议您查阅相应平台的政策说明。</p>
 
-        <h2>5. 政策更新与联系我们</h2>
-        <p>随着社区服务的发展，我们可能会适时更新本隐私政策。若您对本政策或个人信息保护有任何疑问或建议，欢迎前往 <a href="/about/#cooperate">关于我们 / 合作通道</a> 与社区运营团队联系。</p>
+        <h2>6. 政策更新与联系我们</h2>
+        <p>随着社区服务的发展，我们可能会适时更新本隐私政策（本版本最后更新于 2026 年 12 月 27 日）。若您对本隐私政策、数据保护、内容纠错或版权有任何疑问与请求，请发送邮件至 <a href="mailto:black.dcp@outlook.com">black.dcp@outlook.com</a>，或前往 <a href="/contact/">联系我们</a> 页面与社区运营团队取得联系。</p>
       </article>
     </div>
   </main>

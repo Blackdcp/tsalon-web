@@ -6,24 +6,26 @@ const jsonLd = {
   '@type': 'WebPage',
   name: 'Privacy Policy — T Salon',
   url: 'https://www.tsalon.tech/en/privacy/',
-  description: 'Privacy policy for the T Salon community, explaining data collection, usage, and protection practices.',
+  dateModified: '2026-12-27',
+  description: 'Privacy policy for the T Salon community covering data minimization, Google Analytics 4, Google AdSense cookie disclosures, and user ad choices.',
   publisher: {
     '@type': 'Organization',
     name: 'T Salon',
     url: 'https://www.tsalon.tech/',
+    email: 'black.dcp@outlook.com',
   },
 };
 ---
-<BaseLayout locale="en" alternatePath="/privacy/" title="Privacy Policy — T Salon" description="Privacy policy for the T Salon community, explaining data collection, usage, and protection practices." jsonLd={jsonLd}>
+<BaseLayout locale="en" disableAds={true} alternatePath="/privacy/" title="Privacy Policy — T Salon" description="Privacy policy for the T Salon community covering data minimization, Google Analytics 4, Google AdSense cookie disclosures, and user ad choices." jsonLd={jsonLd}>
   <main class="content-detail-page">
     <div class="content-detail-shell" style="padding-top: 2rem; padding-bottom: 4rem;">
       <nav class="content-detail-breadcrumb" aria-label="Breadcrumb">
         <a href="/en/">Home</a><span aria-hidden="true">/</span><span>Privacy Policy</span>
       </nav>
       <header class="content-detail-header" style="margin-bottom: 2.5rem;">
-        <div class="content-detail-kicker"><p class="eyebrow">LEGAL & TRUST / T SALON</p><span class="mono">PRIVACY</span></div>
+        <div class="content-detail-kicker"><p class="eyebrow">LEGAL & TRUST / T SALON</p><span class="mono">PRIVACY · 2026-12-27</span></div>
         <h1>Privacy Policy</h1>
-        <p class="content-detail-summary">T Salon is committed to open and transparent community practices while protecting the privacy of all visitors and contributors.</p>
+        <p class="content-detail-summary">T Salon is committed to open and transparent community practices while protecting the privacy of all visitors and contributors. Last updated: December 27, 2026.</p>
       </header>
       <article class="prose content-detail-prose">
         <h2>1. Scope</h2>
@@ -38,13 +40,22 @@ const jsonLd = {
         </ul>
 
         <h2>3. Cookies and Local Storage</h2>
-        <p>We use local storage to remember your preferred language (such as <code>tsalon-locale</code>). We also use Google Analytics 4 to measure page visits, traffic sources, and interactions. Google Analytics may use first-party cookies such as <code>_ga</code> to distinguish browsers and sessions, and receive page URLs, referrers, device information, and approximate location. Google may process this data outside your country. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> for details. You can restrict or delete cookies in your browser settings. We do not serve behaviorally targeted ads or sell visitor information to data brokers.</p>
+        <p>We use local storage to remember your preferred language (such as <code>tsalon-locale</code>). We also use Google Analytics 4 to measure page visits, traffic sources, and interactions. Google Analytics may use first-party cookies such as <code>_ga</code> to distinguish browsers and sessions, and receive page URLs, referrers, device information, and approximate location. Google may process this data outside your country. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> for details. You can restrict or delete cookies in your browser settings. We do not sell visitor personal information to data brokers.</p>
 
-        <h2>4. Third-Party Links</h2>
-        <p>This site includes links to external services such as GitHub, Bilibili, and WeChat. When navigating away from our site, the privacy policies of those external platforms govern your interactions.</p>
+        <h2>4. Advertising and Third-Party Cookies (Google AdSense)</h2>
+        <p>To support open developer tools, community events, and original engineering publications, T Salon uses Google AdSense to display advertisements:</p>
+        <ul>
+          <li>Third-party vendors, including Google, use cookies to serve ads based on a user’s prior visits to this website or other websites on the internet.</li>
+          <li>Google’s use of advertising cookies enables Google and its partners to serve personalized or non-personalized ads to visitors based on their visit to tsalon.tech and/or other sites on the internet.</li>
+          <li>Visitors may opt out of personalized advertising by visiting Google Ads Settings (<a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">https://adssettings.google.com/</a>). Alternatively, you can opt out of third-party vendors’ use of cookies for personalized advertising by visiting <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">https://www.aboutads.info/choices/</a>.</li>
+          <li>To learn more about how Google uses data in advertising products and partner sites, visit <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">https://policies.google.com/technologies/ads</a>.</li>
+        </ul>
 
-        <h2>5. Policy Updates and Contact</h2>
-        <p>We may periodically update this policy as our platform evolves. If you have questions regarding this Privacy Policy, please reach out via our <a href="/en/about/#cooperate">community contact channel</a>.</p>
+        <h2>5. Third-Party Links</h2>
+        <p>This site includes links to external services such as GitHub, Bilibili, Huodongxing, and WeChat. When navigating away from our site, the privacy policies of those external platforms govern your interactions.</p>
+
+        <h2>6. Policy Updates and Contact</h2>
+        <p>We may periodically update this policy as our platform evolves (last updated December 27, 2026). For any questions regarding this Privacy Policy, personal data requests, editorial corrections, or copyright inquiries, please email <a href="mailto:black.dcp@outlook.com">black.dcp@outlook.com</a> or visit our <a href="/en/contact/">Contact page</a>.</p>
       </article>
     </div>
   </main>
