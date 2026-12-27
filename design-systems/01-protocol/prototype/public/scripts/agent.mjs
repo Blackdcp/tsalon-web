@@ -15,7 +15,7 @@ import { sendUploadPayload, normalizeCodexUsage, normalizeCachedModelId, readOff
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const AGENT_VERSION = 11;
+const AGENT_VERSION = 12;
 const MAX_WASM_DB_BYTES = 256 * 1024 * 1024;
 const SCHEDULED_COOLDOWN_SECONDS = 6 * 3600;
 
@@ -1824,7 +1824,8 @@ async function main() {
         console.log(`🏆 Leaderboard: ${host.replace(/\/$/, '')}/tokenrank/`);
       }
     } else {
-      console.log(`❌ Upload failed: ${result && result.message ? result.message : 'unknown error'}`);
+      const errMsg = result?.message || result?.error?.message || (result?.status ? `HTTP ${result.status}` : 'unknown error');
+      console.log(`❌ Upload failed: ${errMsg}`);
       process.exitCode = 1;
     }
   } catch (e) {

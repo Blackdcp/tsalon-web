@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import zlib, { brotliCompressSync, gzipSync, constants as zlibConstants } from 'node:zlib';
+import zlib, { gzipSync } from 'node:zlib';
 
 const __ledgerDir = path.dirname(fileURLToPath(import.meta.url));
 const MAX_WASM_STATE_DB_BYTES = 256 * 1024 * 1024;
@@ -28,11 +28,14 @@ const TIER_COUNTERS = ['net_new_input', 'cache_read', 'cache_write', 'output'];
 export function encodeUploadPayload(payload) {
   const json = Buffer.from(JSON.stringify(payload));
   if (json.length > 64 * 1024 * 1024) throw new Error('Upload JSON exceeds 64 MiB; no records were dropped');
+  // Always use Content-Encoding: gzip (never br). Vercel Edge WAF rejects
+  // incoming POST requests with Content-Encoding: br with HTTP 415 before they
+  // reach the serverless handler.
   let body = gzipSync(json);
-  let encoding = 'gzip';
+  const encoding = 'gzip';
   if (body.length > 1024 * 1024) {
-    const brotli = brotliCompressSync(json, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 } });
-    if (brotli.length < body.length) { body = brotli; encoding = 'br'; }
+    const maxGz = gzipSync(json, { level: 9 });
+    if (maxGz.length < body.length) body = maxGz;
   }
   // Stay below Vercel's 4.5 MB request boundary; preserve every record.
   if (body.length > 4 * 1024 * 1024) throw new Error('Compressed upload exceeds 4 MiB; no records were dropped');
@@ -46,7 +49,21 @@ export async function sendUploadPayload(host, payload, fetcher = globalThis.fetc
     const response = await fetcher(`${host}/api/rank/upload/`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Encoding': encoded.encoding }, body: encoded.body,
     });
-    return response.json();
+    const rawText = await response.text();
+    let parsed = null;
+    try { parsed = rawText ? JSON.parse(rawText) : null; } catch {}
+    if (parsed && typeof parsed === 'object' && 'success' in parsed) {
+      return parsed;
+    }
+    const edgeMessage = parsed?.message || parsed?.error?.message || (rawText ? rawText.slice(0, 200) : '');
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: edgeMessage ? `HTTP ${response.status}: ${edgeMessage}` : `HTTP ${response.status}`,
+      };
+    }
+    return parsed ?? { success: false, status: response.status, message: 'Empty response from server' };
   }
   const records = payload.codex_ledger?.records;
   if (!Array.isArray(records) || records.length <= 30000) {

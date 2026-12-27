@@ -113,6 +113,7 @@ test('a 61,317-turn full sync survives transport and Redis with every turn key r
   const records = Array.from({ length: 61317 }, (_, i) => turnRecord(`large-${i}`, i + 1));
   const source = { token: 'test-only', device_id: 'large-device', data: {}, codex_ledger: ledgerPayload(records) };
   const encoded = agent.encodeUploadPayload(source);
+  assert.equal(encoded.encoding, 'gzip', 'uploads over 1 MiB must stay on gzip because Vercel Edge rejects POST Content-Encoding: br with 415');
   assert.ok(encoded.body.length <= 4 * 1024 * 1024);
   const decoded = await readUploadJson(new Request('https://example.test/upload', {
     method: 'POST', headers: { 'Content-Encoding': encoded.encoding }, body: encoded.body,
@@ -128,6 +129,18 @@ test('a 61,317-turn full sync survives transport and Redis with every turn key r
   // Another device replaying one original turn must not double-count it.
   const replay = await syncCodexLedger(server.redis, 'u1', 'other-device', ledgerPayload([records[0]]));
   assert.equal(replay.lifetime.total, summary.lifetime.total);
+});
+
+test('sendUploadPayload surfaces Vercel Edge HTTP error responses instead of unknown error', async () => {
+  const payload = { token: 'test', device_id: 'd1', data: {} };
+  const result = await agent.sendUploadPayload('https://test', payload, async () =>
+    new Response(JSON.stringify({ error: { code: '415', message: 'Unsupported Media Type' } }), {
+      status: 415,
+      headers: { 'Content-Type': 'application/json' },
+    }));
+  assert.equal(result.success, false);
+  assert.equal(result.status, 415);
+  assert.match(result.message, /415.*Unsupported Media Type/);
 });
 
 test('ledger record limits still reject unbounded manifests', async () => {
