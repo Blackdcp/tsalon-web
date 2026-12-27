@@ -271,7 +271,17 @@
     "https://www.tsalon.tech/whenreset/copilot/",
     "https://www.tsalon.tech/whenreset/kimi/",
     "https://www.tsalon.tech/whenreset/windsurf/",
-    "https://www.tsalon.tech/whenreset/deepseek/"
+    "https://www.tsalon.tech/whenreset/deepseek/",
+    "https://www.tsalon.tech/compare/claude-opus-5-6-vs-gpt-6-3-astra/",
+    "https://www.tsalon.tech/articles/qwen4-35b-a3b-gguf-vram-engram-guide/",
+    "https://www.tsalon.tech/compare/antigravity-vs-codex/",
+    "https://www.tsalon.tech/compare/claude-code-vs-codex/",
+    "https://www.tsalon.tech/compare/cursor-vs-antigravity/",
+    "https://www.tsalon.tech/compare/memos-vs-mem0/",
+    "https://www.tsalon.tech/compare/mem0-vs-zep/",
+    "https://www.tsalon.tech/compare/mem0-vs-zep-vs-letta-personal-ai/",
+    "https://www.tsalon.tech/compare/grok-vs-claude-vs-codex-resets/",
+    "https://www.tsalon.tech/errors/antigravity-429-third-party-quota-reached/"
   ],
   "history": [
     {
@@ -755,6 +765,23 @@
         "https://www.tsalon.tech/whenreset/kimi/",
         "https://www.tsalon.tech/whenreset/windsurf/",
         "https://www.tsalon.tech/whenreset/deepseek/"
+      ]
+    },
+    {
+      "date": "2026-12-27",
+      "count": 10,
+      "remainAfter": 0,
+      "urls": [
+        "https://www.tsalon.tech/compare/claude-opus-5-6-vs-gpt-6-3-astra/",
+        "https://www.tsalon.tech/articles/qwen4-35b-a3b-gguf-vram-engram-guide/",
+        "https://www.tsalon.tech/compare/antigravity-vs-codex/",
+        "https://www.tsalon.tech/compare/claude-code-vs-codex/",
+        "https://www.tsalon.tech/compare/cursor-vs-antigravity/",
+        "https://www.tsalon.tech/compare/memos-vs-mem0/",
+        "https://www.tsalon.tech/compare/mem0-vs-zep/",
+        "https://www.tsalon.tech/compare/mem0-vs-zep-vs-letta-personal-ai/",
+        "https://www.tsalon.tech/compare/grok-vs-claude-vs-codex-resets/",
+        "https://www.tsalon.tech/errors/antigravity-429-third-party-quota-reached/"
       ]
     }
   ]
