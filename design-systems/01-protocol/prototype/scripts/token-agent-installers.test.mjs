@@ -112,11 +112,11 @@ test('macOS install leaves the immediate first upload exclusively to launchd Run
     'Library/LaunchAgents/tech.tsalon.token-agent.plist',
   ), 'utf8');
   assert.match(plist, /<key>RunAtLoad<\/key><true\/>/);
-  assert.match(plist, /<key>StartCalendarInterval<\/key>\s*<dict>\s*<key>Hour<\/key><integer>9<\/integer>\s*<key>Minute<\/key><integer>17<\/integer>\s*<\/dict>/);
+  assert.match(plist, /<key>StartCalendarInterval<\/key>\s*<array>\s*<dict>\s*<key>Hour<\/key><integer>9<\/integer>\s*<key>Minute<\/key><integer>17<\/integer>\s*<\/dict>\s*<dict>\s*<key>Hour<\/key><integer>21<\/integer>\s*<key>Minute<\/key><integer>17<\/integer>\s*<\/dict>\s*<\/array>/);
   assert.doesNotMatch(plist, /StartInterval|1800/);
 });
 
-test('Linux install schedules one startup upload and one daily upload at 09:17 local time', (t) => {
+test('Linux install schedules one startup upload and twice-daily uploads at 09:17 and 21:17 local time', (t) => {
   const harness = unixInstallerHarness(t, 'Linux');
 
   const result = runUnixInstaller([
@@ -130,7 +130,7 @@ test('Linux install schedules one startup upload and one daily upload at 09:17 l
   ]);
   const installed = fs.readFileSync(harness.env.TSALON_TEST_CRONTAB, 'utf8');
   assert.match(installed, /^@reboot .*--scheduled-run/m);
-  assert.match(installed, /^17 9 \* \* \* .*--scheduled-run/m);
+  assert.match(installed, /^17 9,21 \* \* \* .*--scheduled-run/m);
   assert.doesNotMatch(installed, /\*\/30|1800/);
 });
 
@@ -145,9 +145,9 @@ test('a legacy Linux scheduled run migrates its own 30-minute cron entry once', 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const installed = fs.readFileSync(harness.env.TSALON_TEST_CRONTAB, 'utf8');
   assert.match(installed, /^@reboot .*--scheduled-run/m);
-  assert.match(installed, /^17 9 \* \* \* .*--scheduled-run/m);
+  assert.match(installed, /^17 9,21 \* \* \* .*--scheduled-run/m);
   assert.doesNotMatch(installed, /\*\/30/);
-  assert.equal(fs.readFileSync(path.join(harness.home, '.tsalon', 'schedule-v4'), 'utf8').trim(), '4');
+  assert.equal(fs.readFileSync(path.join(harness.home, '.tsalon', 'schedule-v5'), 'utf8').trim(), '5');
 });
 
 test('Unix runner lock allows only one agent process during overlapping scheduled runs', async (t) => {
@@ -238,22 +238,23 @@ test('Windows scheduled task launches wscript and never PowerShell directly', ()
   assert.match(source, /\.Run\([^,]+,\s*0,\s*True\)/i);
 });
 
-test('Windows scheduled task runs at login and once daily at 09:17 local time', () => {
+test('Windows scheduled task runs at login and twice daily at 09:17 and 21:17 local time', () => {
   const source = fs.readFileSync('public/scripts/token-agent.ps1', 'utf8');
   assert.match(source, /New-ScheduledTaskTrigger -AtLogOn -User \$env:USERNAME/);
   assert.match(source, /New-ScheduledTaskTrigger -Daily -At "09:17"/);
+  assert.match(source, /New-ScheduledTaskTrigger -Daily -At "21:17"/);
   assert.doesNotMatch(source, /RepetitionInterval|AddMinutes\(30\)|every 30 minutes/i);
 });
 
 test('scheduled runs self-migrate old schedules exactly once before continuing the upload', () => {
   const unix = fs.readFileSync('public/scripts/token-agent.sh', 'utf8');
   const windows = fs.readFileSync('public/scripts/token-agent.ps1', 'utf8');
-  assert.match(unix, /SCHEDULE_VERSION_FILE=.*schedule-v4/);
+  assert.match(unix, /SCHEDULE_VERSION_FILE=.*schedule-v5/);
   assert.match(unix, /\[ "\$SCHEDULED_RUN" -eq 1 \].*SCHEDULE_VERSION_FILE/s);
   assert.match(unix, /install_macos_launch_agent|install_linux_cron/);
-  assert.match(windows, /\$scheduleVersionPath\s*=\s*Join-Path \$tsalonDir "schedule-v4"/);
-  assert.match(windows, /\$install\s+-or\s+\(\$scheduledRun\s+-and\s+-not \(Test-ScheduleV4\)\)/);
-  assert.match(windows, /Set-Content -LiteralPath \$scheduleVersionPath .*'4'/);
+  assert.match(windows, /\$scheduleVersionPath\s*=\s*Join-Path \$tsalonDir "schedule-v5"/);
+  assert.match(windows, /\$install\s+-or\s+\(\$scheduledRun\s+-and\s+-not \(Test-ScheduleV5\)\)/);
+  assert.match(windows, /Set-Content -LiteralPath \$scheduleVersionPath .*'5'/);
   assert.match(unix, /--uninstall/);
   assert.match(windows, /\[switch\]\$uninstall/);
   assert.match(unix, /credentials\.json/);
@@ -305,13 +306,13 @@ test('connect-page bootstrap commands pin token-agent schema version 9', () => {
   }
 });
 
-test('connect pages describe optional login sync plus one daily 09:17 sync', () => {
+test('connect pages describe optional login sync plus twice-daily 09:17 & 21:17 sync', () => {
   const chinese = fs.readFileSync('src/pages/tokenrank/connect.astro', 'utf8');
-  assert.match(chinese, /每天 09:17 及开机登录时自动同步/);
+  assert.match(chinese, /每天 09:17 \/ 21:17 及开机登录时自动同步/);
   assert.doesNotMatch(chinese, /每 30 分钟/);
 
   const english = fs.readFileSync('src/pages/en/tokenrank/connect.astro', 'utf8');
-  assert.match(english, /daily 09:17 \+ login background sync/);
+  assert.match(english, /twice-daily 09:17 &amp; 21:17 \+ login background sync/);
   assert.doesNotMatch(english, /every 30 min/);
 });
 

@@ -763,7 +763,7 @@ export function computeBoardBreakdowns(leaderboard = [], metric = 'total') {
       };
 
       const MODEL_AGNOSTIC_TOOLS = new Set([
-        'cursor', 'cherry', 'kimi', 'openclaw', 'hermes', 'qorder', 'workbuddy',
+        'cursor', 'cherry', 'kimi', 'openclaw', 'hermes', 'qorder', 'workbuddy', 'windsurf', 'copilot', 'aider',
       ]);
       const isModelAgnostic = MODEL_AGNOSTIC_TOOLS.has(String(tool || '').toLowerCase());
 

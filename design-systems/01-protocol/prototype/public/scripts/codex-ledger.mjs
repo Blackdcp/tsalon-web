@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -110,12 +110,14 @@ const CANONICAL_MODELS = new Set([
   'gpt-5.3-codex', 'gpt-5.2-codex', 'gpt-5.2', 'gpt-5.1-codex', 'gpt-5.1',
   'gpt-5-codex', 'gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'codex-mini',
   'gpt-4.1', 'gpt-4.1-mini', 'gpt-4o', 'o3', 'o4-mini',
+  'claude-opus-5-6', 'claude-sonnet-5-6',
   'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-5', 'claude-sonnet-5',
   'claude-opus-4-8', 'claude-sonnet-4-8', 'claude-opus-4-7', 'claude-sonnet-4-7',
   'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-opus-4-5', 'claude-sonnet-4-5', 'claude-haiku-4-5',
   'claude-opus-4', 'claude-sonnet-4', 'claude-3-7-sonnet', 'claude-3-5-haiku',
-  'gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen-tiered', 'gemini-4-hydrogen',
+  'gemini-helium', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen-tiered', 'gemini-4-hydrogen',
   'gemini-3.5-pro', 'gemini-3.5-flash', 'gemini-3-pro', 'gemini-3-flash', 'gemini-2.5-flash',
+  'deepseek-v4.1-flash', 'deepseek-v4.1-flash-offpeak',
   'deepseek-v4-pro', 'deepseek-v4', 'deepseek-flash', 'deepseek-chat', 'deepseek-reasoner', 'grok-4', 'grok-3',
 ]);
 const MODEL_PREFIX_MAP = Object.freeze([
@@ -132,6 +134,8 @@ const MODEL_PREFIX_MAP = Object.freeze([
   ['gpt-5-codex', 'gpt-5-codex'], ['gpt-5-mini', 'gpt-5-mini'], ['gpt-5-nano', 'gpt-5-nano'], ['gpt-5', 'gpt-5'],
   ['codex-mini', 'codex-mini'], ['gpt-4.1-mini', 'gpt-4.1-mini'], ['gpt-4.1', 'gpt-4.1'], ['gpt-4o', 'gpt-4o'],
   ['o4-mini', 'o4-mini'], ['o3', 'o3'],
+  ['claude-opus-5-6', 'claude-opus-5-6'], ['claude-opus-5.6', 'claude-opus-5-6'],
+  ['claude-sonnet-5-6', 'claude-sonnet-5-6'], ['claude-sonnet-5.6', 'claude-sonnet-5-6'],
   ['claude-opus-5-5', 'claude-opus-5-5'], ['claude-opus-5.5', 'claude-opus-5-5'],
   ['claude-sonnet-5-5', 'claude-sonnet-5-5'], ['claude-sonnet-5.5', 'claude-sonnet-5-5'],
   ['claude-opus-5', 'claude-opus-5'], ['claude-sonnet-5', 'claude-sonnet-5'],
@@ -149,11 +153,14 @@ const MODEL_PREFIX_MAP = Object.freeze([
   ['claude-3-5-sonnet', 'claude-3-5-sonnet'], ['claude-3.5-sonnet', 'claude-3-5-sonnet'],
   ['claude-3-5-haiku', 'claude-3-5-haiku'], ['claude-3.5-haiku', 'claude-3-5-haiku'],
   ['claude-fable-5', 'claude-fable-5'],
+  ['gemini-4-helium', 'gemini-helium'], ['gemini-helium', 'gemini-helium'],
   ['gemini-4-neon', 'gemini-4-neon'], ['gemini-4-carbon', 'gemini-4-carbon'],
   ['gemini-4-hydrogen-tiered', 'gemini-4-hydrogen-tiered'], ['gemini-4-hydrogen', 'gemini-4-hydrogen'],
   ['gemini-3.5-pro', 'gemini-3.5-pro'], ['gemini-3.5-flash', 'gemini-3.5-flash'],
   ['gemini-3-pro', 'gemini-3-pro'], ['gemini-3-flash', 'gemini-3-flash'],
   ['gemini-2.5-pro', 'gemini-2.5-pro'], ['gemini-2.5-flash', 'gemini-2.5-flash'],
+  ['deepseek-v4.1-flash-offpeak', 'deepseek-v4.1-flash-offpeak'],
+  ['deepseek-v4.1-flash', 'deepseek-v4.1-flash'], ['deepseek-v4-1-flash', 'deepseek-v4.1-flash'],
   ['deepseek-v4-pro', 'deepseek-v4-pro'], ['deepseek-v4', 'deepseek-v4'], ['deepseek-flash', 'deepseek-flash'],
   ['deepseek-reasoner', 'deepseek-reasoner'], ['deepseek-r1', 'deepseek-reasoner'],
   ['deepseek-chat', 'deepseek-chat'], ['deepseek-v3', 'deepseek-chat'],
@@ -161,7 +168,9 @@ const MODEL_PREFIX_MAP = Object.freeze([
 ]);
 const MODEL_ALIASES = Object.freeze({
   antigravity: 'gemini-2.5-pro',
+  gemini: 'gemini-2.5-pro',
   claude: 'claude-3-5-sonnet',
+  opencode: 'claude-3-5-sonnet',
   codex: 'gpt-5.6-sol',
   codex_proxy: 'gpt-5.6-sol',
   cursor: 'gpt-5.6-sol',
@@ -481,13 +490,117 @@ function safeRealpath(target) {
   try { return fs.realpathSync(target); } catch { return path.resolve(target); }
 }
 
+let _cachedWindowsDrives = null;
+function getWindowsSecondaryDrives() {
+  if (_cachedWindowsDrives) return _cachedWindowsDrives;
+  const drives = [];
+  if (process.platform === 'win32') {
+    for (let code = 68; code <= 90; code++) { // D: through Z:
+      const root = `${String.fromCharCode(code)}:\\`;
+      try {
+        if (fs.statSync(root).isDirectory()) drives.push(root);
+      } catch {}
+    }
+  }
+  _cachedWindowsDrives = drives;
+  return drives;
+}
+
+let _cachedWslHomes = null;
+function getRunningWslHomes() {
+  if (_cachedWslHomes) return _cachedWslHomes;
+  const homes = [];
+  if (process.platform === 'win32') {
+    try {
+      // Only query currently running WSL2 distros so probing \\wsl.localhost
+      // never cold-starts a stopped VM or hangs on machines without WSL.
+      const raw = execFileSync('wsl.exe', ['-l', '--running', '-q'], {
+        timeout: 900,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+      const decoded = raw.includes(0) ? raw.toString('utf16le') : raw.toString('utf8');
+      const distros = decoded
+        .replace(/^\uFEFF/, '')
+        .split(/\r?\n/)
+        .map((s) => s.replace(/\0/g, '').trim())
+        .filter(Boolean);
+      for (const distro of distros) {
+        const homeBase = `\\\\wsl.localhost\\${distro}\\home`;
+        try {
+          for (const entry of fs.readdirSync(homeBase, { withFileTypes: true })) {
+            if (entry.isDirectory()) homes.push(path.join(homeBase, entry.name));
+          }
+        } catch {}
+        const rootHome = `\\\\wsl.localhost\\${distro}\\root`;
+        try {
+          if (fs.statSync(rootHome).isDirectory()) homes.push(rootHome);
+        } catch {}
+      }
+    } catch {}
+  }
+  _cachedWslHomes = homes;
+  return homes;
+}
+
+export function isTempDirectoryPath(target) {
+  if (!target || typeof target !== 'string') return false;
+  const realTarget = safeRealpath(target).toLowerCase();
+  const realTmp = safeRealpath(os.tmpdir()).toLowerCase();
+  const tmpPrefix = realTmp.endsWith(path.sep) ? realTmp : `${realTmp}${path.sep}`;
+  return realTarget === realTmp || realTarget.startsWith(tmpPrefix);
+}
+
+/**
+ * Discover non-default secondary drive and running-WSL2 tool directories on
+ * Windows without slow recursive disk walks. Automatically stays inert when
+ * `home` is an isolated test temp directory unless `options.autoDiscover` or
+ * explicit `driveRoots`/`wslHomes` overrides are passed.
+ */
+export function discoverExtraToolRoots(home, relPaths = [], options = {}) {
+  if (process.env.TSALON_DISABLE_AUTO_DISCOVERY === '1') return [];
+  const hasExplicitRoots = Array.isArray(options.driveRoots) || Array.isArray(options.wslHomes);
+  const isRealHome = !isTempDirectoryPath(home)
+    && safeRealpath(home).toLowerCase() === safeRealpath(os.homedir()).toLowerCase();
+  if (!hasExplicitRoots && !options.autoDiscover && !(process.platform === 'win32' && isRealHome)) {
+    return [];
+  }
+  const drives = Array.isArray(options.driveRoots) ? options.driveRoots : getWindowsSecondaryDrives();
+  const wslHomes = Array.isArray(options.wslHomes) ? options.wslHomes : getRunningWslHomes();
+  const found = [];
+  const seen = new Set();
+  const pushIfDir = (candidate) => {
+    try {
+      if (!fs.statSync(candidate).isDirectory()) return;
+      const real = safeRealpath(candidate);
+      const key = process.platform === 'win32' ? real.toLowerCase() : real;
+      if (seen.has(key)) return;
+      seen.add(key);
+      found.push(candidate);
+    } catch {}
+  };
+  for (const drive of drives) {
+    for (const rel of relPaths) {
+      pushIfDir(path.join(drive, rel));
+    }
+  }
+  for (const wHome of wslHomes) {
+    for (const rel of relPaths) {
+      if (rel.startsWith('.')) pushIfDir(path.join(wHome, rel));
+    }
+  }
+  return found;
+}
+
 export function resolveCodexRoots(home, options = {}) {
   const config = readTsalonConfig(home);
+  const autoDiscovered = discoverExtraToolRoots(home, ['.codex', 'codex'], options);
   const candidates = [
     path.join(home, '.codex'),
     ...(process.env.CODEX_HOME ? [process.env.CODEX_HOME] : []),
     ...splitEnvDirs(process.env.TSALON_CODEX_DIRS),
     ...(Array.isArray(config.codexDirs) ? config.codexDirs : []),
+    ...autoDiscovered,
     ...(Array.isArray(options.extraCodexDirs) ? options.extraCodexDirs : []),
   ];
   const seen = new Set();
@@ -1011,7 +1124,7 @@ export async function scanCodexLedger(home, options = {}) {
   let cacheVersion = 0;
   try {
     const cache = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-    if ([6, 7, 8, 9, 10].includes(cache?.version) && cache.files && typeof cache.files === 'object') {
+    if ([6, 7, 8, 9, 10, 11].includes(cache?.version) && cache.files && typeof cache.files === 'object') {
       cacheVersion = cache.version;
       cachedFiles = cache.files;
     }
@@ -1029,7 +1142,7 @@ export async function scanCodexLedger(home, options = {}) {
     const filePath = files[index];
     const relativePath = path.relative(primarySessionsDir, filePath);
     const sourceKey = hash(`codex-session-cache-v10|${safeRealpath(filePath)}`);
-    const rawCached = cacheVersion === 10 ? cachedFiles[sourceKey]
+    const rawCached = cacheVersion >= 10 ? cachedFiles[sourceKey]
       : cacheVersion === 9 ? cachedFiles[hash(`codex-session-cache-v9|${relativePath}`)]
       : cacheVersion === 8 ? cachedFiles[hash(`codex-session-cache-v8|${relativePath}`)]
       : cacheVersion === 7 ? cachedFiles[hash(`codex-session-cache-v7|${relativePath}`)]
@@ -1040,11 +1153,11 @@ export async function scanCodexLedger(home, options = {}) {
       size: Number(rawCached?.size) || 0,
       mtimeMs: Number(rawCached?.mtimeMs) || 0,
       records: cachedRecords,
-      // Reparse pre-v8 caches always, and reparse v8/v9 caches whose models were
-      // previously collapsed to `unknown` so GPT-6 / newer canonical models recover.
+      // Reparse pre-v8 caches always, and reparse v8..v10 caches whose models were
+      // previously collapsed to `unknown` so GPT-6 / Claude 5.6 / Gemini Helium recover.
       needsReparse: Boolean(
         cacheVersion < 8
-        || (cacheVersion <= 9 && hasUnknownModel)
+        || (cacheVersion <= 10 && hasUnknownModel)
         || rawCached?.needsReparse
         || cachedCountersNeedRepair(rawCached?.records),
       ),
@@ -1108,7 +1221,7 @@ export async function scanCodexLedger(home, options = {}) {
   try {
     fs.mkdirSync(cacheDir, { recursive: true });
     const temporary = `${cachePath}.tmp`;
-    fs.writeFileSync(temporary, JSON.stringify({ version: 10, files: nextCachedFiles }));
+    fs.writeFileSync(temporary, JSON.stringify({ version: 11, files: nextCachedFiles }));
     fs.renameSync(temporary, cachePath);
   } catch {}
   const existingFileCount = Math.max(0, files.length - deletedCount);

@@ -30,10 +30,10 @@ if ($uninstall) {
 
 # Level-1 cooldown for scheduled background runs: exit BEFORE downloading any
 # scripts or launching Node when still inside cooldown/backoff window AND
-# scheduler is already migrated to v4 (never suppress a pending v3->v4 repair).
+# scheduler is already migrated to v5 (never suppress a pending v4->v5 repair).
 $nextSyncPath = Join-Path $tsalonDir "next-sync-after"
-$scheduleV4Path = Join-Path $tsalonDir "schedule-v4"
-if ($scheduledRun -and (Test-Path -LiteralPath $scheduleV4Path) -and (Test-Path -LiteralPath $nextSyncPath)) {
+$scheduleV5Path = Join-Path $tsalonDir "schedule-v5"
+if ($scheduledRun -and (Test-Path -LiteralPath $scheduleV5Path) -and (Test-Path -LiteralPath $nextSyncPath)) {
     try {
         $nextEpoch = [long](Get-Content -LiteralPath $nextSyncPath -TotalCount 1 -ErrorAction Stop).Trim()
         $nowEpoch = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
@@ -104,10 +104,10 @@ $sqlWasmPath = Join-Path $tsalonDir "sql-wasm.wasm"
 $logPath     = Join-Path $tsalonDir "agent.log"
 $runLockPath = Join-Path $tsalonDir "agent-run.lock"
 $runLockOwnerPath = Join-Path $runLockPath "pid"
-$scheduleVersionPath = Join-Path $tsalonDir "schedule-v4"
+$scheduleVersionPath = Join-Path $tsalonDir "schedule-v5"
 
-function Test-ScheduleV4 {
-    try { return (Get-Content -LiteralPath $scheduleVersionPath -Raw -ErrorAction Stop).Trim() -eq '4' } catch { return $false }
+function Test-ScheduleV5 {
+    try { return (Get-Content -LiteralPath $scheduleVersionPath -Raw -ErrorAction Stop).Trim() -eq '5' } catch { return $false }
 }
 
 function Acquire-RunLock {
@@ -159,7 +159,7 @@ try {
 
 # ---------- register scheduled task only on explicit -install or legacy scheduled upgrade ----------
 # One-shot runs and -dryRun never silently install a background task.
-if (-not $dryRun -and ($install -or ($scheduledRun -and -not (Test-ScheduleV4)))) {
+if (-not $dryRun -and ($install -or ($scheduledRun -and -not (Test-ScheduleV5)))) {
     $taskName = "TSalonTokenAgent"
     $safeHost = $host_url -replace "'", "''"
     if ($token) {
@@ -180,13 +180,14 @@ WScript.Quit exitCode
     [System.IO.File]::WriteAllText($runnerPath, $vbs, [Text.Encoding]::ASCII)
     $action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument ('"' + $runnerPath + '"')
     $triggerLogon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-    $triggerDaily = New-ScheduledTaskTrigger -Daily -At "09:17"
+    $triggerMorning = New-ScheduledTaskTrigger -Daily -At "09:17"
+    $triggerEvening = New-ScheduledTaskTrigger -Daily -At "21:17"
     $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 15) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
     try {
-        Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($triggerLogon, $triggerDaily) -Principal $principal -Settings $settings -Force -ErrorAction Stop | Out-Null
-        Set-Content -LiteralPath $scheduleVersionPath -Value '4' -NoNewline -Encoding Ascii -Force
-        Write-Host "[OK] Scheduled task '$taskName' registered (at login + daily at 09:17)." -ForegroundColor Green
+        Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($triggerLogon, $triggerMorning, $triggerEvening) -Principal $principal -Settings $settings -Force -ErrorAction Stop | Out-Null
+        Set-Content -LiteralPath $scheduleVersionPath -Value '5' -NoNewline -Encoding Ascii -Force
+        Write-Host "[OK] Scheduled task '$taskName' registered (at login + daily at 09:17 and 21:17)." -ForegroundColor Green
     } catch {
         Write-Host "[WARN] Could not register scheduled task: $_" -ForegroundColor Yellow
         Write-Host "   The scan will continue; re-run this command to retry auto-start setup." -ForegroundColor Yellow
@@ -194,7 +195,7 @@ WScript.Quit exitCode
 }
 
 if ($registerOnly) {
-    Write-Host "[OK] Auto-sync registration complete (at login + daily at 09:17)." -ForegroundColor Green
+    Write-Host "[OK] Auto-sync registration complete (at login + daily at 09:17 and 21:17)." -ForegroundColor Green
     exit 0
 }
 

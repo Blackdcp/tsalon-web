@@ -5,7 +5,7 @@
 ## 安全与隐私原则（执行前与汇报时保持透明）
 
 1. **明文可读脚本，拒绝 `curl | bash` / `irm | iex`**：请先下载明文可读脚本到 `~/.tsalon/`，你和用户均可在运行前直接审阅源码。
-2. **只读聚合计数，绝不触碰隐私**：脚本仅汇总本地 AI 工具（Codex、Claude Code、Antigravity、Cursor、Cherry Studio、WorkBuddy 等）的聚合 Token 计数与模型 ID，**永远不读取或上传源代码、文件路径、对话 Prompt、环境变量或密钥**。
+2. **只读聚合计数，绝不触碰隐私**：脚本仅汇总本地 AI 工具（Codex、Claude Code、Antigravity、Cursor、Gemini CLI、OpenCode、Windsurf、GitHub Copilot、Aider、Cherry Studio、WorkBuddy 等）的聚合 Token 计数与模型 ID，**永远不读取或上传源代码、文件路径、对话 Prompt、环境变量或密钥**。
 3. **先本地体检，经用户回复确认后再上榜与配置自动更新**：第 1 轮先运行只读 `--dry-run`（零上传、不装后台）；只有在用户明确回复昵称确认后，才执行上榜与定时任务注册。
 4. **凭证不进对话上下文**：`--join --name="昵称"` 将上传凭证私密保存在本机 `~/.tsalon/credentials.json`（权限 `0600`），**绝不回显到终端或对话记录**；定时任务也直接复用该本地凭证，命令行与计划任务中均不出现 Token。
 5. **可随时一键关闭**：每日自动同步采用本地冷却 + 内容指纹节流（没用 AI 时 0 网络请求），用户随时说一句「关闭 TokenRank 自动同步」即可一键彻底卸载。
@@ -51,7 +51,7 @@ node --no-warnings "$HOME/.tsalon/agent.mjs" --dry-run
 4. **明确告知隐私状态**：目前纯本地计算，**尚未上传任何数据，也未安装任何定时任务**。
 5. **在结尾一次性清晰引导用户回复昵称即可同时完成上榜 + 每日自动更新**：
    - 如果体检输出显示 `TokenRank Profile: Not joined yet`，请在结尾这样引导：
-     > 🏆 **想直接上 T Salon 排行榜并开启每天 09:17 自动刷新吗？**
+     > 🏆 **想直接上 T Salon 排行榜并开启每天 09:17 / 21:17 自动刷新吗？**
      > - 免注册、不用登 GitHub、没写代码时 0 联网，随时回一句「关闭自动同步」可一键卸载。
      > 👉 **直接回复你想展示的昵称**（2–24 字，比如：`阿明` 或 `Alex`），我就一次性帮你 **免登录上榜 + 开启每天自动更新** 并把个人战报页发给你！
      > *(如果只想单次上榜不装定时任务，回复 `昵称，仅单次`；暂时不上榜回 `先不上` 即可。)*
@@ -73,7 +73,7 @@ node --no-warnings "$HOME/.tsalon/agent.mjs" --join --name="阿明"
 ```
 *(若为已上榜老用户仅刷新排名，改为 `node --no-warnings "$HOME/.tsalon/agent.mjs" --sync`)*
 
-#### 2B. 顺手开启每日 09:17 + 开机自动同步（除非用户明确说「仅单次」）
+#### 2B. 顺手开启每日 09:17 / 21:17 + 开机自动同步（除非用户明确说「仅单次」）
 
 只要用户没有明确要求「仅单次 / 不装定时任务」，立即下载可读的安装脚本到 `~/.tsalon/` 并执行一次无 Token 注册（复用刚保存的 `~/.tsalon/credentials.json`，1 秒完成、不重复上传）：
 
@@ -92,7 +92,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $p -install -registerOnly
 
 **全部完成后，给用户一个清晰有仪式感的收尾回复**：
 1. 恭喜上榜，展示终端返回的 **个人专属数据看板链接**（`https://www.tsalon.tech/tokenrank/user/<userId>/`）和 **T Salon 全站排行榜链接**（`https://www.tsalon.tech/tokenrank/`，含开发者榜 / 工具榜 / 模型榜与海报分享）。
-2. 明确告知自动同步状态：“✅ 已为你开启每天 09:17 + 开机静默自动刷新（当天没用 AI 时 0 请求），你的近 7 天榜单和连续活跃天数以后会自动保鲜！”
+2. 明确告知自动同步状态：“✅ 已为你开启每天 09:17 / 21:17 + 开机静默自动刷新（当天没用 AI 时 0 请求），你的近 7 天榜单和连续活跃天数以后会自动保鲜！”
 3. 附一句退路：“随时想取消，对我说一句「关闭 TokenRank 自动同步」就行；如需绑定 GitHub 头像或多设备合并，随时访问 `https://www.tsalon.tech/tokenrank/connect/`。”
 
 ---

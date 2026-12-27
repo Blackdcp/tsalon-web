@@ -5,7 +5,7 @@ This guide helps AI coding assistants (Antigravity, Claude Code, Codex, Cursor, 
 ## Safety & Transparency Commitments
 
 1. **Readable scripts — no `curl | bash` or `irm | iex`**: Download plain Node.js ESM and installer scripts into `~/.tsalon/` first so you and the user can inspect them freely.
-2. **Aggregate counts only — zero source/prompt leakage**: Only aggregate token counts and model IDs from local AI tools (Codex, Claude Code, Antigravity, Cursor, Cherry Studio, WorkBuddy, etc.) are read. **Source code, file paths, prompts, env vars, and secrets never leave the device.**
+2. **Aggregate counts only — zero source/prompt leakage**: Only aggregate token counts and model IDs from local AI tools (Codex, Claude Code, Antigravity, Cursor, Gemini CLI, OpenCode, Windsurf, GitHub Copilot, Aider, Cherry Studio, WorkBuddy, etc.) are read. **Source code, file paths, prompts, env vars, and secrets never leave the device.**
 3. **Read-only local checkup first, consent-gated join + auto-sync second**: Always run read-only `--dry-run` first (zero upload, no background task). Only upload and register daily auto-sync after the user replies with a display nickname confirming they want to proceed.
 4. **Credentials stay out of chat and CLI args**: `--join --name="<nickname>"` saves the upload token privately to `~/.tsalon/credentials.json` (`0600`) and **never prints it to stdout or chat**. The daily scheduler reuses that local credential file without embedding any token in commands.
 5. **One-message uninstall anytime**: Daily sync uses local cooldown + content-fingerprint throttling (zero requests on idle days) and can be removed anytime with `--uninstall` / `-uninstall`.
@@ -51,7 +51,7 @@ Reply with a friendly, concise summary in plain English:
 4. Reassure the user that **nothing has been uploaded and no background task has been installed yet**.
 5. **Close with a single-reply prompt covering BOTH joining and daily auto-sync**:
    - If `TokenRank Profile: Not joined yet`:
-     > 🏆 **Ready to join T Salon TokenRank with daily 09:17 auto-updates?**
+     > 🏆 **Ready to join T Salon TokenRank with twice-daily 09:17 & 21:17 auto-updates?**
      > - No signup, no GitHub required, zero requests on idle days, removable anytime with one message.
      > 👉 **Just reply with your display nickname** (2–24 chars, e.g. `Alex`) and I'll publish your stats + enable daily auto-sync and send your dashboard link!
      > *(Prefer one-shot only without daily sync? Reply `Alex, one-shot only` — or reply `skip` to stay local.)*
@@ -71,7 +71,7 @@ node --no-warnings "$HOME/.tsalon/agent.mjs" --join --name="Alex"
 ```
 *(Or `--sync` for returning users.)*
 
-#### 2B. Register Daily 09:17 + Login Auto-Sync (unless the user asked for one-shot only)
+#### 2B. Register Twice-Daily 09:17 & 21:17 + Login Auto-Sync (unless the user asked for one-shot only)
 
 **macOS / Linux:**
 ```bash
@@ -88,7 +88,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $p -install -registerOnly
 
 Congratulate the user and share:
 1. Their clickable **personal dashboard URL** (`https://www.tsalon.tech/en/tokenrank/user/<userId>/`) and **leaderboard URL** (`https://www.tsalon.tech/en/tokenrank/`).
-2. Confirmation that daily 09:17 + login auto-sync is active (zero requests on idle days) and can be disabled anytime by saying *"disable TokenRank auto-sync"*.
+2. Confirmation that twice-daily 09:17 & 21:17 + login auto-sync is active (zero requests on idle days) and can be disabled anytime by saying *"disable TokenRank auto-sync"*.
 3. Optional GitHub linking note (`https://www.tsalon.tech/en/tokenrank/connect/`) for avatar sync & multi-machine merging.
 
 ---

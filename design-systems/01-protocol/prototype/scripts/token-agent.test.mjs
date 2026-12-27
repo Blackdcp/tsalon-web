@@ -15,12 +15,12 @@ test('server-required schedule version upgrades only an already-installed legacy
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
 
   // One-shot users without any installed scheduler must NEVER auto-install a daemon.
-  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), false);
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 5 }, home), false);
   fs.mkdirSync(path.join(home, '.tsalon'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v3'), '3');
-  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), true);
   fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v4'), '4');
-  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), false);
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 5 }, home), true);
+  fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v5'), '5');
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 5 }, home), false);
 });
 
 function tempHome() {

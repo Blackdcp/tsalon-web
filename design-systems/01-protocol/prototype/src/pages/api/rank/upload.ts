@@ -17,7 +17,7 @@ import {
   sbStoreAccountAuditWithTimeout,
 } from '../../../lib/supabase-store.ts';
 
-const REQUIRED_SCHEDULE_VERSION = 4;
+const REQUIRED_SCHEDULE_VERSION = 5;
 
 export const prerender = false;
 

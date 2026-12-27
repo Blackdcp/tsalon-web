@@ -483,7 +483,7 @@ export async function updateTokenUsageWithRedis(
 
   const modelFor = (tool: string): string => {
     if (tool === 'cursor' || tool === 'codex' || tool === 'codex_proxy') return 'gpt-5.6-sol';
-    if (tool === 'antigravity') return 'gemini-2.5-pro';
+    if (tool === 'antigravity' || tool === 'gemini') return 'gemini-2.5-pro';
     if (tool === 'claude') return 'claude-3-5-sonnet';
     return 'unknown';
   };

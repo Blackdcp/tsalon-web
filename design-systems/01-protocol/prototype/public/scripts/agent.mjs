@@ -11,17 +11,17 @@ import { createHash, randomUUID } from 'crypto';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { spawn } from 'child_process';
-import { sendUploadPayload, normalizeCodexUsage, normalizeCachedModelId, readOfficialCodexAudit, readTsalonConfig, resolveCodexRoots, scanCodexLedger } from './codex-ledger.mjs';
+import { discoverExtraToolRoots, isTempDirectoryPath, sendUploadPayload, normalizeCodexUsage, normalizeCachedModelId, readOfficialCodexAudit, readTsalonConfig, resolveCodexRoots, scanCodexLedger } from './codex-ledger.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const AGENT_VERSION = 12;
+const AGENT_VERSION = 13;
 const MAX_WASM_DB_BYTES = 256 * 1024 * 1024;
 const SCHEDULED_COOLDOWN_SECONDS = 6 * 3600;
 
 function hasInstalledScheduler(home = os.homedir()) {
   const tsalonDir = path.join(home, '.tsalon');
-  for (const marker of ['schedule-v1', 'schedule-v2', 'schedule-v3', 'schedule-v4', 'run-agent.sh', 'run-agent-hidden.vbs']) {
+  for (const marker of ['schedule-v1', 'schedule-v2', 'schedule-v3', 'schedule-v4', 'schedule-v5', 'run-agent.sh', 'run-agent-hidden.vbs']) {
     if (fileExists(path.join(tsalonDir, marker))) return true;
   }
   if (fileExists(path.join(home, 'Library', 'LaunchAgents', 'tech.tsalon.token-agent.plist'))) return true;
@@ -339,6 +339,12 @@ function safeRealpath(target) {
   try { return fs.realpathSync(target); } catch { return path.resolve(target); }
 }
 
+function scopedEnvDir(envVal, home) {
+  if (!envVal || typeof envVal !== 'string') return '';
+  if (isTempDirectoryPath(home) && !isTempDirectoryPath(envVal)) return '';
+  return envVal;
+}
+
 function uniqueResolvedDirs(candidates) {
   const seen = new Set();
   const out = [];
@@ -369,6 +375,35 @@ function formatTokens(total, inp = 0, out = 0, cacheRead = 0, cacheWrite = 0) {
     cache_read: Math.floor(cacheRead),
     cache_write: Math.floor(cacheWrite),
   };
+}
+
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isSqliteBusyError(err) {
+  return /SQLITE_BUSY|SQLITE_LOCKED|database is locked|database table is locked|EBUSY/i.test(
+    String(err?.message || err?.errstr || err || ''),
+  );
+}
+
+// Convert numeric epoch (seconds or ms) or ISO date string into a Beijing
+// (UTC+8) calendar date string (YYYY-MM-DD), or null if invalid/out-of-range.
+function extractDateFromValue(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    let ms = value;
+    if (ms > 1_500_000_000 && ms < 2_600_000_000) ms *= 1000;
+    if (ms < 1_500_000_000_000 || ms > 2_600_000_000_000) return null;
+    return beijingDateStr(new Date(ms).toISOString());
+  }
+  const str = String(value).trim();
+  if (!str) return null;
+  if (/^\d{10,13}$/.test(str)) {
+    return extractDateFromValue(Number(str));
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  return beijingDateStr(str);
 }
 
 // Bucket an ISO timestamp into a Beijing (UTC+8) calendar date string.
@@ -536,16 +571,18 @@ function estimateTokensFromDirs(dirs, exts) {
 // ---------------------------------------------------------------------------
 // Cursor (SQLite state.vscdb — both legacy ItemTable & Cursor 0.45+ cursorDiskKV)
 // ---------------------------------------------------------------------------
-function resolveCursorDbPaths(home) {
+function resolveCursorDbPaths(home, options = {}) {
   const config = readTsalonConfig(home);
+  const appData = scopedEnvDir(process.env.APPDATA, home);
   const candidates = [
     path.join(home, 'Library', 'Application Support', 'Cursor', 'User', 'globalStorage', 'state.vscdb'),
     path.join(home, '.config', 'Cursor', 'User', 'globalStorage', 'state.vscdb'),
-    ...(process.env.APPDATA ? [path.join(process.env.APPDATA, 'Cursor', 'User', 'globalStorage', 'state.vscdb')] : []),
+    ...(appData ? [path.join(appData, 'Cursor', 'User', 'globalStorage', 'state.vscdb')] : []),
   ];
   const extraDirs = [
     ...splitEnvPathList(process.env.TSALON_CURSOR_DIRS),
     ...(Array.isArray(config.cursorDirs) ? config.cursorDirs : []),
+    ...discoverExtraToolRoots(home, [path.join('.config', 'Cursor'), 'Cursor'], options),
   ];
   for (const dir of extraDirs) {
     if (!dir) continue;
@@ -573,29 +610,123 @@ function resolveCursorDbPaths(home) {
   return out;
 }
 
-async function getCursorTokens(home) {
-  const dbPaths = resolveCursorDbPaths(home);
+const CURSOR_TS_REGEX = /"(?:lastUpdatedAt|createdAt|clientStartTime|timestamp|updatedAt|lastSendTime)"\s*:\s*(?:(\d{10,13})|"([^"]{10,40})")/;
+
+function extractCursorRowDay(valStr) {
+  if (!valStr || valStr.length < 12) return null;
+  const match = CURSOR_TS_REGEX.exec(valStr);
+  if (!match) return null;
+  return extractDateFromValue(match[1] ? Number(match[1]) : match[2]);
+}
+
+async function getCursorTokens(home, options = {}) {
+  const dbPaths = resolveCursorDbPaths(home, options);
   let tokens = 0;
+  let datedTokensTotal = 0;
+  const dayBytes = Object.create(null); // YYYY-MM-DD -> chars
+  const ns = await getNodeSqlite();
+
   for (const p of dbPaths) {
-    try {
-      const rows = await queryRows(p, "SELECT value FROM ItemTable WHERE key LIKE '%chat%' OR key LIKE '%history%'");
-      for (const row of rows) {
-        if (row[0]) tokens += Math.floor(String(row[0]).length / 3);
+    let usedNative = false;
+    if (ns && ns.DatabaseSync) {
+      let db;
+      try {
+        db = new ns.DatabaseSync(p, { readOnly: true });
+        try { db.exec('PRAGMA busy_timeout = 500'); } catch {}
+        usedNative = true;
+
+        try {
+          const itemStmt = db.prepare("SELECT value FROM ItemTable WHERE key LIKE '%chat%' OR key LIKE '%history%'");
+          for (const row of itemStmt.iterate()) {
+            if (row?.value) tokens += Math.floor(String(row.value).length / 3);
+          }
+        } catch {}
+
+        // Cursor 0.45+ stores chat & composer messages in cursorDiskKV under
+        // `bubbleId:<compId>:<bubbleId>` and `composerData:<compId>`. Stream
+        // via .iterate() to keep memory O(1) while extracting per-day dates.
+        try {
+          const hasKv = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cursorDiskKV' LIMIT 1").get();
+          if (hasKv) {
+            const composerDayMap = new Map();
+            const pendingCompBytes = new Map();
+            let kvBytes = 0;
+            const kvStmt = db.prepare("SELECT key, value FROM cursorDiskKV WHERE key LIKE 'bubbleId:%' OR key LIKE 'composerData:%'");
+            for (const row of kvStmt.iterate()) {
+              const rawKey = typeof row?.key === 'string' ? row.key : '';
+              const valStr = row?.value === null || row?.value === undefined
+                ? ''
+                : (Buffer.isBuffer(row.value) ? row.value.toString('utf8') : String(row.value));
+              if (!valStr) continue;
+              const len = valStr.length;
+              kvBytes += len;
+              const day = extractCursorRowDay(valStr);
+              if (rawKey.startsWith('composerData:')) {
+                const compId = rawKey.slice('composerData:'.length);
+                if (day) {
+                  composerDayMap.set(compId, day);
+                  dayBytes[day] = (dayBytes[day] || 0) + len;
+                }
+              } else if (rawKey.startsWith('bubbleId:')) {
+                const rest = rawKey.slice('bubbleId:'.length);
+                const colon = rest.indexOf(':');
+                const compId = colon >= 0 ? rest.slice(0, colon) : rest;
+                if (day) {
+                  dayBytes[day] = (dayBytes[day] || 0) + len;
+                  if (compId && !composerDayMap.has(compId)) composerDayMap.set(compId, day);
+                } else if (compId) {
+                  pendingCompBytes.set(compId, (pendingCompBytes.get(compId) || 0) + len);
+                }
+              }
+            }
+            for (const [compId, pendingLen] of pendingCompBytes.entries()) {
+              const fallbackDay = composerDayMap.get(compId);
+              if (fallbackDay) {
+                dayBytes[fallbackDay] = (dayBytes[fallbackDay] || 0) + pendingLen;
+              }
+            }
+            if (kvBytes > 0) tokens += Math.floor(kvBytes / 3);
+          }
+        } catch {}
+      } catch {
+        usedNative = false;
+      } finally {
+        try { db?.close(); } catch {}
       }
-    } catch {}
-    // Cursor 0.45+ moved chat & composer messages from ItemTable to cursorDiskKV
-    // under `bubbleId:*` and `composerData:*`. Sum lengths directly inside SQLite
-    // to keep memory O(1) even on multi-hundred-MB state.vscdb files.
-    try {
-      const kvRows = await queryRows(
-        p,
-        "SELECT COALESCE(SUM(LENGTH(value)), 0) FROM cursorDiskKV WHERE key LIKE 'bubbleId:%' OR key LIKE 'composerData:%'",
-      );
-      const kvBytes = Number(kvRows?.[0]?.[0]) || 0;
-      if (kvBytes > 0) tokens += Math.floor(kvBytes / 3);
-    } catch {}
+    }
+
+    if (!usedNative) {
+      try {
+        const rows = await queryRows(p, "SELECT value FROM ItemTable WHERE key LIKE '%chat%' OR key LIKE '%history%'");
+        for (const row of rows) {
+          if (row[0]) tokens += Math.floor(String(row[0]).length / 3);
+        }
+      } catch {}
+      try {
+        const kvRows = await queryRows(
+          p,
+          "SELECT COALESCE(SUM(LENGTH(value)), 0) FROM cursorDiskKV WHERE key LIKE 'bubbleId:%' OR key LIKE 'composerData:%'",
+        );
+        const kvBytes = Number(kvRows?.[0]?.[0]) || 0;
+        if (kvBytes > 0) tokens += Math.floor(kvBytes / 3);
+      } catch {}
+    }
   }
-  return formatTokens(tokens);
+
+  const history = {};
+  for (const [day, chars] of Object.entries(dayBytes)) {
+    const dayTokens = Math.floor(chars / 3);
+    if (dayTokens <= 0) continue;
+    datedTokensTotal += dayTokens;
+    history[day] = { cursor: formatTokens(dayTokens) };
+  }
+  const result = formatTokens(tokens);
+  Object.defineProperty(result, '_history', { value: history, enumerable: false });
+  Object.defineProperty(result, '_historyComplete', {
+    value: tokens > 0 && datedTokensTotal > 0 && Math.abs(datedTokensTotal - tokens) <= Object.keys(history).length + 1,
+    enumerable: false,
+  });
+  return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -764,13 +895,14 @@ async function getCodexTokens(home) {
 // (keeping the highest-token final snapshot for that single turn), then SUM
 // across all distinct turns and bucket each turn onto its own Beijing date.
 // ---------------------------------------------------------------------------
-function getClaudeTokens(home) {
+function getClaudeTokens(home, options = {}) {
   const config = readTsalonConfig(home);
   const claudeRoots = uniqueResolvedDirs([
     path.join(home, '.claude'),
     ...(process.env.CLAUDE_CONFIG_DIR ? [process.env.CLAUDE_CONFIG_DIR] : []),
     ...splitEnvPathList(process.env.TSALON_CLAUDE_DIRS),
     ...(Array.isArray(config.claudeDirs) ? config.claudeDirs : []),
+    ...discoverExtraToolRoots(home, ['.claude', 'claude'], options),
   ]);
 
   // --- snapshot fallback (per-project lastTotal*Tokens / legacy usage) ---
@@ -1147,61 +1279,90 @@ async function parseAntigravityConversationDb(dbPath, fileStat) {
   const dbNameHash = sha256Hex(path.basename(dbPath)).slice(0, 12);
 
   if (ns && ns.DatabaseSync) {
-    let db;
-    try {
-      db = new ns.DatabaseSync(dbPath, { readOnly: true });
-      let convDay = null;
+    const retryDelays = [120, 240];
+    for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+      let db;
       try {
-        const tmb = db.prepare('SELECT data FROM trajectory_metadata_blob LIMIT 1').get();
-        convDay = extractAntigravityConvDay(tmb?.data);
-      } catch {}
-      if (!convDay) convDay = fallbackMtimeDay;
+        db = new ns.DatabaseSync(dbPath, { readOnly: true });
+        try { db.exec('PRAGMA busy_timeout = 500'); } catch {}
 
-      let genRows = [];
-      try {
-        genRows = db.prepare('SELECT idx, data FROM gen_metadata').all();
-      } catch {
-        db.close();
-        return entries;
-      }
+        const hasGenTable = db.prepare(
+          "SELECT 1 FROM sqlite_master WHERE type='table' AND name='gen_metadata' LIMIT 1",
+        ).get();
+        if (!hasGenTable) {
+          db.close();
+          return { ok: true, entries: [], skippedLargeWasm: false, walIgnored: false };
+        }
 
-      const { parsedGens, neededSteps } = parseAntigravityGenRows(genRows, dbNameHash);
-      const stepDayMap = new Map();
-      if (neededSteps.size > 0) {
+        let convDay = null;
         try {
-          const stmt = db.prepare('SELECT metadata FROM steps WHERE idx = ?');
-          for (const stepIdx of neededSteps) {
-            const stepRow = stmt.get(stepIdx);
-            const day = extractAntigravityTimestampDay(stepRow?.metadata);
-            if (day) stepDayMap.set(stepIdx, day);
-          }
+          const tmb = db.prepare('SELECT data FROM trajectory_metadata_blob LIMIT 1').get();
+          convDay = extractAntigravityConvDay(tmb?.data);
         } catch {}
-      }
+        if (!convDay) convDay = fallbackMtimeDay;
 
-      for (const g of parsedGens) {
-        const day = (g.firstStep !== null && stepDayMap.get(g.firstStep)) || convDay;
-        if (!day) continue;
-        entries.push([g.reqHash, day, g.netIn, g.out, g.cacheRead, g.model || 'unknown']);
+        const genRows = db.prepare('SELECT idx, data FROM gen_metadata').all();
+        const { parsedGens, neededSteps } = parseAntigravityGenRows(genRows, dbNameHash);
+        const stepDayMap = new Map();
+        if (neededSteps.size > 0) {
+          try {
+            const stmt = db.prepare('SELECT metadata FROM steps WHERE idx = ?');
+            for (const stepIdx of neededSteps) {
+              const stepRow = stmt.get(stepIdx);
+              const day = extractAntigravityTimestampDay(stepRow?.metadata);
+              if (day) stepDayMap.set(stepIdx, day);
+            }
+          } catch {}
+        }
+
+        for (const g of parsedGens) {
+          const day = (g.firstStep !== null && stepDayMap.get(g.firstStep)) || convDay;
+          if (!day) continue;
+          entries.push([g.reqHash, day, g.netIn, g.out, g.cacheRead, g.model || 'unknown']);
+        }
+        db.close();
+        return { ok: true, entries, skippedLargeWasm: false, walIgnored: false };
+      } catch (err) {
+        try { db?.close(); } catch {}
+        entries.length = 0;
+        if (isSqliteBusyError(err) && attempt < retryDelays.length) {
+          await sleepMs(retryDelays[attempt]);
+          continue;
+        }
+        return {
+          ok: false,
+          entries: [],
+          reason: isSqliteBusyError(err) ? 'locked' : 'read_failed',
+          skippedLargeWasm: false,
+          walIgnored: false,
+        };
       }
-      db.close();
-      return entries;
-    } catch {
-      try { db?.close(); } catch {}
     }
   }
 
   // Fallback for Node < 22.5 without built-in node:sqlite: read via sql.js (WASM)
-  if ((fileStat?.size || 0) > MAX_WASM_DB_BYTES) return entries;
+  let walIgnored = false;
+  try {
+    const walSt = fs.statSync(`${dbPath}-wal`);
+    if (walSt.isFile() && walSt.size > 0) walIgnored = true;
+  } catch {}
+  if ((fileStat?.size || 0) > MAX_WASM_DB_BYTES) {
+    return { ok: false, entries: [], reason: 'too_large_for_wasm', skippedLargeWasm: true, walIgnored };
+  }
   const tmp = path.join(os.tmpdir(), `tsalon-ag-${Date.now()}-${Math.random().toString(36).slice(2)}.db`);
   try {
     fs.copyFileSync(dbPath, tmp);
   } catch {
-    return entries;
+    return { ok: false, entries: [], reason: 'copy_failed', skippedLargeWasm: false, walIgnored };
   }
   let wasmDb;
   try {
     const SQL = await getSQL();
     wasmDb = new SQL.Database(fs.readFileSync(tmp));
+    const tableCheck = wasmDb.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='gen_metadata' LIMIT 1");
+    if (!tableCheck?.[0]?.values?.length) {
+      return { ok: true, entries: [], skippedLargeWasm: false, walIgnored };
+    }
     let convDay = null;
     try {
       const tmbRes = wasmDb.exec('SELECT data FROM trajectory_metadata_blob LIMIT 1');
@@ -1209,12 +1370,7 @@ async function parseAntigravityConversationDb(dbPath, fileStat) {
     } catch {}
     if (!convDay) convDay = fallbackMtimeDay;
 
-    let genRes;
-    try {
-      genRes = wasmDb.exec('SELECT idx, data FROM gen_metadata');
-    } catch {
-      return entries;
-    }
+    const genRes = wasmDb.exec('SELECT idx, data FROM gen_metadata');
     const genRows = (genRes?.[0]?.values || []).map(([idx, data]) => ({ idx, data }));
     const { parsedGens, neededSteps } = parseAntigravityGenRows(genRows, dbNameHash);
     const stepDayMap = new Map();
@@ -1239,22 +1395,23 @@ async function parseAntigravityConversationDb(dbPath, fileStat) {
       if (!day) continue;
       entries.push([g.reqHash, day, g.netIn, g.out, g.cacheRead, g.model || 'unknown']);
     }
+    return { ok: true, entries, skippedLargeWasm: false, walIgnored };
   } catch {
-    // ignore invalid/locked DB
+    return { ok: false, entries: [], reason: 'wasm_failed', skippedLargeWasm: false, walIgnored };
   } finally {
     try { wasmDb?.close(); } catch {}
     try { fs.unlinkSync(tmp); } catch {}
   }
-  return entries;
 }
 
-async function getAntigravityTokens(home) {
+async function getAntigravityTokens(home, options = {}) {
   const config = readTsalonConfig(home);
   const roots = uniqueResolvedDirs([
     path.join(home, '.gemini', 'antigravity'),
     ...(process.env.ANTIGRAVITY_HOME ? [process.env.ANTIGRAVITY_HOME] : []),
     ...splitEnvPathList(process.env.TSALON_ANTIGRAVITY_DIRS),
     ...(Array.isArray(config.antigravityDirs) ? config.antigravityDirs : []),
+    ...discoverExtraToolRoots(home, [path.join('.gemini', 'antigravity'), 'antigravity'], options),
   ]);
 
   const dbFiles = [];
@@ -1279,17 +1436,23 @@ async function getAntigravityTokens(home) {
 
   const cacheDir = path.join(home, '.tsalon');
   const cachePath = path.join(cacheDir, 'antigravity-cache-v2.json');
+  const ANTIGRAVITY_CACHE_VERSION = 3;
   let cachedFiles = {};
+  let priorCacheVersion = 0;
   try {
     const parsed = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-    if (parsed?.version === 2 && parsed.files && typeof parsed.files === 'object') {
+    if ((parsed?.version === 2 || parsed?.version === ANTIGRAVITY_CACHE_VERSION) && parsed.files && typeof parsed.files === 'object') {
       cachedFiles = parsed.files;
+      priorCacheVersion = parsed.version;
     }
   } catch {}
 
   const nextCachedFiles = {};
   const dedupedCalls = new Map(); // reqHash -> { day, netIn, out, cacheRead, model }
   let parsedDbCount = 0;
+  let lockedDbCount = 0;
+  let skippedLargeWasmCount = 0;
+  let walIgnoredCount = 0;
 
   for (const dbPath of dbFiles) {
     let stat;
@@ -1306,21 +1469,51 @@ async function getAntigravityTokens(home) {
     } catch {}
     const cacheKey = sha256Hex(`ag-db-v2|${safeRealpath(dbPath)}`);
     const cached = cachedFiles[cacheKey];
-    let entries;
-    if (
+    const statMatches = Boolean(
       cached
       && cached.size === stat.size
       && cached.mtimeMs === stat.mtimeMs
       && (cached.walSize || 0) === walSize
       && (cached.walMtimeMs || 0) === walMtimeMs
-      && Array.isArray(cached.entries)
-    ) {
+      && Array.isArray(cached.entries),
+    );
+    // When migrating cache v2 -> v3 after a model-table update (e.g.
+    // gemini-4-helium, claude-opus-5-6), automatically reparse any cached DB
+    // that still has `unknown` entries so new models recover cleanly.
+    const needsUnknownReparse = statMatches
+      && (priorCacheVersion < ANTIGRAVITY_CACHE_VERSION || cached.schemaVersion !== ANTIGRAVITY_CACHE_VERSION)
+      && cached.entries.some((e) => Array.isArray(e) && (!e[5] || e[5] === 'unknown'));
+
+    let entries;
+    if (statMatches && !needsUnknownReparse) {
       entries = cached.entries;
-      nextCachedFiles[cacheKey] = cached;
+      nextCachedFiles[cacheKey] = { ...cached, schemaVersion: ANTIGRAVITY_CACHE_VERSION };
     } else {
-      entries = await parseAntigravityConversationDb(dbPath, stat);
-      parsedDbCount++;
-      nextCachedFiles[cacheKey] = { size: stat.size, mtimeMs: stat.mtimeMs, walSize, walMtimeMs, entries };
+      const parsed = await parseAntigravityConversationDb(dbPath, stat);
+      if (parsed.skippedLargeWasm) skippedLargeWasmCount++;
+      if (parsed.walIgnored) walIgnoredCount++;
+      if (parsed.ok) {
+        entries = parsed.entries;
+        parsedDbCount++;
+        nextCachedFiles[cacheKey] = {
+          size: stat.size,
+          mtimeMs: stat.mtimeMs,
+          walSize,
+          walMtimeMs,
+          schemaVersion: ANTIGRAVITY_CACHE_VERSION,
+          entries,
+        };
+      } else {
+        // Never overwrite valid prior cached entries with [] when SQLite is
+        // temporarily locked/unreadable; preserve prior cache and retry later.
+        lockedDbCount++;
+        if (cached && Array.isArray(cached.entries)) {
+          entries = cached.entries;
+          nextCachedFiles[cacheKey] = cached;
+        } else {
+          entries = [];
+        }
+      }
     }
     for (const entry of entries) {
       if (!Array.isArray(entry) || entry.length < 5) continue;
@@ -1343,11 +1536,21 @@ async function getAntigravityTokens(home) {
     }
   }
 
-  if (dbFiles.length > 0 && (parsedDbCount > 0 || Object.keys(nextCachedFiles).length !== Object.keys(cachedFiles).length)) {
+  if (skippedLargeWasmCount > 0) {
+    console.warn(`  ⚠ Skipped ${skippedLargeWasmCount} Antigravity DB(s) > 256MB under sql.js fallback (Node ${process.version}). Upgrade to Node 22.5+ for native SQLite support.`);
+  }
+  if (walIgnoredCount > 0) {
+    console.warn(`  ⚠ ${walIgnoredCount} Antigravity DB(s) have active -wal files that sql.js cannot read on Node ${process.version}. Upgrade to Node 22.5+ to capture recent writes.`);
+  }
+  if (lockedDbCount > 0 && skippedLargeWasmCount === 0) {
+    console.warn(`  ⚠ ${lockedDbCount} Antigravity DB(s) were busy/unreadable during scan; preserved prior cache and will retry on next sync.`);
+  }
+
+  if (dbFiles.length > 0 && (parsedDbCount > 0 || priorCacheVersion !== ANTIGRAVITY_CACHE_VERSION || Object.keys(nextCachedFiles).length !== Object.keys(cachedFiles).length)) {
     try {
       fs.mkdirSync(cacheDir, { recursive: true });
       const tmp = `${cachePath}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify({ version: 2, files: nextCachedFiles }));
+      fs.writeFileSync(tmp, JSON.stringify({ version: ANTIGRAVITY_CACHE_VERSION, files: nextCachedFiles }));
       fs.renameSync(tmp, cachePath);
     } catch {}
   }
@@ -1506,21 +1709,646 @@ function scanAgentLogs(home, folderName) {
 }
 
 // ---------------------------------------------------------------------------
-// WorkBuddy (SQLite session_usage, WorkBuddy's own billing metric)
+// WorkBuddy (SQLite session_usage, WorkBuddy's own billing metric + dated history)
 // ---------------------------------------------------------------------------
-async function scanWorkbuddy(home) {
-  const dbPaths = [path.join(home, '.workbuddy', 'workbuddy.db')];
-  const appdata = process.env.APPDATA || '';
-  if (appdata) dbPaths.push(path.join(appdata, 'workbuddy', 'workbuddy.db'));
+async function scanWorkbuddy(home, options = {}) {
+  const config = readTsalonConfig(home);
+  const appData = scopedEnvDir(process.env.APPDATA, home);
+  const candidates = [
+    path.join(home, '.workbuddy', 'workbuddy.db'),
+    ...(appData ? [path.join(appData, 'workbuddy', 'workbuddy.db')] : []),
+    ...splitEnvPathList(process.env.TSALON_WORKBUDDY_DIRS).map((d) => (d.toLowerCase().endsWith('.db') ? d : path.join(d, 'workbuddy.db'))),
+    ...(Array.isArray(config.workbuddyDirs) ? config.workbuddyDirs.map((d) => (String(d).toLowerCase().endsWith('.db') ? d : path.join(d, 'workbuddy.db'))) : []),
+    ...discoverExtraToolRoots(home, ['.workbuddy', 'workbuddy'], options).map((d) => path.join(d, 'workbuddy.db')),
+  ];
+  const seen = new Set();
+  const dbPaths = [];
+  for (const p of candidates) {
+    if (!p || !fileExists(p)) continue;
+    const real = safeRealpath(p);
+    const key = process.platform === 'win32' ? real.toLowerCase() : real;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    dbPaths.push(p);
+  }
+
   let total = 0;
+  let datedTotal = 0;
+  const dayTotals = Object.create(null);
+  const preferredTsCols = ['created_at', 'updated_at', 'timestamp', 'started_at', 'ended_at', 'createdat', 'updatedat', 'date', 'day'];
+
   for (const dbPath of dbPaths) {
-    if (!fileExists(dbPath)) continue;
     try {
-      const rows = await queryRows(dbPath, 'SELECT SUM(used) FROM session_usage');
-      if (rows && rows[0] && rows[0][0]) total += parseInt(rows[0][0]) || 0;
+      const cols = await queryRows(dbPath, 'PRAGMA table_info(session_usage)');
+      const colNames = cols.map((r) => String(r?.[1] || '')).filter(Boolean);
+      const tsCol = preferredTsCols
+        .map((want) => colNames.find((c) => c.toLowerCase() === want))
+        .find(Boolean);
+      if (tsCol && /^[A-Za-z_][A-Za-z0-9_]*$/.test(tsCol)) {
+        const rows = await queryRows(dbPath, `SELECT used, "${tsCol}" FROM session_usage`);
+        for (const row of rows) {
+          const amt = parseInt(row?.[0]) || 0;
+          if (amt <= 0) continue;
+          total += amt;
+          const day = extractDateFromValue(row?.[1]);
+          if (day) {
+            dayTotals[day] = (dayTotals[day] || 0) + amt;
+            datedTotal += amt;
+          }
+        }
+      } else {
+        const rows = await queryRows(dbPath, 'SELECT SUM(used) FROM session_usage');
+        if (rows && rows[0] && rows[0][0]) total += parseInt(rows[0][0]) || 0;
+      }
     } catch {}
   }
-  return formatTokens(total);
+
+  const history = {};
+  for (const [day, dayAmt] of Object.entries(dayTotals)) {
+    if (dayAmt > 0) history[day] = { workbuddy: formatTokens(dayAmt) };
+  }
+  const result = formatTokens(total);
+  Object.defineProperty(result, '_history', { value: history, enumerable: false });
+  Object.defineProperty(result, '_historyComplete', {
+    value: total > 0 && datedTotal === total,
+    enumerable: false,
+  });
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+// Gemini CLI (~/.gemini/tmp/*/chats/session-*.json) — exact tokens & daily history
+// ---------------------------------------------------------------------------
+function getGeminiCliTokens(home, options = {}) {
+  const config = readTsalonConfig(home);
+  const roots = uniqueResolvedDirs([
+    path.join(home, '.gemini'),
+    ...(process.env.GEMINI_CLI_HOME ? [process.env.GEMINI_CLI_HOME] : []),
+    ...splitEnvPathList(process.env.TSALON_GEMINI_DIRS),
+    ...(Array.isArray(config.geminiDirs) ? config.geminiDirs : []),
+    ...discoverExtraToolRoots(home, ['.gemini', 'gemini'], options),
+  ]);
+
+  const chatFiles = [];
+  const seenFiles = new Set();
+  const pushJsonFile = (full) => {
+    if (!full.toLowerCase().endsWith('.json') || !fileExists(full)) return;
+    const real = safeRealpath(full);
+    const fk = process.platform === 'win32' ? real.toLowerCase() : real;
+    if (seenFiles.has(fk)) return;
+    seenFiles.add(fk);
+    chatFiles.push(full);
+  };
+
+  for (const root of roots) {
+    if (!dirExists(root)) continue;
+    const base = path.basename(root).toLowerCase();
+    if (base === 'chats') {
+      try {
+        for (const e of fs.readdirSync(root, { withFileTypes: true })) {
+          if (e.isFile()) pushJsonFile(path.join(root, e.name));
+        }
+      } catch {}
+      continue;
+    }
+    const tmpDir = base === 'tmp' ? root : path.join(root, 'tmp');
+    if (dirExists(tmpDir)) {
+      let projectDirs = [];
+      try { projectDirs = fs.readdirSync(tmpDir, { withFileTypes: true }); } catch { projectDirs = []; }
+      for (const proj of projectDirs) {
+        if (!proj.isDirectory()) continue;
+        const chatsDir = path.join(tmpDir, proj.name, 'chats');
+        if (!dirExists(chatsDir)) continue;
+        try {
+          for (const e of fs.readdirSync(chatsDir, { withFileTypes: true })) {
+            if (e.isFile()) pushJsonFile(path.join(chatsDir, e.name));
+          }
+        } catch {}
+      }
+    }
+  }
+
+  const turns = new Map();
+  for (const file of chatFiles) {
+    let stat;
+    try {
+      stat = fs.statSync(file);
+      if (stat.size > 64 * 1024 * 1024) continue;
+    } catch { continue; }
+    let parsed;
+    try { parsed = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { continue; }
+    if (!parsed || typeof parsed !== 'object') continue;
+    const messages = Array.isArray(parsed.messages) ? parsed.messages : [];
+    const sessionId = String(parsed.sessionId || parsed.id || sha256Hex(safeRealpath(file)).slice(0, 12));
+    const fallbackDay = extractDateFromValue(parsed.lastUpdated || parsed.startTime)
+      || beijingDateStr(stat.mtime.toISOString());
+
+    for (let idx = 0; idx < messages.length; idx++) {
+      const msg = messages[idx];
+      if (!msg || typeof msg !== 'object') continue;
+      const t = (msg.tokens && typeof msg.tokens === 'object')
+        ? msg.tokens
+        : (msg.usage && typeof msg.usage === 'object' ? msg.usage : null);
+      if (!t) continue;
+      const rawIn = Number(t.input ?? t.input_tokens ?? t.promptTokenCount) || 0;
+      const outT = (Number(t.output ?? t.output_tokens ?? t.candidatesTokenCount) || 0)
+        + (Number(t.thoughts ?? t.thoughtsTokenCount) || 0)
+        + (Number(t.tool ?? t.toolTokenCount) || 0);
+      const crT = Number(t.cached ?? t.cached_tokens ?? t.cachedContentTokenCount) || 0;
+      const inclusiveIn = Math.max(rawIn, crT);
+      const turnTotal = Math.max(Number(t.total ?? t.total_tokens ?? t.totalTokenCount) || 0, inclusiveIn + outT);
+      if (turnTotal <= 0) continue;
+      const rawModel = msg.model || parsed.model || '';
+      const normModel = rawModel ? normalizeCachedModelId(rawModel) : 'gemini-2.5-pro';
+      const resolvedModel = normModel === 'unknown' ? 'gemini-2.5-pro' : normModel;
+      const day = extractDateFromValue(msg.timestamp) || fallbackDay;
+      if (!day) continue;
+      const key = msg.id ? `gcli:${msg.id}` : `gcli:${sessionId}:${idx}`;
+      const idHash = sha256Hex(key);
+      const prev = turns.get(key);
+      if (!prev || turnTotal >= prev.total) {
+        turns.set(key, {
+          idHash,
+          day,
+          model: resolvedModel,
+          total: Math.floor(turnTotal),
+          in: Math.floor(inclusiveIn),
+          out: Math.floor(outT),
+          cache_read: Math.floor(crT),
+          cache_write: 0,
+        });
+      }
+    }
+  }
+
+  return buildExactToolResult('gemini', turns, 'gemini-2.5-pro');
+}
+
+// ---------------------------------------------------------------------------
+// OpenCode (SQLite opencode.db + legacy storage/message/*.json) — exact tokens
+// ---------------------------------------------------------------------------
+async function getOpenCodeTokens(home, options = {}) {
+  const config = readTsalonConfig(home);
+  const xdgData = scopedEnvDir(process.env.XDG_DATA_HOME, home);
+  const appData = scopedEnvDir(process.env.APPDATA, home);
+  const localAppData = scopedEnvDir(process.env.LOCALAPPDATA, home);
+  const roots = uniqueResolvedDirs([
+    path.join(home, '.local', 'share', 'opencode'),
+    ...(xdgData ? [path.join(xdgData, 'opencode')] : []),
+    path.join(home, 'Library', 'Application Support', 'opencode'),
+    ...(appData ? [path.join(appData, 'opencode')] : []),
+    ...(localAppData ? [path.join(localAppData, 'opencode')] : []),
+    ...splitEnvPathList(process.env.TSALON_OPENCODE_DIRS),
+    ...(Array.isArray(config.opencodeDirs) ? config.opencodeDirs : []),
+    ...discoverExtraToolRoots(home, [path.join('.local', 'share', 'opencode'), '.opencode', 'opencode'], options),
+  ]);
+
+  const turns = new Map();
+  const recordOpenCodeMsg = (rawId, dataObj, fallbackTs) => {
+    if (!dataObj || typeof dataObj !== 'object') return;
+    if (dataObj.role && dataObj.role !== 'assistant') return;
+    const t = dataObj.tokens;
+    if (!t || typeof t !== 'object') return;
+    const netIn = Number(t.input) || 0;
+    const outT = (Number(t.output) || 0) + (Number(t.reasoning) || 0);
+    const crT = Number(t.cache?.read ?? t.cacheRead) || 0;
+    const cwT = Number(t.cache?.write ?? t.cacheWrite) || 0;
+    const inclusiveIn = netIn + crT + cwT;
+    const turnTotal = inclusiveIn + outT;
+    if (turnTotal <= 0) return;
+    const day = extractDateFromValue(dataObj.time?.completed ?? dataObj.time?.created ?? fallbackTs);
+    if (!day) return;
+    const rawModel = dataObj.modelID || dataObj.model || '';
+    const model = rawModel ? normalizeCachedModelId(rawModel) : 'unknown';
+    const key = `oc:${rawId || sha256Hex(`${day}|${turnTotal}|${outT}|${rawModel}`).slice(0, 16)}`;
+    const prev = turns.get(key);
+    if (!prev || turnTotal >= prev.total) {
+      turns.set(key, {
+        idHash: sha256Hex(key),
+        day,
+        model,
+        total: Math.floor(turnTotal),
+        in: Math.floor(inclusiveIn),
+        out: Math.floor(outT),
+        cache_read: Math.floor(crT),
+        cache_write: Math.floor(cwT),
+      });
+    }
+  };
+
+  const ns = await getNodeSqlite();
+  const seenDbs = new Set();
+  for (const root of roots) {
+    const dbPath = root.toLowerCase().endsWith('.db') ? root : path.join(root, 'opencode.db');
+    if (fileExists(dbPath)) {
+      const realDb = safeRealpath(dbPath);
+      const dk = process.platform === 'win32' ? realDb.toLowerCase() : realDb;
+      if (!seenDbs.has(dk)) {
+        seenDbs.add(dk);
+        let parsedNative = false;
+        if (ns && ns.DatabaseSync) {
+          let db;
+          try {
+            db = new ns.DatabaseSync(dbPath, { readOnly: true });
+            try { db.exec('PRAGMA busy_timeout = 500'); } catch {}
+            const hasMsg = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='message' LIMIT 1").get();
+            if (hasMsg) {
+              const stmt = db.prepare('SELECT id, time_created, data FROM message');
+              for (const row of stmt.iterate()) {
+                if (!row?.data) continue;
+                try {
+                  const dataObj = typeof row.data === 'string' ? JSON.parse(row.data) : JSON.parse(Buffer.from(row.data).toString('utf8'));
+                  recordOpenCodeMsg(row.id, dataObj, row.time_created);
+                } catch {}
+              }
+            }
+            parsedNative = true;
+          } catch {
+            parsedNative = false;
+          } finally {
+            try { db?.close(); } catch {}
+          }
+        }
+        if (!parsedNative) {
+          try {
+            const rows = await queryRows(dbPath, 'SELECT id, time_created, data FROM message');
+            for (const row of rows) {
+              if (!row?.[2]) continue;
+              try {
+                recordOpenCodeMsg(row[0], JSON.parse(String(row[2])), row[1]);
+              } catch {}
+            }
+          } catch {}
+        }
+      }
+    }
+
+    // Legacy JSON layout: <root>/storage/message/<sessionId>/<msgId>.json
+    const msgDir = path.join(root, 'storage', 'message');
+    if (dirExists(msgDir)) {
+      let count = 0;
+      walk(msgDir, (f) => {
+        if (count >= 50_000 || !f.endsWith('.json')) return;
+        count++;
+        try {
+          const st = fs.statSync(f);
+          if (st.size > 10 * 1024 * 1024) return;
+          const dataObj = JSON.parse(fs.readFileSync(f, 'utf8'));
+          const fallbackId = dataObj.id || path.basename(f, '.json');
+          recordOpenCodeMsg(fallbackId, dataObj, st.mtimeMs);
+        } catch {}
+      });
+    }
+  }
+
+  return buildExactToolResult('opencode', turns, 'unknown');
+}
+
+function buildExactToolResult(toolKey, turns, defaultModel) {
+  if (turns.size === 0) {
+    return { [toolKey]: formatTokens(0), history: {}, historyComplete: false };
+  }
+  const dayMap = {};
+  const globalModelTotals = {};
+  const allHashes = [];
+  let total = 0, norm = 0, inp = 0, out = 0, cacheRead = 0, cacheWrite = 0;
+
+  for (const turn of turns.values()) {
+    const turnNorm = Math.max(0, turn.total - turn.cache_read - turn.cache_write);
+    total += turn.total;
+    norm += turnNorm;
+    inp += turn.in;
+    out += turn.out;
+    cacheRead += turn.cache_read;
+    cacheWrite += turn.cache_write;
+    allHashes.push(turn.idHash);
+
+    const m = turn.model || defaultModel;
+    if (!globalModelTotals[m]) {
+      globalModelTotals[m] = { total: 0, norm: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 };
+    }
+    const gm = globalModelTotals[m];
+    gm.total += turn.total;
+    gm.norm += turnNorm;
+    gm.in += turn.in;
+    gm.out += turn.out;
+    gm.cache_read += turn.cache_read;
+    gm.cache_write += turn.cache_write;
+
+    if (!dayMap[turn.day]) {
+      dayMap[turn.day] = { total: 0, raw_total: 0, in: 0, out: 0, cache_read: 0, cache_write: 0, models: {}, hashes: [] };
+    }
+    const dm = dayMap[turn.day];
+    dm.total += turn.total;
+    dm.raw_total += turn.total;
+    dm.in += turn.in;
+    dm.out += turn.out;
+    dm.cache_read += turn.cache_read;
+    dm.cache_write += turn.cache_write;
+    dm.hashes.push(turn.idHash);
+    if (!dm.models[m]) {
+      dm.models[m] = { total: 0, raw_total: 0, norm: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 };
+    }
+    const dmm = dm.models[m];
+    dmm.total += turn.total;
+    dmm.raw_total += turn.total;
+    dmm.norm += turnNorm;
+    dmm.in += turn.in;
+    dmm.out += turn.out;
+    dmm.cache_read += turn.cache_read;
+    dmm.cache_write += turn.cache_write;
+  }
+
+  const pickDominant = (modelsObj) => {
+    let best = '';
+    let bestVal = 0;
+    for (const [k, v] of Object.entries(modelsObj || {})) {
+      if (!k || k === 'unknown') continue;
+      const amt = Number(v?.total) || 0;
+      if (amt > bestVal) { bestVal = amt; best = k; }
+    }
+    return best || defaultModel;
+  };
+
+  const history = {};
+  for (const [day, dm] of Object.entries(dayMap)) {
+    const daySig = buildDaySignature(dm.hashes);
+    history[day] = {
+      [toolKey]: {
+        total: dm.total,
+        raw_total: dm.raw_total,
+        in: dm.in,
+        out: dm.out,
+        cache_read: dm.cache_read,
+        cache_write: dm.cache_write,
+        model: pickDominant(dm.models),
+        ...(Object.keys(dm.models).length > 0 ? { models: dm.models } : {}),
+        ...(daySig ? { day_signature: daySig } : {}),
+      },
+    };
+  }
+  const dedup = buildDedupMetadata(allHashes);
+  return {
+    [toolKey]: {
+      ...formatTokens(total, inp, out, cacheRead, cacheWrite),
+      raw_total: Math.floor(total),
+      norm: Math.floor(norm),
+      model: pickDominant(globalModelTotals),
+      ...(Object.keys(globalModelTotals).length > 0 ? { models: globalModelTotals } : {}),
+      ...(dedup ? { dedup } : {}),
+    },
+    history,
+    historyComplete: true,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Windsurf / Codeium Cascade (cascade/*.pb + state.vscdb)
+// ---------------------------------------------------------------------------
+async function getWindsurfTokens(home, options = {}) {
+  const config = readTsalonConfig(home);
+  const cascadeDirs = uniqueResolvedDirs([
+    path.join(home, '.codeium', 'windsurf', 'cascade'),
+    ...splitEnvPathList(process.env.TSALON_WINDSURF_DIRS).map((d) => (
+      path.basename(d).toLowerCase() === 'cascade' ? d : path.join(d, 'cascade')
+    )),
+    ...(Array.isArray(config.windsurfDirs) ? config.windsurfDirs.map((d) => (
+      path.basename(String(d)).toLowerCase() === 'cascade' ? d : path.join(d, 'cascade')
+    )) : []),
+    ...discoverExtraToolRoots(home, [path.join('.codeium', 'windsurf', 'cascade'), path.join('.windsurf', 'cascade')], options),
+  ]);
+
+  let tokens = estimateTokensFromDirs(cascadeDirs, ['.pb', '.json', '.jsonl']);
+
+  const appData = scopedEnvDir(process.env.APPDATA, home);
+  const vscdbCandidates = [
+    path.join(home, 'Library', 'Application Support', 'Windsurf', 'User', 'globalStorage', 'state.vscdb'),
+    path.join(home, '.config', 'Windsurf', 'User', 'globalStorage', 'state.vscdb'),
+    ...(appData ? [path.join(appData, 'Windsurf', 'User', 'globalStorage', 'state.vscdb')] : []),
+    ...discoverExtraToolRoots(home, [path.join('.config', 'Windsurf'), 'Windsurf'], options)
+      .map((d) => path.join(d, 'User', 'globalStorage', 'state.vscdb')),
+  ];
+  const seenDbs = new Set();
+  for (const p of vscdbCandidates) {
+    if (!fileExists(p)) continue;
+    const real = safeRealpath(p);
+    const dk = process.platform === 'win32' ? real.toLowerCase() : real;
+    if (seenDbs.has(dk)) continue;
+    seenDbs.add(dk);
+    try {
+      const rows = await queryRows(
+        p,
+        "SELECT value FROM ItemTable WHERE key LIKE '%cascade%' OR key LIKE '%codeium%' OR key LIKE '%chat%'",
+      );
+      for (const row of rows) {
+        if (row?.[0]) tokens += Math.floor(String(row[0]).length / 3);
+      }
+    } catch {}
+  }
+
+  return formatTokens(tokens);
+}
+
+// ---------------------------------------------------------------------------
+// GitHub Copilot Chat (VS Code workspaceStorage/*/chatSessions/*.json)
+// ---------------------------------------------------------------------------
+function getCopilotTokens(home, options = {}) {
+  const config = readTsalonConfig(home);
+  const appData = scopedEnvDir(process.env.APPDATA, home);
+  const vscodeUserRoots = uniqueResolvedDirs([
+    path.join(home, 'Library', 'Application Support', 'Code', 'User'),
+    path.join(home, 'Library', 'Application Support', 'Code - Insiders', 'User'),
+    path.join(home, '.config', 'Code', 'User'),
+    path.join(home, '.config', 'Code - Insiders', 'User'),
+    ...(appData ? [
+      path.join(appData, 'Code', 'User'),
+      path.join(appData, 'Code - Insiders', 'User'),
+    ] : []),
+    ...splitEnvPathList(process.env.TSALON_COPILOT_DIRS),
+    ...(Array.isArray(config.copilotDirs) ? config.copilotDirs : []),
+    ...discoverExtraToolRoots(home, [path.join('.config', 'Code', 'User'), path.join('.config', 'Code - Insiders', 'User')], options),
+  ]);
+
+  const sessionFiles = [];
+  const seenFiles = new Set();
+  const addChatDir = (dir) => {
+    if (!dirExists(dir)) return;
+    try {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (!e.isFile() || !e.name.endsWith('.json')) continue;
+        const full = path.join(dir, e.name);
+        const real = safeRealpath(full);
+        const fk = process.platform === 'win32' ? real.toLowerCase() : real;
+        if (seenFiles.has(fk)) continue;
+        seenFiles.add(fk);
+        sessionFiles.push(full);
+      }
+    } catch {}
+  };
+
+  for (const userRoot of vscodeUserRoots) {
+    if (!dirExists(userRoot)) continue;
+    const base = path.basename(userRoot).toLowerCase();
+    if (base === 'chatsessions' || base === 'emptywindowchatsessions') {
+      addChatDir(userRoot);
+      continue;
+    }
+    addChatDir(path.join(userRoot, 'globalStorage', 'emptyWindowChatSessions'));
+    const wsDir = path.join(userRoot, 'workspaceStorage');
+    if (dirExists(wsDir)) {
+      let workspaces = [];
+      try { workspaces = fs.readdirSync(wsDir, { withFileTypes: true }); } catch { workspaces = []; }
+      for (const ws of workspaces) {
+        if (!ws.isDirectory()) continue;
+        addChatDir(path.join(wsDir, ws.name, 'chatSessions'));
+      }
+    }
+  }
+
+  const seenReqs = new Map();
+  let scannedFiles = 0;
+  for (const file of sessionFiles) {
+    if (scannedFiles >= 10_000) break;
+    scannedFiles++;
+    let st;
+    try {
+      st = fs.statSync(file);
+      if (st.size > 32 * 1024 * 1024) continue;
+    } catch { continue; }
+    let parsed;
+    try { parsed = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { continue; }
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.requests)) continue;
+    const sessionId = String(parsed.sessionId || sha256Hex(safeRealpath(file)).slice(0, 12));
+    const fallbackDay = extractDateFromValue(parsed.lastMessageDate || parsed.creationDate)
+      || beijingDateStr(st.mtime.toISOString());
+
+    for (let idx = 0; idx < parsed.requests.length; idx++) {
+      const req = parsed.requests[idx];
+      if (!req || typeof req !== 'object') continue;
+      const usage = req.result?.metadata?.usage || req.usage;
+      let reqTotal = 0, reqIn = 0, reqOut = 0;
+      if (usage && typeof usage === 'object' && ((Number(usage.promptTokens) || 0) > 0 || (Number(usage.completionTokens) || 0) > 0)) {
+        reqIn = Number(usage.promptTokens) || 0;
+        reqOut = Number(usage.completionTokens) || 0;
+        reqTotal = reqIn + reqOut;
+      } else {
+        let chars = 0;
+        if (typeof req.message?.text === 'string') chars += req.message.text.length;
+        else if (typeof req.message === 'string') chars += req.message.length;
+        if (Array.isArray(req.response)) {
+          for (const part of req.response) {
+            if (typeof part?.value === 'string') chars += part.value.length;
+            else if (typeof part?.content?.value === 'string') chars += part.content.value.length;
+          }
+        } else if (typeof req.response === 'string') {
+          chars += req.response.length;
+        }
+        reqTotal = Math.floor(chars / 3);
+      }
+      if (reqTotal <= 0) continue;
+      const day = extractDateFromValue(req.timestamp) || fallbackDay;
+      const key = req.requestId ? `cop:${req.requestId}` : `cop:${sessionId}:${idx}`;
+      const prev = seenReqs.get(key);
+      if (!prev || reqTotal >= prev.total) {
+        seenReqs.set(key, { day, total: Math.floor(reqTotal), in: Math.floor(reqIn), out: Math.floor(reqOut) });
+      }
+    }
+  }
+
+  let total = 0, inp = 0, out = 0, datedTotal = 0;
+  const dayBuckets = {};
+  for (const r of seenReqs.values()) {
+    total += r.total;
+    inp += r.in;
+    out += r.out;
+    if (r.day) {
+      datedTotal += r.total;
+      if (!dayBuckets[r.day]) dayBuckets[r.day] = { total: 0, in: 0, out: 0 };
+      dayBuckets[r.day].total += r.total;
+      dayBuckets[r.day].in += r.in;
+      dayBuckets[r.day].out += r.out;
+    }
+  }
+  const history = {};
+  for (const [day, b] of Object.entries(dayBuckets)) {
+    if (b.total > 0) history[day] = { copilot: formatTokens(b.total, b.in, b.out) };
+  }
+  return {
+    copilot: formatTokens(total, inp, out),
+    history,
+    historyComplete: total > 0 && datedTotal === total,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Aider (~/.aider.chat.history.md split by `# aider chat started at YYYY-MM-DD`)
+// ---------------------------------------------------------------------------
+function getAiderTokens(home, options = {}) {
+  const config = readTsalonConfig(home);
+  const candidates = [
+    path.join(home, '.aider.chat.history.md'),
+    ...splitEnvPathList(process.env.TSALON_AIDER_FILES),
+    ...(Array.isArray(config.aiderFiles) ? config.aiderFiles : []),
+    ...(Array.isArray(config.aiderDirs) ? config.aiderDirs.map((d) => path.join(d, '.aider.chat.history.md')) : []),
+    ...discoverExtraToolRoots(home, ['.', '.aider', 'aider'], options)
+      .map((d) => path.join(d, '.aider.chat.history.md')),
+  ];
+
+  const seenFiles = new Set();
+  const files = [];
+  for (const p of candidates) {
+    if (!p || !fileExists(p)) continue;
+    const real = safeRealpath(p);
+    const fk = process.platform === 'win32' ? real.toLowerCase() : real;
+    if (seenFiles.has(fk)) continue;
+    seenFiles.add(fk);
+    files.push(p);
+  }
+
+  const dayChars = Object.create(null);
+  let totalChars = 0;
+  let datedChars = 0;
+  const headerRe = /^#\s+aider chat started at\s+(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?/i;
+
+  for (const file of files) {
+    let st;
+    try {
+      st = fs.statSync(file);
+      if (st.size <= 0 || st.size > 64 * 1024 * 1024) continue;
+    } catch { continue; }
+    let content;
+    try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
+    let currentDay = beijingDateStr(st.mtime.toISOString());
+    for (const line of content.split(/\r?\n/)) {
+      const m = headerRe.exec(line);
+      if (m) {
+        currentDay = m[1];
+        continue;
+      }
+      if (!line.trim()) continue;
+      const len = line.length + 1;
+      totalChars += len;
+      if (currentDay) {
+        datedChars += len;
+        dayChars[currentDay] = (dayChars[currentDay] || 0) + len;
+      }
+    }
+  }
+
+  const total = Math.floor(totalChars / 3);
+  const history = {};
+  let sumDated = 0;
+  for (const [day, chars] of Object.entries(dayChars)) {
+    const dayTokens = Math.floor(chars / 3);
+    if (dayTokens <= 0) continue;
+    sumDated += dayTokens;
+    history[day] = { aider: formatTokens(dayTokens) };
+  }
+  return {
+    aider: formatTokens(total),
+    history,
+    historyComplete: total > 0 && datedChars === totalChars && sumDated > 0,
+  };
 }
 
 async function scanStep(label, fn) {
@@ -1646,6 +2474,9 @@ async function main() {
   const history = {};
 
   results.cursor = await scanStep('Cursor', () => getCursorTokens(home));
+  if (results.cursor?._history && Object.keys(results.cursor._history).length > 0) {
+    mergeHistory(history, results.cursor._history);
+  }
 
   const codexData = await scanStep('Codex / CodexManager', () => getCodexTokens(home));
   results.codex = codexData.codex;
@@ -1656,6 +2487,24 @@ async function main() {
   results.claude = claudeData.claude;
   if (claudeData.history) mergeHistory(history, claudeData.history);
 
+  const geminiData = await scanStep('Gemini CLI', () => getGeminiCliTokens(home));
+  results.gemini = geminiData.gemini;
+  if (geminiData.history) mergeHistory(history, geminiData.history);
+
+  const opencodeData = await scanStep('OpenCode', () => getOpenCodeTokens(home));
+  results.opencode = opencodeData.opencode;
+  if (opencodeData.history) mergeHistory(history, opencodeData.history);
+
+  results.windsurf = await scanStep('Windsurf', () => getWindsurfTokens(home));
+
+  const copilotData = await scanStep('GitHub Copilot', () => getCopilotTokens(home));
+  results.copilot = copilotData.copilot;
+  if (copilotData.history) mergeHistory(history, copilotData.history);
+
+  const aiderData = await scanStep('Aider', () => getAiderTokens(home));
+  results.aider = aiderData.aider;
+  if (aiderData.history) mergeHistory(history, aiderData.history);
+
   results.cherry = await scanStep('Cherry Studio', () => scanGenericApp(home, ['cherry-studio', 'CherryStudio']));
   results.kimi = await scanStep('Kimi', () => scanGenericExtension(home, ['kimi', 'moonshot']));
   const antigravityData = await scanStep('Antigravity', () => getAntigravityTokens(home));
@@ -1665,6 +2514,9 @@ async function main() {
   results.hermes = await scanStep('Hermes', () => scanAgentLogs(home, '.hermes'));
   results.qorder = await scanStep('Qoder', () => scanGenericExtension(home, ['qorder', 'lingma', 'tongyi']));
   results.workbuddy = await scanStep('WorkBuddy', () => scanWorkbuddy(home));
+  if (results.workbuddy?._history && Object.keys(results.workbuddy._history).length > 0) {
+    mergeHistory(history, results.workbuddy._history);
+  }
 
   const finalTokens = {};
   for (const [k, v] of Object.entries(results)) {
@@ -1688,6 +2540,12 @@ async function main() {
   const historyCompleteTools = ['codex', 'codex_proxy'];
   if (claudeData.historyComplete) historyCompleteTools.push('claude');
   if (antigravityData.historyComplete) historyCompleteTools.push('antigravity');
+  if (geminiData.historyComplete) historyCompleteTools.push('gemini');
+  if (opencodeData.historyComplete) historyCompleteTools.push('opencode');
+  if (copilotData.historyComplete) historyCompleteTools.push('copilot');
+  if (aiderData.historyComplete) historyCompleteTools.push('aider');
+  if (results.cursor?._historyComplete) historyCompleteTools.push('cursor');
+  if (results.workbuddy?._historyComplete) historyCompleteTools.push('workbuddy');
   const payload = {
     token: token || 'dry-run',
     device_id: deviceId,
@@ -1791,7 +2649,7 @@ async function main() {
     try {
       queuedRepair = Boolean(await queueScheduleUpgrade(result, { home, host, token }));
       if (queuedRepair) {
-        console.log('Scheduler repair queued; future uploads will run once daily.');
+        console.log('Scheduler repair queued; future uploads will run at login + twice daily (09:17 and 21:17).');
       }
     } catch (error) {
       console.log(`Could not queue scheduler repair; the server-side upload guard remains active: ${error}`);
@@ -1841,4 +2699,4 @@ if (safeRealpath(process.argv[1] || '') === safeRealpath(__filename)) {
   });
 }
 
-export { AGENT_VERSION, computeContentFingerprint, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCursorTokens, getOrCreateDeviceId, hasInstalledScheduler, mergeHistory, needsScheduleUpgrade, parseCliArgs, queueScheduleUpgrade, readSavedCredential, resolveOrCreateGuestCredential, summarizeRecentDays, usageDelta, usageStats, writeSavedCredential };
+export { AGENT_VERSION, computeContentFingerprint, getAiderTokens, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCopilotTokens, getCursorTokens, getGeminiCliTokens, getOpenCodeTokens, getOrCreateDeviceId, getWindsurfTokens, hasInstalledScheduler, mergeHistory, needsScheduleUpgrade, parseCliArgs, queueScheduleUpgrade, readSavedCredential, resolveOrCreateGuestCredential, scanWorkbuddy, summarizeRecentDays, usageDelta, usageStats, writeSavedCredential };

@@ -6,8 +6,8 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import zlib from 'node:zlib';
 
-import { AGENT_VERSION, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCursorTokens, getOrCreateDeviceId, needsScheduleUpgrade } from '../public/scripts/agent.mjs';
-import { scanCodexLedger } from '../public/scripts/codex-ledger.mjs';
+import { AGENT_VERSION, getAiderTokens, getAntigravityTokens, getClaudeTokens, getCodexTokens, getCopilotTokens, getCursorTokens, getGeminiCliTokens, getOpenCodeTokens, getOrCreateDeviceId, getWindsurfTokens, needsScheduleUpgrade, scanWorkbuddy } from '../public/scripts/agent.mjs';
+import { discoverExtraToolRoots, normalizeCachedModelId, scanCodexLedger } from '../public/scripts/codex-ledger.mjs';
 import { MODEL_PRICING, normalizeModelId, priceUsage } from '../src/lib/token-pricing.mjs';
 import { aggregateCanonicalTurns, aggregateRankEvents, rankBreakdowns, reconcileDeviceTurns, validateTurnRecord } from '../src/lib/tokenrank-domain.mjs';
 import { readCodexLedgerTimeseries } from '../src/lib/codex-ledger.ts';
@@ -563,12 +563,240 @@ test('rankBreakdowns resolves legacy profiles without explicit model to canonica
   assert.equal(breakdown.models.unknown, undefined);
 });
 
-test('forced update v4 triggers upgrade on schedule-v3 clients and AGENT_VERSION is >= 10', (t) => {
+test('forced update v5 triggers upgrade on schedule-v4 clients and AGENT_VERSION is >= 13', (t) => {
   const home = makeTempHome(t);
   fs.mkdirSync(path.join(home, '.tsalon'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v3'), '3');
-  assert.ok(AGENT_VERSION >= 10);
-  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), true);
   fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v4'), '4');
-  assert.equal(needsScheduleUpgrade({ required_schedule_version: 4 }, home), false);
+  assert.ok(AGENT_VERSION >= 13);
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 5 }, home), true);
+  fs.writeFileSync(path.join(home, '.tsalon', 'schedule-v5'), '5');
+  assert.equal(needsScheduleUpgrade({ required_schedule_version: 5 }, home), false);
+});
+
+test('Windows multi-drive and WSL2 auto-discovery locates non-default tool dirs while keeping isolated temp homes inert', (t) => {
+  const home = makeTempHome(t);
+  const fakeDriveE = makeTempHome(t);
+  const fakeWslHome = makeTempHome(t);
+  fs.mkdirSync(path.join(fakeDriveE, 'codex'), { recursive: true });
+  fs.mkdirSync(path.join(fakeWslHome, '.codex'), { recursive: true });
+  fs.mkdirSync(path.join(fakeWslHome, 'codex'), { recursive: true });
+
+  // Isolated temp home without explicit overrides must never touch real host secondary drives
+  assert.deepEqual(discoverExtraToolRoots(home, ['.codex', 'codex']), []);
+
+  // Explicit driveRoots + wslHomes discovers both secondary drive and WSL dot-folder
+  const found = discoverExtraToolRoots(home, ['.codex', 'codex'], {
+    driveRoots: [fakeDriveE],
+    wslHomes: [fakeWslHome],
+  });
+  assert.equal(found.length, 2);
+  assert.ok(found.some((p) => p.endsWith(path.join('codex')) && p.startsWith(fakeDriveE)));
+  assert.ok(found.some((p) => p.endsWith('.codex') && p.startsWith(fakeWslHome)));
+});
+
+test('client model table normalizes new models and Antigravity v2->v3 auto-reparses stale unknown cache entries', async (t) => {
+  assert.equal(normalizeCachedModelId('gemini-4-helium'), 'gemini-helium');
+  assert.equal(normalizeCachedModelId('claude-opus-5-6'), 'claude-opus-5-6');
+  assert.equal(normalizeCachedModelId('claude-sonnet-5.6'), 'claude-sonnet-5-6');
+  assert.equal(normalizeCachedModelId('deepseek-v4.1-flash'), 'deepseek-v4.1-flash');
+  assert.equal(normalizeCachedModelId('deepseek-v4.1-flash-offpeak'), 'deepseek-v4.1-flash-offpeak');
+
+  const home = makeTempHome(t);
+  const convDir = path.join(home, '.gemini', 'antigravity', 'conversations');
+  fs.mkdirSync(convDir, { recursive: true });
+  const dbPath = path.join(convDir, 'helium.db');
+
+  const encVarint = (n) => {
+    const out = [];
+    let v = BigInt(n);
+    while (v >= 0x80n) { out.push(Number((v & 0x7fn) | 0x80n)); v >>= 7n; }
+    out.push(Number(v));
+    return Buffer.from(out);
+  };
+  const fieldVarint = (f, val) => Buffer.concat([encVarint((f << 3) | 0), encVarint(val)]);
+  const fieldBytes = (f, buf) => Buffer.concat([encVarint((f << 3) | 2), encVarint(buf.length), buf]);
+  const makeStepMeta = (tsSec) => fieldBytes(1, fieldVarint(1, tsSec));
+  const makeGenBlob = (reqId, netIn, out, cacheRead, stepIdx, modelId) => {
+    const f4 = Buffer.concat([
+      fieldVarint(2, netIn),
+      fieldVarint(3, out),
+      fieldVarint(5, cacheRead),
+      fieldBytes(7, Buffer.from(reqId, 'utf8')),
+    ]);
+    const f1 = Buffer.concat([fieldBytes(4, f4), fieldBytes(19, Buffer.from(modelId, 'utf8'))]);
+    return Buffer.concat([fieldBytes(1, f1), fieldBytes(2, encVarint(stepIdx))]);
+  };
+
+  const tsSec = Math.floor(Date.parse('2026-12-26T04:00:00Z') / 1000);
+  const db = new DatabaseSync(dbPath);
+  db.exec('CREATE TABLE steps (idx INTEGER PRIMARY KEY, metadata BLOB); CREATE TABLE gen_metadata (idx INTEGER PRIMARY KEY, data BLOB); CREATE TABLE trajectory_metadata_blob (id TEXT PRIMARY KEY, data BLOB);');
+  db.prepare('INSERT INTO steps VALUES (?, ?)').run(1, makeStepMeta(tsSec));
+  db.prepare('INSERT INTO gen_metadata VALUES (?, ?)').run(0, makeGenBlob('req-helium-1', 1000, 200, 8800, 1, 'gemini-4-helium'));
+  db.close();
+
+  // Seed a stale v2 cache entry with 'unknown' matching current file stat
+  const stat = fs.statSync(dbPath);
+  const cryptoMod = await import('node:crypto');
+  const cacheKey = cryptoMod.createHash('sha256').update(`ag-db-v2|${fs.realpathSync(dbPath)}`).digest('hex');
+  fs.mkdirSync(path.join(home, '.tsalon'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.tsalon', 'antigravity-cache-v2.json'), JSON.stringify({
+    version: 2,
+    files: {
+      [cacheKey]: {
+        size: stat.size,
+        mtimeMs: stat.mtimeMs,
+        walSize: 0,
+        walMtimeMs: 0,
+        entries: [['deadbeef', '2026-12-26', 1000, 200, 8800, 'unknown']],
+      },
+    },
+  }));
+
+  const recovered = await getAntigravityTokens(home);
+  assert.equal(recovered.antigravity.total, 10_000);
+  assert.equal(recovered.antigravity.model, 'gemini-helium');
+  assert.equal(recovered.antigravity.models['gemini-helium'].total, 10_000);
+  assert.equal(recovered.antigravity.models.unknown, undefined);
+
+  // Lock/unreadable safety: corrupting/locking the DB must NEVER overwrite prior valid cache entries with []
+  fs.writeFileSync(dbPath, 'not-a-valid-sqlite-file-simulating-read-failure');
+  const duringFailure = await getAntigravityTokens(home);
+  assert.equal(duringFailure.antigravity.total, 10_000, 'unreadable DB must preserve prior valid cached entries');
+  const persistedCache = JSON.parse(fs.readFileSync(path.join(home, '.tsalon', 'antigravity-cache-v2.json'), 'utf8'));
+  assert.equal(persistedCache.version, 3);
+  assert.equal(persistedCache.files[cacheKey].entries.length, 1);
+});
+
+test('Cursor and WorkBuddy extract dated per-day Beijing history while keeping existing return shape', async (t) => {
+  const home = makeTempHome(t);
+  const cursorDir = path.join(home, 'cursor-dated');
+  fs.mkdirSync(path.join(home, '.tsalon'), { recursive: true });
+  fs.mkdirSync(cursorDir, { recursive: true });
+  fs.writeFileSync(path.join(home, '.tsalon', 'config.json'), JSON.stringify({ cursorDirs: [cursorDir] }));
+
+  const cDb = new DatabaseSync(path.join(cursorDir, 'state.vscdb'));
+  cDb.exec('CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT); CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT);');
+  const day1Payload = JSON.stringify({ createdAt: Date.parse('2026-12-20T04:00:00Z'), text: 'a'.repeat(240) });
+  const day2Payload = JSON.stringify({ lastUpdatedAt: '2026-12-20T17:00:00.000Z', text: 'b'.repeat(540) });
+  cDb.prepare('INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)').run('bubbleId:c1:b1', day1Payload);
+  cDb.prepare('INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)').run('composerData:c2', day2Payload);
+  cDb.close();
+
+  const cursorRes = await getCursorTokens(home);
+  assert.ok(cursorRes.total > 0);
+  assert.equal(Object.keys(cursorRes).includes('_history'), false, '_history must stay non-enumerable');
+  assert.ok(cursorRes._history['2026-12-20']?.cursor?.total > 0);
+  assert.ok(cursorRes._history['2026-12-21']?.cursor?.total > 0);
+  assert.equal(cursorRes._historyComplete, true);
+
+  const wbDir = path.join(home, '.workbuddy');
+  fs.mkdirSync(wbDir, { recursive: true });
+  const wbDb = new DatabaseSync(path.join(wbDir, 'workbuddy.db'));
+  wbDb.exec('CREATE TABLE session_usage (id INTEGER PRIMARY KEY, used INTEGER, created_at TEXT)');
+  wbDb.prepare('INSERT INTO session_usage (used, created_at) VALUES (?, ?)').run(4000, '2026-12-24T05:00:00Z');
+  wbDb.prepare('INSERT INTO session_usage (used, created_at) VALUES (?, ?)').run(6000, '2026-12-24T17:30:00Z');
+  wbDb.close();
+
+  const wbRes = await scanWorkbuddy(home);
+  assert.equal(wbRes.total, 10_000);
+  assert.equal(wbRes._history['2026-12-24']?.workbuddy?.total, 4000);
+  assert.equal(wbRes._history['2026-12-25']?.workbuddy?.total, 6000);
+  assert.equal(wbRes._historyComplete, true);
+});
+
+test('new scanners parse Gemini CLI, OpenCode, Windsurf, Copilot, and Aider with daily history', async (t) => {
+  const home = makeTempHome(t);
+
+  // 1. Gemini CLI
+  const geminiChats = path.join(home, '.gemini', 'tmp', 'proj123', 'chats');
+  fs.mkdirSync(geminiChats, { recursive: true });
+  fs.writeFileSync(path.join(geminiChats, 'session-2026-12-25.json'), JSON.stringify({
+    sessionId: 'g-sess-1',
+    startTime: '2026-12-25T03:00:00Z',
+    messages: [
+      { id: 'gm1', timestamp: '2026-12-25T03:05:00Z', type: 'gemini', model: 'gemini-3-pro', tokens: { input: 5000, output: 1000, cached: 3000, thoughts: 500, total: 6500 } },
+    ],
+  }));
+  const geminiRes = getGeminiCliTokens(home);
+  assert.equal(geminiRes.historyComplete, true);
+  assert.equal(geminiRes.gemini.total, 6500);
+  assert.equal(geminiRes.gemini.cache_read, 3000);
+  assert.equal(geminiRes.gemini.model, 'gemini-3-pro');
+  assert.equal(geminiRes.history['2026-12-25'].gemini.total, 6500);
+
+  // 2. OpenCode (SQLite + legacy JSON dedup)
+  const ocDir = path.join(home, '.local', 'share', 'opencode');
+  fs.mkdirSync(path.join(ocDir, 'storage', 'message', 's1'), { recursive: true });
+  const ocDb = new DatabaseSync(path.join(ocDir, 'opencode.db'));
+  ocDb.exec('CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT, time_created INTEGER, data TEXT)');
+  ocDb.prepare('INSERT INTO message VALUES (?, ?, ?, ?)').run(
+    'msg-sql-1',
+    's1',
+    Date.parse('2026-12-25T08:00:00Z'),
+    JSON.stringify({
+      role: 'assistant',
+      modelID: 'claude-sonnet-4-6',
+      tokens: { input: 1000, output: 400, reasoning: 100, cache: { read: 8000, write: 500 } },
+      time: { completed: Date.parse('2026-12-25T08:00:00Z') },
+    }),
+  );
+  ocDb.close();
+  fs.writeFileSync(path.join(ocDir, 'storage', 'message', 's1', 'msg-json-2.json'), JSON.stringify({
+    id: 'msg-json-2',
+    role: 'assistant',
+    modelID: 'deepseek-v4.1-flash',
+    tokens: { input: 2000, output: 500, cache: { read: 0, write: 0 } },
+    time: { completed: Date.parse('2026-12-26T04:00:00Z') },
+  }));
+  const ocRes = await getOpenCodeTokens(home);
+  assert.equal(ocRes.historyComplete, true);
+  assert.equal(ocRes.opencode.total, 12_500);
+  assert.equal(ocRes.opencode.cache_read, 8000);
+  assert.equal(ocRes.opencode.cache_write, 500);
+  assert.equal(ocRes.history['2026-12-25'].opencode.total, 10_000);
+  assert.equal(ocRes.history['2026-12-26'].opencode.total, 2500);
+  assert.equal(ocRes.opencode.models['claude-sonnet-4-6'].total, 10_000);
+  assert.equal(ocRes.opencode.models['deepseek-v4.1-flash'].total, 2500);
+
+  // 3. Windsurf Cascade
+  const wsDir = path.join(home, '.codeium', 'windsurf', 'cascade');
+  fs.mkdirSync(wsDir, { recursive: true });
+  fs.writeFileSync(path.join(wsDir, 'conv1.pb'), Buffer.alloc(3000, 0x41));
+  const wsRes = await getWindsurfTokens(home);
+  assert.equal(wsRes.total, 1000);
+
+  // 4. GitHub Copilot Chat
+  const copDir = path.join(home, '.config', 'Code', 'User', 'workspaceStorage', 'abc', 'chatSessions');
+  fs.mkdirSync(copDir, { recursive: true });
+  fs.writeFileSync(path.join(copDir, 'chat1.json'), JSON.stringify({
+    sessionId: 'cop-sess-1',
+    creationDate: Date.parse('2026-12-26T06:00:00Z'),
+    requests: [
+      {
+        requestId: 'cop-req-1',
+        timestamp: Date.parse('2026-12-26T06:05:00Z'),
+        message: { text: 'Explain this function' },
+        result: { metadata: { usage: { promptTokens: 1200, completionTokens: 300 } } },
+      },
+    ],
+  }));
+  const copRes = getCopilotTokens(home);
+  assert.equal(copRes.historyComplete, true);
+  assert.equal(copRes.copilot.total, 1500);
+  assert.equal(copRes.history['2026-12-26'].copilot.total, 1500);
+
+  // 5. Aider
+  fs.writeFileSync(path.join(home, '.aider.chat.history.md'), [
+    '# aider chat started at 2026-12-24 10:00:00',
+    '#### user',
+    'x'.repeat(299),
+    '# aider chat started at 2026-12-25 14:00:00',
+    '#### assistant',
+    'y'.repeat(599),
+  ].join('\n'));
+  const aiderRes = getAiderTokens(home);
+  assert.equal(aiderRes.historyComplete, true);
+  assert.ok(aiderRes.aider.total >= 300);
+  assert.ok(aiderRes.history['2026-12-24'].aider.total >= 100);
+  assert.ok(aiderRes.history['2026-12-25'].aider.total >= 200);
 });

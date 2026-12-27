@@ -70,14 +70,14 @@ if ! printf '%s' "$HOST" | grep -Eq '^https?://[A-Za-z0-9./:_-]+$'; then
   exit 1
 fi
 
-SCHEDULE_VERSION_FILE="$TSALON_DIR/schedule-v4"
+SCHEDULE_VERSION_FILE="$TSALON_DIR/schedule-v5"
 NEXT_SYNC_FILE="$TSALON_DIR/next-sync-after"
 mkdir -p "$TSALON_DIR"
 chmod 700 "$TSALON_DIR" 2>/dev/null || true
 
 # Level-1 cooldown for scheduled background runs: exit BEFORE downloading any
 # scripts or launching Node when still inside cooldown/backoff window AND
-# scheduler is already migrated to v4 (never suppress a pending v3->v4 repair).
+# scheduler is already migrated to v5 (never suppress a pending v4->v5 repair).
 if [ "$SCHEDULED_RUN" -eq 1 ] && [ -f "$SCHEDULE_VERSION_FILE" ] && [ -f "$NEXT_SYNC_FILE" ]; then
   NEXT_EPOCH="$(sed -n '1p' "$NEXT_SYNC_FILE" 2>/dev/null || true)"
   NOW_EPOCH="$(date +%s 2>/dev/null || echo 0)"
@@ -87,8 +87,8 @@ if [ "$SCHEDULED_RUN" -eq 1 ] && [ -f "$SCHEDULE_VERSION_FILE" ] && [ -f "$NEXT_
   fi
 fi
 
-mark_schedule_v4() {
-  printf '4\n' > "$SCHEDULE_VERSION_FILE"
+mark_schedule_v5() {
+  printf '5\n' > "$SCHEDULE_VERSION_FILE"
   chmod 600 "$SCHEDULE_VERSION_FILE" 2>/dev/null || true
 }
 
@@ -194,10 +194,16 @@ EOF
   <array><string>/bin/bash</string><string>$runner</string></array>
   <key>RunAtLoad</key><true/>
   <key>StartCalendarInterval</key>
-  <dict>
-    <key>Hour</key><integer>9</integer>
-    <key>Minute</key><integer>17</integer>
-  </dict>
+  <array>
+    <dict>
+      <key>Hour</key><integer>9</integer>
+      <key>Minute</key><integer>17</integer>
+    </dict>
+    <dict>
+      <key>Hour</key><integer>21</integer>
+      <key>Minute</key><integer>17</integer>
+    </dict>
+  </array>
   <key>ProcessType</key><string>Background</string>
   <key>StandardOutPath</key><string>$TSALON_DIR/agent.log</string>
   <key>StandardErrorPath</key><string>$TSALON_DIR/agent.log</string>
@@ -209,7 +215,7 @@ EOF
   # CRITICAL: Never run `launchctl bootout` on our OWN running LaunchAgent from
   # inside a `--scheduled-run` invocation — macOS launchd immediately sends
   # SIGTERM to this process group, killing the script before `bootstrap`,
-  # `mark_schedule_v4`, or `agent.mjs` can execute! Updating `run-agent.sh` and
+  # `mark_schedule_v5`, or `agent.mjs` can execute! Updating `run-agent.sh` and
   # the plist in place preserves the live agent cleanly and takes effect on next run.
   if [ "$SCHEDULED_RUN" -eq 1 ] && [ "${XPC_SERVICE_NAME:-}" = "$label" ]; then
     echo "✓ macOS login agent runner & plist refreshed in place (skipping self-bootout)."
@@ -218,7 +224,7 @@ EOF
 
   launchctl bootout "gui/$uid" "$plist" >/dev/null 2>&1 || true
   if launchctl bootstrap "gui/$uid" "$plist" >/dev/null 2>&1 || launchctl load "$plist" >/dev/null 2>&1; then
-    echo "✓ macOS login agent installed (at login + daily at 09:17)."
+    echo "✓ macOS login agent installed (at login + daily at 09:17 and 21:17)."
     # Remove only our legacy cron entry after launchd is confirmed working.
     if command -v crontab >/dev/null 2>&1; then
       local old filtered
@@ -240,9 +246,9 @@ install_linux_cron() {
   fi
   local reboot_line line
   reboot_line="@reboot /bin/bash -c \"\$(curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')\" -- ${token_arg}--host='$HOST' --scheduled-run >> '$TSALON_DIR/agent.log' 2>&1"
-  line="17 9 * * * /bin/bash -c \"\$(curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')\" -- ${token_arg}--host='$HOST' --scheduled-run >> '$TSALON_DIR/agent.log' 2>&1"
+  line="17 9,21 * * * /bin/bash -c \"\$(curl -fsSL -H 'Cache-Control: no-cache' '$HOST/scripts/token-agent.sh?v=9')\" -- ${token_arg}--host='$HOST' --scheduled-run >> '$TSALON_DIR/agent.log' 2>&1"
   (crontab -l 2>/dev/null | grep -v 'tsalon.tech/scripts/token-agent.sh'; printf '%s\n' "$reboot_line" "$line") | crontab -
-  echo "✓ Linux background upload installed (at startup + daily at 09:17)."
+  echo "✓ Linux background upload installed (at startup + daily at 09:17 and 21:17)."
 }
 
 if [ "$SCHEDULED_RUN" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] && [ "$INSTALL" -eq 1 ]; then
@@ -250,12 +256,12 @@ if [ "$SCHEDULED_RUN" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] && [ "$INSTALL" -eq 1 ]; t
     # RunAtLoad starts the first upload. Do not also continue into the manual
     # path, or a single install command submits two concurrent full ledgers.
     if install_macos_launch_agent; then
-      mark_schedule_v4
+      mark_schedule_v5
       exit 0
     fi
   elif command -v crontab >/dev/null 2>&1; then
     install_linux_cron
-    mark_schedule_v4
+    mark_schedule_v5
     if [ "$REGISTER_ONLY" -eq 1 ]; then
       exit 0
     fi
@@ -318,12 +324,12 @@ trap 'exit 143' TERM
 # held: launchd's RunAtLoad may start a new process, but it observes this lock
 # and exits before scanning/uploading. The current scheduled run continues as
 # the one migration upload, so no second historical scan is created.
-if [ "$SCHEDULED_RUN" -eq 1 ] && [ "$(cat "$SCHEDULE_VERSION_FILE" 2>/dev/null || true)" != "4" ]; then
+if [ "$SCHEDULED_RUN" -eq 1 ] && [ "$(cat "$SCHEDULE_VERSION_FILE" 2>/dev/null || true)" != "5" ]; then
   if [ "$OS_NAME" = "Darwin" ]; then
-    if install_macos_launch_agent; then mark_schedule_v4; fi
+    if install_macos_launch_agent; then mark_schedule_v5; fi
   elif [ "$OS_NAME" = "Linux" ] && command -v crontab >/dev/null 2>&1; then
     install_linux_cron
-    mark_schedule_v4
+    mark_schedule_v5
   fi
 fi
 
