@@ -291,7 +291,17 @@
     "https://www.tsalon.tech/errors/claude-weekly-limit-api-fallback-reset-card/",
     "https://www.tsalon.tech/errors/gemini-ai-studio-free-tier-rpd-reset-time/",
     "https://www.tsalon.tech/errors/codex-global-reset-history-tibo-tracker/",
-    "https://www.tsalon.tech/errors/chatgpt-codex-cloud-sandbox-timeout-cpu-limits/"
+    "https://www.tsalon.tech/errors/chatgpt-codex-cloud-sandbox-timeout-cpu-limits/",
+    "https://www.tsalon.tech/articles/scada-mes-erp-unified-ingestion-industrial-security/",
+    "https://www.tsalon.tech/articles/doubao-work-vs-raccoon-ppt-evaluation/",
+    "https://www.tsalon.tech/articles/ai-assistant-remember-user-corrections-skills/",
+    "https://www.tsalon.tech/articles/booking-agent-wrong-slot-longer-context-worth-it/",
+    "https://www.tsalon.tech/articles/factory-data-catalog-unified-metrics-industrial-ontology/",
+    "https://www.tsalon.tech/articles/qwenwork-vs-raccoon-excel-analysis-evaluation/",
+    "https://www.tsalon.tech/articles/workbuddy-enterprise-pricing-and-alternatives-comparison/",
+    "https://www.tsalon.tech/errors/codex-reset-card-not-received-ip-change/",
+    "https://www.tsalon.tech/gallery/",
+    "https://www.tsalon.tech/people/"
   ],
   "history": [
     {
@@ -809,6 +819,23 @@
         "https://www.tsalon.tech/errors/gemini-ai-studio-free-tier-rpd-reset-time/",
         "https://www.tsalon.tech/errors/codex-global-reset-history-tibo-tracker/",
         "https://www.tsalon.tech/errors/chatgpt-codex-cloud-sandbox-timeout-cpu-limits/"
+      ]
+    },
+    {
+      "date": "2026-12-29",
+      "count": 10,
+      "remainAfter": 0,
+      "urls": [
+        "https://www.tsalon.tech/articles/scada-mes-erp-unified-ingestion-industrial-security/",
+        "https://www.tsalon.tech/articles/doubao-work-vs-raccoon-ppt-evaluation/",
+        "https://www.tsalon.tech/articles/ai-assistant-remember-user-corrections-skills/",
+        "https://www.tsalon.tech/articles/booking-agent-wrong-slot-longer-context-worth-it/",
+        "https://www.tsalon.tech/articles/factory-data-catalog-unified-metrics-industrial-ontology/",
+        "https://www.tsalon.tech/articles/qwenwork-vs-raccoon-excel-analysis-evaluation/",
+        "https://www.tsalon.tech/articles/workbuddy-enterprise-pricing-and-alternatives-comparison/",
+        "https://www.tsalon.tech/errors/codex-reset-card-not-received-ip-change/",
+        "https://www.tsalon.tech/gallery/",
+        "https://www.tsalon.tech/people/"
       ]
     }
   ]
