@@ -301,7 +301,17 @@
     "https://www.tsalon.tech/articles/workbuddy-enterprise-pricing-and-alternatives-comparison/",
     "https://www.tsalon.tech/errors/codex-reset-card-not-received-ip-change/",
     "https://www.tsalon.tech/gallery/",
-    "https://www.tsalon.tech/people/"
+    "https://www.tsalon.tech/people/",
+    "https://www.tsalon.tech/talks/",
+    "https://www.tsalon.tech/talks/tchat-1/",
+    "https://www.tsalon.tech/talks/tchat-10/",
+    "https://www.tsalon.tech/talks/tchat-11/",
+    "https://www.tsalon.tech/talks/tchat-12/",
+    "https://www.tsalon.tech/talks/tchat-13/",
+    "https://www.tsalon.tech/talks/tchat-14/",
+    "https://www.tsalon.tech/talks/tchat-15/",
+    "https://www.tsalon.tech/talks/tchat-16/",
+    "https://www.tsalon.tech/talks/tchat-17/"
   ],
   "history": [
     {
@@ -836,6 +846,23 @@
         "https://www.tsalon.tech/errors/codex-reset-card-not-received-ip-change/",
         "https://www.tsalon.tech/gallery/",
         "https://www.tsalon.tech/people/"
+      ]
+    },
+    {
+      "date": "2026-12-30",
+      "count": 10,
+      "remainAfter": 0,
+      "urls": [
+        "https://www.tsalon.tech/talks/",
+        "https://www.tsalon.tech/talks/tchat-1/",
+        "https://www.tsalon.tech/talks/tchat-10/",
+        "https://www.tsalon.tech/talks/tchat-11/",
+        "https://www.tsalon.tech/talks/tchat-12/",
+        "https://www.tsalon.tech/talks/tchat-13/",
+        "https://www.tsalon.tech/talks/tchat-14/",
+        "https://www.tsalon.tech/talks/tchat-15/",
+        "https://www.tsalon.tech/talks/tchat-16/",
+        "https://www.tsalon.tech/talks/tchat-17/"
       ]
     }
   ]
