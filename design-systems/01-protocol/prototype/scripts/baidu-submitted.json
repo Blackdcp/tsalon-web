@@ -311,7 +311,17 @@
     "https://www.tsalon.tech/talks/tchat-14/",
     "https://www.tsalon.tech/talks/tchat-15/",
     "https://www.tsalon.tech/talks/tchat-16/",
-    "https://www.tsalon.tech/talks/tchat-17/"
+    "https://www.tsalon.tech/talks/tchat-17/",
+    "https://www.tsalon.tech/talks/tchat-2/",
+    "https://www.tsalon.tech/talks/tchat-3/",
+    "https://www.tsalon.tech/talks/tchat-4/",
+    "https://www.tsalon.tech/talks/tchat-5/",
+    "https://www.tsalon.tech/talks/tchat-6/",
+    "https://www.tsalon.tech/talks/tchat-7/",
+    "https://www.tsalon.tech/talks/tchat-8/",
+    "https://www.tsalon.tech/talks/tchat-9/",
+    "https://www.tsalon.tech/en/articles/agent-swarms-six-production-memory-modules/",
+    "https://www.tsalon.tech/en/articles/aws-agentcore-memory-buy-vs-build-equation/"
   ],
   "history": [
     {
@@ -863,6 +873,23 @@
         "https://www.tsalon.tech/talks/tchat-15/",
         "https://www.tsalon.tech/talks/tchat-16/",
         "https://www.tsalon.tech/talks/tchat-17/"
+      ]
+    },
+    {
+      "date": "2026-12-31",
+      "count": 10,
+      "remainAfter": 0,
+      "urls": [
+        "https://www.tsalon.tech/talks/tchat-2/",
+        "https://www.tsalon.tech/talks/tchat-3/",
+        "https://www.tsalon.tech/talks/tchat-4/",
+        "https://www.tsalon.tech/talks/tchat-5/",
+        "https://www.tsalon.tech/talks/tchat-6/",
+        "https://www.tsalon.tech/talks/tchat-7/",
+        "https://www.tsalon.tech/talks/tchat-8/",
+        "https://www.tsalon.tech/talks/tchat-9/",
+        "https://www.tsalon.tech/en/articles/agent-swarms-six-production-memory-modules/",
+        "https://www.tsalon.tech/en/articles/aws-agentcore-memory-buy-vs-build-equation/"
       ]
     }
   ]
