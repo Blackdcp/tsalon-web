@@ -321,7 +321,17 @@
     "https://www.tsalon.tech/talks/tchat-8/",
     "https://www.tsalon.tech/talks/tchat-9/",
     "https://www.tsalon.tech/en/articles/agent-swarms-six-production-memory-modules/",
-    "https://www.tsalon.tech/en/articles/aws-agentcore-memory-buy-vs-build-equation/"
+    "https://www.tsalon.tech/en/articles/aws-agentcore-memory-buy-vs-build-equation/",
+    "https://www.tsalon.tech/en/articles/can-your-agent-forget-preference-after-restore/",
+    "https://www.tsalon.tech/en/articles/long-horizon-agent-refactoring-within-5-hour-limit/",
+    "https://www.tsalon.tech/en/articles/next-shift-needs-more-than-ai-handoff-summary/",
+    "https://www.tsalon.tech/en/articles/open-source-agent-memory-framework-upgrade-risks/",
+    "https://www.tsalon.tech/en/articles/prompt-caching-cost-and-quota-guide/",
+    "https://www.tsalon.tech/en/articles/qwen4-35b-a3b-gguf-vram-engram-guide/",
+    "https://www.tsalon.tech/en/articles/support-bot-memory-apis-effort-and-cost/",
+    "https://www.tsalon.tech/en/articles/tsalon-astro-geo-and-tokenrank-architecture/",
+    "https://www.tsalon.tech/en/calculator/",
+    "https://www.tsalon.tech/en/calculator/team-budget/"
   ],
   "history": [
     {
@@ -890,6 +900,23 @@
         "https://www.tsalon.tech/talks/tchat-9/",
         "https://www.tsalon.tech/en/articles/agent-swarms-six-production-memory-modules/",
         "https://www.tsalon.tech/en/articles/aws-agentcore-memory-buy-vs-build-equation/"
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "count": 10,
+      "remainAfter": 0,
+      "urls": [
+        "https://www.tsalon.tech/en/articles/can-your-agent-forget-preference-after-restore/",
+        "https://www.tsalon.tech/en/articles/long-horizon-agent-refactoring-within-5-hour-limit/",
+        "https://www.tsalon.tech/en/articles/next-shift-needs-more-than-ai-handoff-summary/",
+        "https://www.tsalon.tech/en/articles/open-source-agent-memory-framework-upgrade-risks/",
+        "https://www.tsalon.tech/en/articles/prompt-caching-cost-and-quota-guide/",
+        "https://www.tsalon.tech/en/articles/qwen4-35b-a3b-gguf-vram-engram-guide/",
+        "https://www.tsalon.tech/en/articles/support-bot-memory-apis-effort-and-cost/",
+        "https://www.tsalon.tech/en/articles/tsalon-astro-geo-and-tokenrank-architecture/",
+        "https://www.tsalon.tech/en/calculator/",
+        "https://www.tsalon.tech/en/calculator/team-budget/"
       ]
     }
   ]
