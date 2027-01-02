@@ -331,7 +331,17 @@
     "https://www.tsalon.tech/en/articles/support-bot-memory-apis-effort-and-cost/",
     "https://www.tsalon.tech/en/articles/tsalon-astro-geo-and-tokenrank-architecture/",
     "https://www.tsalon.tech/en/calculator/",
-    "https://www.tsalon.tech/en/calculator/team-budget/"
+    "https://www.tsalon.tech/en/calculator/team-budget/",
+    "https://www.tsalon.tech/articles/ai-customer-service-cross-session-memory-crm-integration/",
+    "https://www.tsalon.tech/articles/llm-predictive-maintenance-equipment-anomaly-detection/",
+    "https://www.tsalon.tech/en/articles/production-ai-memory-real-cost-prompt-cache-tax/",
+    "https://www.tsalon.tech/en/compare/",
+    "https://www.tsalon.tech/en/compare/antigravity-vs-codex/",
+    "https://www.tsalon.tech/en/compare/chatgpt-plus-vs-pro-for-codex/",
+    "https://www.tsalon.tech/en/compare/claude-code-vs-codex-vs-cursor-vs-antigravity/",
+    "https://www.tsalon.tech/en/compare/claude-code-vs-codex/",
+    "https://www.tsalon.tech/en/compare/claude-opus-5-6-vs-gpt-6-3-astra/",
+    "https://www.tsalon.tech/en/compare/claude-pro-vs-claude-max-vs-api/"
   ],
   "history": [
     {
@@ -917,6 +927,23 @@
         "https://www.tsalon.tech/en/articles/tsalon-astro-geo-and-tokenrank-architecture/",
         "https://www.tsalon.tech/en/calculator/",
         "https://www.tsalon.tech/en/calculator/team-budget/"
+      ]
+    },
+    {
+      "date": "2027-01-02",
+      "count": 10,
+      "remainAfter": 0,
+      "urls": [
+        "https://www.tsalon.tech/articles/ai-customer-service-cross-session-memory-crm-integration/",
+        "https://www.tsalon.tech/articles/llm-predictive-maintenance-equipment-anomaly-detection/",
+        "https://www.tsalon.tech/en/articles/production-ai-memory-real-cost-prompt-cache-tax/",
+        "https://www.tsalon.tech/en/compare/",
+        "https://www.tsalon.tech/en/compare/antigravity-vs-codex/",
+        "https://www.tsalon.tech/en/compare/chatgpt-plus-vs-pro-for-codex/",
+        "https://www.tsalon.tech/en/compare/claude-code-vs-codex-vs-cursor-vs-antigravity/",
+        "https://www.tsalon.tech/en/compare/claude-code-vs-codex/",
+        "https://www.tsalon.tech/en/compare/claude-opus-5-6-vs-gpt-6-3-astra/",
+        "https://www.tsalon.tech/en/compare/claude-pro-vs-claude-max-vs-api/"
       ]
     }
   ]
