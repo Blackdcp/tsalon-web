@@ -178,47 +178,46 @@ const jsonLd = [
               ? 'One verified tracker for every major OpenAI, Anthropic Claude, Google Gemini, and Alibaba Cloud DashScope model shutdown—live D-day countdowns, drop-in replacements, breaking API changes, and token cost delta estimates.'
               : '一站追踪 OpenAI、Anthropic Claude、Google Gemini 与阿里云百炼（Qwen / DeepSeek 蒸馏）官方 API 停服日程：浏览器实时倒计时、推荐替代型号、破坏性变更避坑清单与月度 Token 成本差试算。'}
           </p>
-          <div class="dep-quick-links">
-            <a class="dep-chip-link" href="/models/deprecations.json">{isEn ? 'JSON Dataset' : 'JSON 机器数据源'}</a>
-            <a class="dep-chip-link" href={mdTwinPath}>{isEn ? 'Clean .md Twin' : '纯文本 .md 镜像'}</a>
-            <a class="dep-chip-link" href="/ja/models/deprecations/">{isEn ? 'Japanese (JA)' : '日语版 (JA)'}</a>
+          <div class="rep-cta-row">
+            <a class="pill" href="#dep-matrix">{isEn ? 'Explore the matrix' : '查看全量对照表'}</a>
+            <a class="pill outline" href="#dep-calc">{isEn ? 'Estimate migration costs' : '试算迁移成本'}</a>
           </div>
         </header>
 
-        <div class="dep-urgent-grid" aria-label={isEn ? 'Imminent shutdown countdowns' : '近期重点停服倒计时'}>
+        <section class="headline-figures dep-countdowns" aria-label={isEn ? 'Imminent shutdown countdowns' : '近期重点停服倒计时'}>
           {upcomingItems.slice(0, 6).map((item) => (
-            <a class="dep-card" href={`${prefix}/models/migrate/${item.slug}/`} data-shutdown={item.shutdownDate}>
-              <div class="dep-card-top">
-                <span class="mono dep-provider">{item.providerLabel}</span>
-                <span class="mono dep-countdown" data-countdown-badge={item.shutdownDate}>{item.shutdownDate}</span>
+            <a class="provider-dial" href={`${prefix}/models/migrate/${item.slug}/`} data-shutdown={item.shutdownDate}>
+              <div class="section-header">
+                <span>{item.providerLabel}</span>
+                <time datetime={item.shutdownDate}>{item.shutdownDate}</time>
               </div>
-              <div class="dep-card-models">
-                <code>{item.legacyIds[0]}</code>
-                <span class="dep-arrow">→</span>
-                <code class="dep-target">{item.replacementId}</code>
+              <div class="provider-metric">
+                <strong data-countdown-badge={item.shutdownDate}>{item.shutdownDate}</strong>
+                <code>{item.legacyIds[0]} → {item.replacementId}</code>
               </div>
-              <p class="dep-card-note">{isEn ? item.costDeltaEn : item.costDeltaZh}</p>
-              <div class="dep-card-foot mono">
-                <span>{item.shutdownDate}</span>
-                <span>{isEn ? 'Migration Guide →' : '查看迁移代码 →'}</span>
-              </div>
+              <p>{isEn ? item.costDeltaEn : item.costDeltaZh}</p>
+              <span class="dep-guide">{isEn ? 'Migration Guide →' : '查看迁移代码 →'}</span>
             </a>
           ))}
-        </div>
+        </section>
       </div>
     </section>
 
-    <section class="dep-section">
-      <div class="wrap">
+    <div class="fade-out" aria-hidden="true"></div>
+    <section class="studio">
+      <section class="wrap" id="dep-matrix">
+        <div class="stage-heading">
+          <h2 id="dep-matrix-heading">{isEn ? 'Complete API Deprecation & Replacement Matrix' : '全量模型停服与替代对照总表'}</h2>
+        </div>
         <div class="dep-toolbar">
-          <div class="dep-filters" role="group" aria-label={isEn ? 'Filter by provider' : '按厂商筛选'}>
-            <button type="button" class="dep-filter active" data-provider="all">{isEn ? 'All Providers' : '全部厂商'} ({MODEL_DEPRECATIONS.length})</button>
-            <button type="button" class="dep-filter" data-provider="openai">OpenAI</button>
-            <button type="button" class="dep-filter" data-provider="anthropic">Anthropic</button>
-            <button type="button" class="dep-filter" data-provider="google">Google Gemini</button>
-            <button type="button" class="dep-filter" data-provider="alibaba">{isEn ? 'Alibaba DashScope' : '阿里云百炼'}</button>
+          <div class="tools-filters" role="group" aria-label={isEn ? 'Filter by provider' : '按厂商筛选'}>
+            <button type="button" class="dep-filter" aria-pressed="true" data-provider="all">{isEn ? 'All Providers' : '全部厂商'} ({MODEL_DEPRECATIONS.length})</button>
+            <button type="button" class="dep-filter" aria-pressed="false" data-provider="openai">OpenAI</button>
+            <button type="button" class="dep-filter" aria-pressed="false" data-provider="anthropic">Anthropic</button>
+            <button type="button" class="dep-filter" aria-pressed="false" data-provider="google">Google Gemini</button>
+            <button type="button" class="dep-filter" aria-pressed="false" data-provider="alibaba">{isEn ? 'Alibaba DashScope' : '阿里云百炼'}</button>
           </div>
-          <div class="dep-search-wrap">
+          <div class="dep-search-wrap lab-tool">
             <select id="dep-status-filter" aria-label={isEn ? 'Filter by status' : '按状态筛选'}>
               <option value="all">{isEn ? 'All Statuses' : '全部状态'}</option>
               <option value="upcoming">{isEn ? 'Upcoming Shutdown' : '即将停服'}</option>
@@ -227,23 +226,25 @@ const jsonLd = [
             <input
               id="dep-search-input"
               type="search"
-              placeholder={isEn ? 'Search model ID (e.g. gpt-4o, opus-4-5, qwen3.5)...' : '搜模型 ID（如 gpt-4o、opus-4-5、qwen3.5、deepseek）...'}
+              placeholder={isEn ? 'Search model ID, e.g. gpt-4o' : '搜索模型 ID，如 gpt-4o'}
               aria-label={isEn ? 'Search model ID' : '搜索模型 ID'}
             />
           </div>
         </div>
 
-        <h2 class="dep-h2">{isEn ? 'Complete API Deprecation & Replacement Matrix' : '全量模型停服与替代对照总表'}</h2>
-        <div class="dep-table-wrap">
-          <table class="dep-table" id="dep-matrix-table">
+        <p class="tools-empty" role="status" id="dep-empty" hidden>
+          {isEn ? 'No models match these filters. Try a different provider, status or model ID.' : '未找到匹配的模型，请更换厂商、状态或模型 ID。'}
+        </p>
+        <div class="tool-table-wrap" role="region" aria-labelledby="dep-matrix-heading" tabindex="0">
+          <table id="dep-matrix-table">
             <thead>
               <tr>
-                <th>{isEn ? 'Provider & Platform' : '厂商与平台'}</th>
-                <th>{isEn ? 'Deprecated Model IDs' : '受影响模型 ID'}</th>
-                <th>{isEn ? 'Shutdown Date' : '官方停服日期'}</th>
-                <th>{isEn ? 'Recommended Replacement' : '推荐替代模型'}</th>
-                <th>{isEn ? 'Cost / Breaking Impact' : '成本与变更要点'}</th>
-                <th>{isEn ? 'Action' : '迁移指南'}</th>
+                <th scope="col">{isEn ? 'Provider & Platform' : '厂商与平台'}</th>
+                <th scope="col">{isEn ? 'Deprecated Model IDs' : '受影响模型 ID'}</th>
+                <th scope="col">{isEn ? 'Shutdown Date' : '官方停服日期'}</th>
+                <th scope="col">{isEn ? 'Recommended Replacement' : '推荐替代模型'}</th>
+                <th scope="col">{isEn ? 'Cost / Breaking Impact' : '成本与变更要点'}</th>
+                <th scope="col">{isEn ? 'Action' : '迁移指南'}</th>
               </tr>
             </thead>
             <tbody>
@@ -255,16 +256,16 @@ const jsonLd = [
                 >
                   <td>
                     <strong>{item.providerLabel}</strong>
-                    <div class="dep-sub">{isEn ? item.platformEn : item.platformZh}</div>
+                    <div class="subtext">{isEn ? item.platformEn : item.platformZh}</div>
                   </td>
                   <td>
                     <div class="dep-id-list">
                       {item.legacyIds.slice(0, 3).map((id) => <code>{id}</code>)}
-                      {item.legacyIds.length > 3 && <span class="dep-more">+{item.legacyIds.length - 3}</span>}
+                      {item.legacyIds.length > 3 && <span class="subtext">+{item.legacyIds.length - 3}</span>}
                     </div>
                   </td>
                   <td>
-                    <div class="mono"><strong>{item.shutdownDate}</strong></div>
+                    <strong class="cell-date">{item.shutdownDate}</strong>
                     <span class={`dep-pill ${item.status}`} data-countdown-pill={item.shutdownDate}>
                       {item.status === 'upcoming' ? (isEn ? 'Upcoming' : '即将停服') : (isEn ? 'Retired' : '已停服')}
                     </span>
@@ -272,15 +273,15 @@ const jsonLd = [
                   <td>
                     <code class="dep-target-code">{item.replacementId}</code>
                     {item.replacementAltIds.length > 0 && (
-                      <div class="dep-sub">{isEn ? 'Alt:' : '备选：'} {item.replacementAltIds.join(', ')}</div>
+                      <div class="subtext">{isEn ? 'Alt:' : '备选：'} {item.replacementAltIds.join(', ')}</div>
                     )}
                   </td>
                   <td>{isEn ? item.costDeltaEn : item.costDeltaZh}</td>
                   <td>
-                    <a class="dep-action-link" href={`${prefix}/models/migrate/${item.slug}/`}>
+                    <a class="dep-guide" href={`${prefix}/models/migrate/${item.slug}/`}>
                       {isEn ? 'Diff & Guide' : '代码与清单'}
                     </a>
-                    <div class="dep-sub">
+                    <div class="subtext">
                       <a href={item.officialDocUrl} target="_blank" rel="noopener noreferrer">{isEn ? 'Official Docs ↗' : '官方文档 ↗'}</a>
                     </div>
                   </td>
@@ -290,15 +291,27 @@ const jsonLd = [
           </table>
         </div>
 
-        <section class="dep-calc-box" aria-labelledby="dep-calc-heading">
-          <h2 id="dep-calc-heading" class="dep-h2">{isEn ? 'Quick Migration Cost Delta Estimator' : '迁移前后月度 API 成本差快速试算'}</h2>
-          <p class="dep-calc-intro">
-            {isEn
-              ? 'Select a deprecated model pair and enter your monthly token traffic to estimate the monthly bill change after migrating (with Prompt Caching factored in).'
-              : '选择任意停服迁移组合并输入月度输入/输出 Token 规模与 Prompt Cache 命中率，秒算迁移前后的月账单差额。'}
-          </p>
-          <div class="dep-calc-grid">
-            <label class="dep-field">
+        <div class="quick-links">
+          <a href="/models/deprecations.json">{isEn ? 'JSON Dataset' : 'JSON 机器数据源'}</a>
+          <a href={mdTwinPath}>{isEn ? 'Clean .md Twin' : '纯文本 .md 镜像'}</a>
+          <a href="/ja/models/deprecations/">{isEn ? 'Japanese (JA)' : '日语版 (JA)'}</a>
+        </div>
+      </section>
+
+      <section class="wrap" id="dep-calc" aria-labelledby="dep-calc-heading">
+        <div class="stage-heading">
+          <div>
+            <h2 id="dep-calc-heading">{isEn ? 'Quick Migration Cost Delta Estimator' : '迁移前后月度 API 成本差快速试算'}</h2>
+            <p>
+              {isEn
+                ? 'Select a deprecated model pair and enter your monthly token traffic to estimate the monthly bill change after migrating (with Prompt Caching factored in).'
+                : '选择任意停服迁移组合并输入月度输入/输出 Token 规模与 Prompt Cache 命中率，秒算迁移前后的月账单差额。'}
+            </p>
+          </div>
+        </div>
+        <div class="calc-workspace">
+          <div class="calc-controls-panel lab-tool">
+            <label class="lt-form-row">
               <span>{isEn ? 'Migration Pair' : '迁移模型组合'}</span>
               <select id="dep-calc-pair">
                 {calcModelsPayload.map((m, idx) => (
@@ -306,67 +319,69 @@ const jsonLd = [
                 ))}
               </select>
             </label>
-            <label class="dep-field">
+            <label class="lt-form-row">
               <span>{isEn ? 'Monthly Input (M tokens)' : '月输入总量（百万 Token）'}</span>
               <input id="dep-calc-in" type="number" min="0" step="10" value="100" />
             </label>
-            <label class="dep-field">
+            <label class="lt-form-row">
               <span>{isEn ? 'Monthly Output (M tokens)' : '月输出总量（百万 Token）'}</span>
               <input id="dep-calc-out" type="number" min="0" step="2" value="10" />
             </label>
-            <label class="dep-field">
+            <label class="lt-form-row">
               <span>{isEn ? 'Prompt Cache Hit Rate (%)' : 'Prompt Cache 命中率（%）'}</span>
               <input id="dep-calc-cache" type="number" min="0" max="95" step="5" value="60" />
             </label>
           </div>
-          <div class="dep-calc-results">
-            <div class="dep-metric">
-              <span class="dep-metric-label">{isEn ? 'Legacy Monthly Est.' : '旧模型预估月费'}</span>
-              <strong id="dep-res-old" class="mono">$275.00</strong>
+          <div class="calc-summary-panel theatre" aria-live="polite" aria-atomic="true">
+            <div class="bill-headline">
+              <div class="kpi-box">
+                <span class="kpi-label">{isEn ? 'Monthly Cost Delta' : '迁移后月度变化'}</span>
+                <strong class="kpi-value" id="dep-res-delta">-$63.00 (-22.9%)</strong>
+              </div>
             </div>
-            <div class="dep-metric">
-              <span class="dep-metric-label">{isEn ? 'Replacement Monthly Est.' : '新模型预估月费'}</span>
-              <strong id="dep-res-new" class="mono">$212.00</strong>
+            <div class="kpi-box">
+              <span class="kpi-label">{isEn ? 'Legacy Monthly Est.' : '旧模型预估月费'}</span>
+              <strong class="kpi-value" id="dep-res-old">$275.00</strong>
             </div>
-            <div class="dep-metric highlight">
-              <span class="dep-metric-label">{isEn ? 'Monthly Cost Delta' : '迁移后月度变化'}</span>
-              <strong id="dep-res-delta" class="mono">-$63.00 (-22.9%)</strong>
-            </div>
-          </div>
-        </section>
-
-        <section class="dep-evidence-box">
-          <h2 class="dep-h2">{isEn ? 'Public Evidence vs. Unknowns' : '公开证据与未知边界声明'}</h2>
-          <div class="dep-evidence-grid">
-            <div>
-              <h3>{isEn ? 'Verified from Official Provider Docs' : '已核实的公开官方依据'}</h3>
-              <ul>
-                <li>{isEn ? 'Scheduled shutdown dates come directly from OpenAI Deprecations, Anthropic Model Deprecations, Google Gemini/Vertex AI docs, and Alibaba Cloud Model Studio notices.' : '所有停服日期均核自 OpenAI、Anthropic、Google Gemini/Vertex AI 与阿里云百炼官方停服公告。'}</li>
-                <li>{isEn ? 'Updated weekly via T Salon automated deprecation watcher checking vendor docs and live model registries.' : '配合 GitHub Actions 每周定时巡检脚本核对官方变更与临期倒计时，避免静态页面数据过期。'}</li>
-              </ul>
-            </div>
-            <div>
-              <h3>{isEn ? 'Provider-Specific Unknowns to Verify Locally' : '企业上线前必须自行核对的边界'}</h3>
-              <ul>
-                <li>{isEn ? 'Reseller & cloud marketplace endpoints (AWS Bedrock, Azure OpenAI, Google Vertex AI) often maintain independent sunset dates.' : '第三方云转售平台（AWS Bedrock、Azure OpenAI、Vertex AI）与原厂直连 API 的退场时间常常不同。'}</li>
-                <li>{isEn ? 'Fine-tuned checkpoints and regional QPM pre-throttling can degrade before the final hard shutdown date.' : '旧底座微调模型和阶梯式限流（QPM/TPM 收紧）往往早于最终关停日发生，切勿拖到最后一天。'}</li>
-              </ul>
+            <div class="kpi-box">
+              <span class="kpi-label">{isEn ? 'Replacement Monthly Est.' : '新模型预估月费'}</span>
+              <strong class="kpi-value" id="dep-res-new">$212.00</strong>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section class="dep-faq">
-          <h2 class="dep-h2">{isEn ? 'Frequently Asked Questions' : '常见问题'}</h2>
-          <div class="dep-faq-list">
-            {faqList.map((f) => (
-              <details class="dep-faq-item" open>
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
+      <section class="wrap">
+        <h2>{isEn ? 'Public Evidence vs. Unknowns' : '公开证据与未知边界声明'}</h2>
+        <div class="cmp-choice-grid">
+          <div class="cmp-choice-card">
+            <h3>{isEn ? 'Verified from Official Provider Docs' : '已核实的公开官方依据'}</h3>
+            <ul>
+              <li>{isEn ? 'Scheduled shutdown dates come directly from OpenAI Deprecations, Anthropic Model Deprecations, Google Gemini/Vertex AI docs, and Alibaba Cloud Model Studio notices.' : '所有停服日期均核自 OpenAI、Anthropic、Google Gemini/Vertex AI 与阿里云百炼官方停服公告。'}</li>
+              <li>{isEn ? 'Updated weekly via T Salon automated deprecation watcher checking vendor docs and live model registries.' : '配合 GitHub Actions 每周定时巡检脚本核对官方变更与临期倒计时，避免静态页面数据过期。'}</li>
+            </ul>
           </div>
-        </section>
+          <div class="cmp-choice-card">
+            <h3>{isEn ? 'Provider-Specific Unknowns to Verify Locally' : '企业上线前必须自行核对的边界'}</h3>
+            <ul>
+              <li>{isEn ? 'Reseller & cloud marketplace endpoints (AWS Bedrock, Azure OpenAI, Google Vertex AI) often maintain independent sunset dates.' : '第三方云转售平台（AWS Bedrock、Azure OpenAI、Vertex AI）与原厂直连 API 的退场时间常常不同。'}</li>
+              <li>{isEn ? 'Fine-tuned checkpoints and regional QPM pre-throttling can degrade before the final hard shutdown date.' : '旧底座微调模型和阶梯式限流（QPM/TPM 收紧）往往早于最终关停日发生，切勿拖到最后一天。'}</li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
+      <section class="wrap">
+        <h2>{isEn ? 'Frequently Asked Questions' : '常见问题'}</h2>
+        {faqList.map((f) => (
+          <details class="answer" open>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </section>
+
+      <div class="wrap">
         <CommunityConversionCard locale={locale} context="whenreset" />
       </div>
     </section>
@@ -374,53 +389,13 @@ const jsonLd = [
 
   <script is:inline define:vars={{ calcModelsPayload, countdownLabels }}>
     (() => {
-      // 1. Live client-side D-day countdown badges
-      const now = new Date();
-      const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-      const fmtDelta = (iso) => {
-        const [y, m, d] = iso.split('-').map(Number);
-        const targetUtc = Date.UTC(y, m - 1, d);
-        return Math.round((targetUtc - todayUtc) / 86400000);
-      };
-
-      document.querySelectorAll('[data-countdown-badge]').forEach((el) => {
-        const iso = el.getAttribute('data-countdown-badge');
-        if (!iso) return;
-        const days = fmtDelta(iso);
-        if (days > 0) {
-          el.textContent = `${countdownLabels.badgeInPrefix}${days}${countdownLabels.badgeInSuffix}`;
-          if (days <= 14) el.classList.add('urgent');
-        } else if (days === 0) {
-          el.textContent = countdownLabels.badgeToday;
-          el.classList.add('urgent');
-        } else {
-          el.textContent = `${countdownLabels.badgeAgoPrefix}${Math.abs(days)}${countdownLabels.badgeAgoSuffix}`;
-          el.classList.add('retired');
-        }
-      });
-
-      document.querySelectorAll('[data-countdown-pill]').forEach((el) => {
-        const iso = el.getAttribute('data-countdown-pill');
-        if (!iso) return;
-        const days = fmtDelta(iso);
-        if (days > 0) {
-          el.textContent = `${countdownLabels.pillInPrefix}${days}${countdownLabels.pillInSuffix}`;
-          if (days <= 14) el.classList.add('urgent');
-        } else if (days === 0) {
-          el.textContent = countdownLabels.pillToday;
-          el.classList.add('urgent');
-        } else {
-          el.textContent = countdownLabels.pillRetired;
-          el.classList.remove('upcoming');
-          el.classList.add('retired');
-        }
-      });
-
-      // 2. Provider / Status / Search Filters
+      // Provider, status and search filters
       let activeProvider = 'all';
       const statusSel = document.getElementById('dep-status-filter');
       const searchInput = document.getElementById('dep-search-input');
       const rows = [...document.querySelectorAll('#dep-matrix-table tbody tr')];
+      const empty = document.getElementById('dep-empty');
+      const filters = document.querySelectorAll('.dep-filter');
 
       const applyFilters = () => {
         const st = statusSel ? statusSel.value : 'all';
@@ -429,22 +404,49 @@ const jsonLd = [
           const okProv = activeProvider === 'all' || row.dataset.provider === activeProvider;
           const okSt = st === 'all' || row.dataset.status === st;
           const okQ = !q || (row.dataset.search || '').includes(q);
-          row.style.display = okProv && okSt && okQ ? '' : 'none';
+          row.hidden = !(okProv && okSt && okQ);
         }
+        empty.hidden = rows.some((row) => !row.hidden);
       };
 
-      document.querySelectorAll('.dep-filter').forEach((btn) => {
+      filters.forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.dep-filter').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
+          filters.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
           activeProvider = btn.getAttribute('data-provider') || 'all';
           applyFilters();
         });
       });
       statusSel?.addEventListener('change', applyFilters);
       searchInput?.addEventListener('input', applyFilters);
+      // Recompute at UTC midnight, including the status used by the active filters.
+      const dayMs = 86400000;
+      const refreshCountdowns = () => {
+        const now = Date.now();
+        const today = Math.floor(now / dayMs);
+        document.querySelectorAll('[data-countdown-badge], [data-countdown-pill]').forEach((el) => {
+          const { countdownBadge, countdownPill } = el.dataset;
+          const days = Date.parse(countdownBadge || countdownPill) / dayMs - today;
+          el.classList.toggle('urgent', days >= 0 && days <= 14);
+          el.classList.toggle('retired', days < 0);
+          if (countdownBadge) {
+            el.textContent = days > 0
+              ? `${countdownLabels.badgeInPrefix}${days}${countdownLabels.badgeInSuffix}`
+              : days === 0 ? countdownLabels.badgeToday
+              : `${countdownLabels.badgeAgoPrefix}${-days}${countdownLabels.badgeAgoSuffix}`;
+          } else {
+            el.closest('tr').dataset.status = days < 0 ? 'retired' : 'upcoming';
+            el.classList.toggle('upcoming', days >= 0);
+            el.textContent = days > 0
+              ? `${countdownLabels.pillInPrefix}${days}${countdownLabels.pillInSuffix}`
+              : days === 0 ? countdownLabels.pillToday : countdownLabels.pillRetired;
+          }
+        });
+        applyFilters();
+        setTimeout(refreshCountdowns, dayMs - now % dayMs);
+      };
+      refreshCountdowns();
 
-      // 3. Quick Migration Cost Delta Estimator
+      // Quick Migration Cost Delta Estimator
       const pairSel = document.getElementById('dep-calc-pair');
       const inEl = document.getElementById('dep-calc-in');
       const outEl = document.getElementById('dep-calc-out');
@@ -469,7 +471,7 @@ const jsonLd = [
         if (oldOut) oldOut.textContent = `$${oldCost.toFixed(2)}`;
         if (newOut) newOut.textContent = `$${newCost.toFixed(2)}`;
         if (deltaOut) {
-          const sign = diff > 0 ? '+' : '-';
+          const sign = diff > 0 ? '+' : diff < 0 ? '-' : '';
           deltaOut.textContent = `${sign}$${Math.abs(diff).toFixed(2)} (${diff > 0 ? '+' : ''}${pct.toFixed(1)}%)`;
         }
       };
@@ -482,83 +484,36 @@ const jsonLd = [
 </BaseLayout>
 
 <style>
-  .dep-quick-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-  .dep-chip-link {
-    display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.9); font-size: 13px; text-decoration: none;
-  }
-  .dep-chip-link:hover { border-color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.08); }
-  .dep-urgent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 28px; }
-  .dep-card {
-    display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 14px;
-    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
-    color: inherit; text-decoration: none; transition: border-color .16s ease, transform .16s ease;
-  }
-  .dep-card:hover { border-color: rgba(255,255,255,0.4); transform: translateY(-2px); }
-  .dep-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .dep-provider { font-size: 12px; opacity: 0.78; text-transform: uppercase; letter-spacing: .04em; }
-  .dep-countdown { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.12); color: #fff; }
-  .dep-countdown.urgent { background: #c2410c; color: #fff; font-weight: 600; }
-  .dep-countdown.retired { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.65); }
-  .dep-card-models { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; }
-  .dep-card-models code { padding: 3px 7px; border-radius: 6px; background: rgba(255,255,255,0.08); color: #fff; }
-  .dep-card-models code.dep-target { background: rgba(16,185,129,0.2); color: #a7f3d0; }
-  .dep-arrow { opacity: 0.6; }
-  .dep-card-note { margin: 0; font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.78); }
-  .dep-card-foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 12px; opacity: 0.7; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .dep-countdowns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+  .provider-dial:hover { border-color: var(--quiet); transform: translateY(-3px); }
+  .provider-dial code { font: 14px/1.6 var(--mono); color: var(--color-canvas); }
+  .provider-dial .urgent { color: var(--signal); }
+  .provider-dial .retired { color: var(--quiet); }
+  .dep-guide { font-weight: 600; white-space: nowrap; }
+  .provider-dial .dep-guide { border-top: 1px solid var(--rule); padding-top: 16px; color: var(--color-canvas); }
 
-  .dep-section { padding: 48px 0 72px; }
-  .dep-h2 { font-size: clamp(22px, 2.4vw, 28px); margin: 36px 0 16px; letter-spacing: -0.02em; }
-  .dep-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
-  .dep-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-  .dep-filter {
-    padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border, #e2e0d8);
-    background: transparent; color: inherit; font-size: 13px; cursor: pointer;
+  .dep-toolbar { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 28px; }
+  .dep-search-wrap { flex: 1 1 440px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .dep-search-wrap select { width: auto; flex: 1 1 auto; }
+  .dep-search-wrap input { flex: 2 1 240px; }
+  .lab-tool :is(select,input) {
+    min-height: 44px; border-radius: var(--radius-control); border-color: var(--line);
+    background: var(--color-canvas); font-weight: 400;
   }
-  .dep-filter.active { background: var(--ink, #141413); color: #fff; border-color: var(--ink, #141413); }
-  .dep-search-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
-  .dep-search-wrap select, .dep-search-wrap input {
-    padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border, #d8d5cc);
-    background: var(--surface, #fff); color: inherit; font-size: 13px;
+  #dep-matrix-table { min-width: 980px; overflow-wrap: anywhere; }
+  #dep-matrix-table td:last-child { white-space: nowrap; }
+  #dep-matrix-table code { font: 13px/1.6 var(--mono); }
+  .dep-id-list { display: grid; gap: 6px; }
+  .dep-target-code { color: var(--color-signal); }
+  .dep-pill {
+    display: block; width: fit-content; margin-top: 8px; padding: 4px 10px;
+    background: var(--mist); border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; white-space: nowrap;
   }
-  .dep-search-wrap input { min-width: 240px; }
+  .dep-pill.urgent { color: var(--color-warning); }
+  .dep-pill.retired { color: var(--muted); }
 
-  .dep-table-wrap { overflow-x: auto; border: 1px solid var(--border, #e4e2da); border-radius: 14px; background: var(--surface, #fff); }
-  .dep-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .dep-table th, .dep-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border, #eceae2); vertical-align: top; }
-  .dep-table th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: 0.7; background: rgba(0,0,0,0.02); }
-  .dep-sub { font-size: 12px; opacity: 0.72; margin-top: 4px; }
-  .dep-id-list { display: flex; flex-wrap: wrap; gap: 5px; }
-  .dep-id-list code, .dep-target-code { font-size: 12px; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,0.05); }
-  .dep-target-code { background: rgba(16,185,129,0.12); color: #065f46; font-weight: 600; }
-  .dep-more { font-size: 12px; opacity: 0.65; align-self: center; }
-  .dep-pill { display: inline-block; margin-top: 4px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.07); }
-  .dep-pill.upcoming { background: #fef3c7; color: #92400e; }
-  .dep-pill.urgent { background: #ffedd5; color: #9a3412; font-weight: 600; }
-  .dep-pill.retired { background: #f3f4f6; color: #4b5563; }
-  .dep-action-link { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-
-  .dep-calc-box, .dep-evidence-box {
-    margin-top: 40px; padding: 26px; border-radius: 16px; border: 1px solid var(--border, #e4e2da); background: var(--surface, #fff);
-  }
-  .dep-calc-box .dep-h2, .dep-evidence-box .dep-h2 { margin-top: 0; }
-  .dep-calc-intro { margin: 0 0 18px; opacity: 0.8; font-size: 14px; }
-  .dep-calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-  .dep-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-  .dep-field select, .dep-field input {
-    padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border, #d8d5cc); font-size: 14px; background: #fff;
-  }
-  .dep-calc-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 20px; }
-  .dep-metric { padding: 14px 16px; border-radius: 12px; background: rgba(0,0,0,0.03); border: 1px solid var(--border, #eae8e0); }
-  .dep-metric.highlight { background: #141413; color: #fff; border-color: #141413; }
-  .dep-metric-label { display: block; font-size: 12px; opacity: 0.75; margin-bottom: 4px; }
-  .dep-metric strong { font-size: 20px; }
-
-  .dep-evidence-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
-  .dep-evidence-grid h3 { font-size: 16px; margin: 0 0 10px; }
-  .dep-evidence-grid ul { margin: 0; padding-left: 18px; line-height: 1.7; font-size: 14px; }
-  .dep-faq-list { display: grid; gap: 10px; margin-bottom: 36px; }
-  .dep-faq-item { border: 1px solid var(--border, #e4e2da); border-radius: 12px; padding: 14px 18px; background: var(--surface, #fff); }
-  .dep-faq-item summary { font-weight: 600; cursor: pointer; }
-  .dep-faq-item p { margin: 10px 0 0; line-height: 1.65; font-size: 14px; opacity: 0.86; }
+  .calc-controls-panel .lt-form-row { gap: 8px; font-weight: 620; }
+  .calc-summary-panel > .kpi-box { padding-top: 20px; border-top: 1px solid var(--rule); }
+  .cmp-choice-card ul { color: var(--quiet); }
 </style>

@@ -39,64 +39,86 @@ const jsonLd = [
   jaPath="/ja/reports/ai-subscription-index/"
   jsonLd={jsonLd}
 >
-  <main class="v2-main instruments research">
-    <section class="theatre instrument-stage" data-dark>
-      <div class="wrap">
-        <header class="rep-hero tool-head">
-          <div class="rep-meta">
-            <span class="mono rep-tag">T SALON VALUE INDEX · JA</span>
-            <span class="mono rep-date">価格スナップショット: {PRICING_SNAPSHOT_DATE}</span>
-          </div>
-          <h1>AI コーディング定額契約「1ドルあたり API 価値」ランキング</h1>
-          <p class="rep-lead">
-            TokenRank 実測分布（Prompt Cache ヒット率 85%・新規入力 13%・出力 2%）と各社公開クォータ規則に基づき、月額 $10〜$200 プランが実際の従量 API 換算で何倍の価値を回収できるかを定量評価しています。
-          </p>
-        </header>
-      </div>
-    </section>
+  <section class="theatre instrument-stage" data-dark>
+    <div class="wrap">
+      <nav class="tool-crumb" aria-label="パンくず">
+        <a href="/ja/whenreset/">T Salon 日本語</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">契約価値指数</span>
+      </nav>
+      <header class="rep-hero tool-head">
+        <div class="rep-meta">
+          <span class="mono rep-tag">T SALON VALUE INDEX · JA</span>
+          <span class="mono rep-date">価格スナップショット: {PRICING_SNAPSHOT_DATE}</span>
+        </div>
+        <h1>AI コーディング<wbr />定額契約<wbr />「1ドルあたり API 価値」<wbr />ランキング</h1>
+        <p class="rep-lead">
+          TokenRank 実測分布と各社公開クォータ規則に基づき、月額 $10〜$200 プランが実際の従量 API 換算で何倍の価値を回収できるかを定量評価しています。
+        </p>
+      </header>
 
-    <section class="ja-section">
-      <div class="wrap">
-        <h2 class="ja-h2">主要 AI コーディング契約 コスパ比較表</h2>
-        <div class="ja-table-wrap">
-          <table class="ja-table">
-            <thead>
+      <section class="headline-figures" aria-label="TokenRank 実測分布">
+        <div class="rep-kpi-card">
+          <span>Prompt Cache ヒット率</span>
+          <strong class="value">85%</strong>
+        </div>
+        <div class="rep-kpi-card">
+          <span>新規入力</span>
+          <strong class="value">13%</strong>
+        </div>
+        <div class="rep-kpi-card">
+          <span>出力</span>
+          <strong class="value">2%</strong>
+        </div>
+      </section>
+    </div>
+  </section>
+  <div class="fade-out" aria-hidden="true"></div>
+  <section class="studio wrap">
+    <section class="rep-section">
+      <h2 id="matrix">主要 AI コーディング契約 コスパ比較表</h2>
+      <div class="tool-table-wrap" role="region" aria-labelledby="matrix" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">順位</th>
+              <th scope="col">プラン</th>
+              <th scope="col">月額料金</th>
+              <th scope="col">実効 API 換算価値</th>
+              <th scope="col">1ドルあたり倍率</th>
+              <th scope="col">最適な用途</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([rank, plan, price, val, mult, best]) => (
               <tr>
-                <th>順位</th>
-                <th>プラン</th>
-                <th>月額料金</th>
-                <th>実効 API 換算価値</th>
-                <th>1ドルあたり倍率</th>
-                <th>最適な用途</th>
+                <td class="mono"><strong>{rank}</strong></td>
+                <th scope="row">{plan}</th>
+                <td class="mono">{price}</td>
+                <td class="mono">{val}</td>
+                <td class="mono"><strong>{mult}</strong></td>
+                <td>{best}</td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map(([rank, plan, price, val, mult, best]) => (
-                <tr>
-                  <td class="mono"><strong>{rank}</strong></td>
-                  <td><strong>{plan}</strong></td>
-                  <td class="mono">{price}</td>
-                  <td class="mono">{val}</td>
-                  <td class="mono"><strong>{mult}</strong></td>
-                  <td>{best}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ja-box">
-          <h2 class="ja-h2">定額プランより「純粋な従量 API」が得になる3つのケース</h2>
-          <ul style="margin:0;padding-left:20px;line-height:1.85;font-size:14px;">
-            <li>週1〜2日しか AI コーディングを使わない（1日あたり 1M トークン未満）</li>
-            <li>CI/CD 自動 PR レビューなど、5時間制限・週間ロックを絶対に避けたい無人バッチ処理</li>
-            <li>DeepSeek API や低価格 Flash 系モデルで十分こなせる大量分類・変換ジョブ</li>
-          </ul>
-          <p style="margin:14px 0 0;font-size:14px;">
-            自分のチーム規模での損益分岐点は <a href="/ja/calculator/team-budget/">チーム予算シミュレーター</a> で試算できます。
-          </p>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
-  </main>
+    <section class="rep-section">
+      <h2>定額プランより「純粋な従量 API」が得になる3つのケース</h2>
+      <ol class="steps-list">
+        <li>週1〜2日しか AI コーディングを使わない（1日あたり 1M トークン未満）</li>
+        <li>CI/CD 自動 PR レビューなど、5時間制限・週間ロックを絶対に避けたい無人バッチ処理</li>
+        <li>DeepSeek API や低価格 Flash 系モデルで十分こなせる大量分類・変換ジョブ</li>
+      </ol>
+      <div class="rep-cta-row">
+        <a class="pill" href="/ja/calculator/team-budget/">チーム予算シミュレーターで試算する →</a>
+      </div>
+    </section>
+  </section>
+
+  <style>
+    .tool-table-wrap table { min-width: 940px; }
+    td.mono { white-space: nowrap; }
+  </style>
 </JaBaseLayout>

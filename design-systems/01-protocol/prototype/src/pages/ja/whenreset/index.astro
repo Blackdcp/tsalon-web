@@ -62,118 +62,126 @@ const jsonLd = [
   jaPath="/ja/whenreset/"
   jsonLd={jsonLd}
 >
-  <main class="v2-main instruments research">
-    <section class="theatre instrument-stage" data-dark>
-      <div class="wrap">
-        <header class="rep-hero tool-head">
-          <div class="rep-meta">
-            <span class="mono rep-tag">WHENRESET · JST (UTC+9)</span>
-            <span class="mono rep-date" id="ja-jst-clock">日本標準時を読み込み中...</span>
-          </div>
-          <h1>AI コーディング利用枠リセット時刻（日本時間 JST）＆5時間計算機</h1>
-          <p class="rep-lead">
-            Claude Code・OpenAI Codex・Google Gemini / Antigravity・GitHub Copilot・Cursor のリセット規則を日本時間（JST）基準で即確認。ログイン不要で使える5時間枠リカバリ計算機とライブ観測フィードを収録しています。
-          </p>
-        </header>
+  <section class="theatre instrument-stage" data-dark>
+    <div class="wrap">
+      <nav class="tool-crumb" aria-label="パンくず">
+        <a href="/ja/whenreset/">T Salon 日本語</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">WhenReset</span>
+      </nav>
+      <header class="rep-hero tool-head">
+        <div class="rep-meta">
+          <span class="mono rep-tag">WHENRESET · JST (UTC+9)</span>
+          <span class="mono rep-date" id="ja-jst-clock">日本標準時を読み込み中...</span>
+        </div>
+        <h1>AI コーディング<wbr />利用枠<wbr />リセット時刻<wbr />（日本時間 JST）<wbr />＆5時間計算機</h1>
+        <p class="rep-lead">
+          Claude Code・OpenAI Codex・Google Gemini / Antigravity・GitHub Copilot・Cursor のリセット規則を日本時間（JST）基準で即確認。ログイン不要で使える5時間枠リカバリ計算機とライブ観測フィードを収録しています。
+        </p>
+        <div class="rep-cta-row">
+          <a class="pill" href="#window">5時間後の回復時刻を計算 →</a>
+          <a class="pill outline" href="#radar">ライブ観測フィード</a>
+        </div>
+      </header>
 
-        <div class="ja-card-grid">
-          <div class="ja-dark-card">
-            <span class="mono">Google Gemini / Antigravity</span>
-            <strong id="ja-gemini-next">毎日 17:00 JST（夏時間 16:00）</strong>
-            <p>米国太平洋時間 00:00（Midnight PT）基準で日次 RPD がリセットされます。</p>
-          </div>
-          <div class="ja-dark-card">
-            <span class="mono">Claude Code / OpenAI Codex</span>
-            <strong>初回送信から5時間ローリング</strong>
-            <p>ロック時刻ではなく「最初の1通目」の送信時刻＋5時間後に枠が回復します。</p>
-          </div>
-          <div class="ja-dark-card">
-            <span class="mono">GitHub Copilot</span>
-            <strong>毎月1日 09:00 JST（00:00 UTC）</strong>
-            <p>Premium Requests と AI Credits は毎月1日 UTC 0時に一括リセットされます。</p>
-          </div>
+      <section class="headline-figures" aria-label="主なリセット時刻（JST）">
+        <div class="rep-kpi-card">
+          <span>Google Gemini / Antigravity</span>
+          <strong class="value" id="ja-gemini-next">17:00 <span class="unit">JST</span></strong>
+          <p>夏時間は 16:00 JST。日次 RPD は米国太平洋時間の午前0時にリセットされます。</p>
+        </div>
+        <div class="rep-kpi-card">
+          <span>Claude Code / OpenAI Codex</span>
+          <strong class="value">5<span class="unit">時間</span></strong>
+          <p>ロック時刻ではなく「最初の1通目」の送信時刻＋5時間後に枠が回復します。</p>
+        </div>
+        <div class="rep-kpi-card">
+          <span>GitHub Copilot</span>
+          <strong class="value">09:00 <span class="unit">JST</span></strong>
+          <p>Premium Requests と AI Credits は毎月1日 UTC 0時に一括リセットされます。</p>
+        </div>
+      </section>
+    </div>
+  </section>
+  <div class="fade-out" aria-hidden="true"></div>
+  <section class="studio wrap">
+    <section class="window-calculator" id="window">
+      <h2>5時間ローリング枠 回復時刻シミュレーター（JST）</h2>
+      <p>Claude Code や Codex で今のサイクルの最初のプロンプトを送った日本時間を入力すると、5時間後の回復時刻（JST）を算出します。</p>
+      <form id="ja-window-form" class="calc-row">
+        <label class="calc-input-group">
+          <span>初回プロンプト送信時刻（JST）</span>
+          <input id="ja-win-start" type="datetime-local" step="60" required />
+        </label>
+        <button type="submit" id="ja-win-btn" class="pill">回復時刻（JST）を計算</button>
+      </form>
+      <div class="iw-compare-grid" id="ja-win-out" aria-live="polite" hidden>
+        <div class="iw-result">
+          <span>想定リセット時刻（JST）</span>
+          <strong id="ja-win-reset">—</strong>
+        </div>
+        <div class="iw-result">
+          <span>現在時刻からの残り時間</span>
+          <strong id="ja-win-rem">—</strong>
         </div>
       </div>
     </section>
 
-    <section class="ja-section">
-      <div class="wrap">
-        <div class="ja-box">
-          <h2 class="ja-h2">5時間ローリング枠 回復時刻シミュレーター（JST）</h2>
-          <p style="margin:0 0 16px;font-size:14px;opacity:.82;">
-            Claude Code や Codex で「今のサイクルの最初のプロンプトを送った日本時間」を入力すると、5時間後の回復時刻（JST）を算出します。
-          </p>
-          <div class="ja-form-grid">
-            <label class="ja-field">
-              <span>初回プロンプト送信時刻（JST）</span>
-              <input id="ja-win-start" type="datetime-local" />
-            </label>
-            <div class="ja-field" style="justify-content:flex-end;">
-              <button type="button" id="ja-win-btn" class="ja-btn">回復時刻（JST）を計算</button>
-            </div>
-          </div>
-          <div class="ja-kpi-grid" id="ja-win-out" style="display:none;">
-            <div class="ja-kpi dark">
-              <span>想定リセット時刻（JST）</span>
-              <strong id="ja-win-reset" class="mono">-</strong>
-            </div>
-            <div class="ja-kpi">
-              <span>現在時刻からの残り時間</span>
-              <strong id="ja-win-rem" class="mono">-</strong>
-            </div>
-          </div>
-        </div>
-
-        <h2 class="ja-h2">主要8大 AI 開発ツール リセット規則一覧（日本標準時 JST）</h2>
-        <div class="ja-table-wrap">
-          <table class="ja-table">
-            <thead>
+    <section>
+      <h2 id="matrix">主要8大 AI 開発ツール リセット規則一覧（日本標準時 JST）</h2>
+      <div class="tool-table-wrap" role="region" aria-labelledby="matrix" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">プラットフォーム</th>
+              <th scope="col">制限方式</th>
+              <th scope="col">リセット基準（JST）</th>
+              <th scope="col">補足</th>
+            </tr>
+          </thead>
+          <tbody>
+            {platforms.map(([name, geo, anchor, note]) => (
               <tr>
-                <th>プラットフォーム</th>
-                <th>制限方式</th>
-                <th>リセット基準（JST）</th>
-                <th>補足</th>
+                <th scope="row">{name}</th>
+                <td>{geo}</td>
+                <td><strong>{anchor}</strong></td>
+                <td>{note}</td>
               </tr>
-            </thead>
-            <tbody>
-              {platforms.map(([name, geo, anchor, note]) => (
-                <tr>
-                  <td><strong>{name}</strong></td>
-                  <td>{geo}</td>
-                  <td><strong>{anchor}</strong></td>
-                  <td>{note}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ja-box">
-          <h2 class="ja-h2">ライブ観測フィード（WhenReset Radar 最新イベント）</h2>
-          <p style="margin:0 0 12px;font-size:13px;opacity:.76;">
-            T Salon の公式ライブ API（<code>/api/reset/data/</code>）から Codex・Claude・Grok の最新公式リセットおよびボーナスカード記録を表示します。
-          </p>
-          <div id="ja-live-feed" class="mono" style="font-size:13px;line-height:1.7;">最新データを取得中...</div>
-        </div>
-
-        <h2 class="ja-h2">よくある質問（FAQ）</h2>
-        <div class="ja-faq">
-          <details open>
-            <summary>Google Gemini AI Studio と Antigravity の日次リセットは日本時間の何時ですか？</summary>
-            <p>米国太平洋時間（PST/PDT）の午前0時基準のため、日本標準時では冬時間が毎日 17:00 JST、夏時間（3月第2日曜〜11月第1日曜）は毎日 16:00 JST に切り替わります。</p>
-          </details>
-          <details open>
-            <summary>Claude Code や Codex の5時間制限を効率よく回すコツはありますか？</summary>
-            <p>始業の30〜60分前に軽い確認プロンプトを1通送って5時間タイマーを早めに起動しておくと、午後の作業ピーク前に1回目の枠リセットを迎えやすくなります。</p>
-          </details>
-          <details>
-            <summary>MCP サーバー経由で IDE からリセット状況を直接確認できますか？</summary>
-            <p>はい。認証不要の Streamable HTTP MCP エンドポイント（<code>https://www.tsalon.tech/api/reset/mcp</code>）を Claude Code や Cursor に登録すると、エディタ内から直接確認できます。設定手順は <a href="/en/mcp/">MCP ガイド（英語）</a> をご覧ください。</p>
-          </details>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
-  </main>
+
+    <section id="radar">
+      <div class="stage-heading">
+        <h2>ライブ観測フィード</h2>
+        <a class="pill outline" href="/en/whenreset/">WhenReset Radar（英語） →</a>
+      </div>
+      <p class="section-desc">T Salon の公式ライブ API（<code>/api/reset/data/</code>）から Codex・Claude・Grok の最新公式リセットおよびボーナスカード記録を表示します。</p>
+      <div id="ja-live-feed" role="status"><p>最新データを取得中…</p></div>
+    </section>
+
+    <section class="faq-section">
+      <h2>よくある質問（FAQ）</h2>
+      <details class="answer" open>
+        <summary>Google Gemini AI Studio と Antigravity の日次リセットは日本時間の何時ですか？</summary>
+        <p>米国太平洋時間（PST/PDT）の午前0時基準のため、日本標準時では冬時間が毎日 17:00 JST、夏時間（3月第2日曜〜11月第1日曜）は毎日 16:00 JST に切り替わります。</p>
+      </details>
+      <details class="answer" open>
+        <summary>Claude Code や Codex の5時間制限を効率よく回すコツはありますか？</summary>
+        <p>始業の30〜60分前に軽い確認プロンプトを1通送って5時間タイマーを早めに起動しておくと、午後の作業ピーク前に1回目の枠リセットを迎えやすくなります。</p>
+      </details>
+      <details class="answer">
+        <summary>MCP サーバー経由で IDE からリセット状況を直接確認できますか？</summary>
+        <p>はい。認証不要の Streamable HTTP MCP エンドポイント（<code>https://www.tsalon.tech/api/reset/mcp</code>）を Claude Code や Cursor に登録すると、エディタ内から直接確認できます。設定手順は <a href="/en/mcp/">MCP ガイド（英語）</a> をご覧ください。</p>
+      </details>
+    </section>
+  </section>
+
+  <style>
+    .calc-row { align-items: end; }
+  </style>
 
   <script is:inline>
     (() => {
@@ -204,7 +212,7 @@ const jsonLd = [
         inputEl.value = j.toISOString().slice(0, 16);
       }
 
-      const btn = document.getElementById('ja-win-btn');
+      const form = document.getElementById('ja-window-form');
       const outWrap = document.getElementById('ja-win-out');
       const resetEl = document.getElementById('ja-win-reset');
       const remEl = document.getElementById('ja-win-rem');
@@ -216,7 +224,7 @@ const jsonLd = [
         if (Number.isNaN(startUtc.getTime())) return;
         const resetUtc = new Date(startUtc.getTime() + 5 * 3600000);
         const diffMin = Math.round((resetUtc.getTime() - Date.now()) / 60000);
-        if (outWrap) outWrap.style.display = 'grid';
+        if (outWrap) outWrap.hidden = false;
         if (resetEl) resetEl.textContent = fmtJst(resetUtc);
         if (remEl) {
           if (diffMin <= 0) {
@@ -229,9 +237,12 @@ const jsonLd = [
         }
       };
 
-      btn?.addEventListener('click', calcWindow);
+      form?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        calcWindow();
+      });
       inputEl?.addEventListener('input', () => {
-        if (outWrap) outWrap.style.display = 'none';
+        if (outWrap) outWrap.hidden = true;
       });
 
       // Load live reset feed from /api/reset/data/
@@ -240,23 +251,33 @@ const jsonLd = [
         .then((data) => {
           const el = document.getElementById('ja-live-feed');
           if (!el) return;
-          const events = Array.isArray(data?.events) ? data.events.slice(0, 5) : [];
+          // The radar groups events by provider and timestamps them in Beijing time.
+          const events = Array.isArray(data.events) ? data.events.slice(0, 5)
+            : [data.codex, data.claude, data.grok]
+              .flatMap((provider) => provider?.events ?? [])
+              .sort((a, b) => b.landedAtBeijing.localeCompare(a.landedAtBeijing))
+              .slice(0, 5);
           if (!events.length) {
-            el.textContent = '最新の公式リセット履歴は英語版ライブレーダー（/en/whenreset/）で確認できます。';
+            el.textContent = '最新の公式リセット履歴は英語版ライブレーダーで確認できます。';
             return;
           }
-          el.innerHTML = events
-            .map((ev) => {
-              const dt = ev.timestamp ? fmtJst(new Date(ev.timestamp)) : (ev.date || '-');
-              const prov = String(ev.provider || 'codex').toUpperCase();
-              const summary = ev.title || ev.summary || ev.type || 'Reset event';
-              return `<div>[${prov}] ${dt} — ${summary}</div>`;
-            })
-            .join('');
+          const list = document.createElement('ul');
+          list.className = 'steps-list';
+          for (const ev of events) {
+            const stamp = ev.landedAtBeijing ? ev.landedAtBeijing.replace(' ', 'T') + '+08:00' : ev.timestamp;
+            const dt = stamp ? fmtJst(new Date(stamp)) : (ev.date || '—');
+            const row = document.createElement('li');
+            const label = document.createElement('strong');
+            label.textContent = `${String(ev.provider || 'codex').toUpperCase()} · ${dt}`;
+            const summary = ev.title || ev.summary || ev.reasonEn || ev.typeLabelEn || ev.type || 'Reset event';
+            row.append(label, ` — ${summary}`);
+            list.append(row);
+          }
+          el.replaceChildren(list);
         })
         .catch(() => {
           const el = document.getElementById('ja-live-feed');
-          if (el) el.textContent = '現在ライブ取得を一時スキップしました。詳細は /en/whenreset/ をご覧ください。';
+          if (el) el.textContent = '現在データを取得できません。英語版ライブレーダーをご覧ください。';
         });
     })();
   </script>

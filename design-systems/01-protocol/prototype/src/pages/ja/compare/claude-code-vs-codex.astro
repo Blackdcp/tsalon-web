@@ -35,55 +35,68 @@ const jsonLd = [
   jaPath="/ja/compare/claude-code-vs-codex/"
   jsonLd={jsonLd}
 >
-  <main class="v2-main instruments research">
-    <section class="theatre instrument-stage" data-dark>
-      <div class="wrap">
-        <header class="rep-hero tool-head">
-          <div class="rep-meta">
-            <span class="mono rep-tag">1V1 COMPARISON · 2026–2027</span>
-            <span class="mono rep-date">TERMINAL CODING AGENTS</span>
-          </div>
-          <h1>Claude Code vs OpenAI Codex CLI 徹底比較（料金・制限・実務使い分け）</h1>
-          <p class="rep-lead">
-            <strong>結論</strong>：ローカルの大規模リポジトリを対話しながら一気にリファクタリングするなら <strong>Claude Code（Max $100/$200）</strong>、並列クラウドサンドボックスへ複数 Issue を非同期で投げたいなら <strong>OpenAI Codex CLI（Pro $200）</strong> が優位です。
-          </p>
-        </header>
-      </div>
-    </section>
-
-    <section class="ja-section">
-      <div class="wrap">
-        <h2 class="ja-h2">項目別スペック・コスト比較表</h2>
-        <div class="ja-table-wrap">
-          <table class="ja-table">
-            <thead>
+  <section class="theatre instrument-stage" data-dark>
+    <div class="wrap">
+      <nav class="tool-crumb" aria-label="パンくず">
+        <a href="/ja/whenreset/">T Salon 日本語</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Claude Code vs Codex</span>
+      </nav>
+      <header class="cmp-detail-hero tool-head">
+        <div class="rep-meta">
+          <span class="mono rep-tag">1V1 COMPARISON · 2026–2027</span>
+          <span class="mono rep-date">TERMINAL CODING AGENTS</span>
+        </div>
+        <h1>Claude Code vs OpenAI Codex CLI 徹底比較<wbr />（料金・<wbr />制限・<wbr />実務使い分け）</h1>
+        <div class="cmp-verdict-box">
+          <span class="cmp-verdict-label">実務での使い分け</span>
+          <p>ローカルで大規模なリポジトリを対話しながらリファクタリングするなら <strong>Claude Code（Max $100/$200）</strong>、複数の Issue をクラウドサンドボックスで並列処理するなら <strong>OpenAI Codex CLI（Pro $200）</strong> が優位です。</p>
+          <a class="pill" href="#matrix">比較表を見る →</a>
+        </div>
+      </header>
+    </div>
+  </section>
+  <div class="fade-out" aria-hidden="true"></div>
+  <section class="studio wrap">
+    <section class="cmp-section">
+      <h2 id="matrix">項目別スペック・コスト比較表</h2>
+      <div class="tool-table-wrap" role="region" aria-labelledby="matrix" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">比較軸</th>
+              <th scope="col">Claude Code (Anthropic)</th>
+              <th scope="col">OpenAI Codex CLI</th>
+            </tr>
+          </thead>
+          <tbody>
+            {matrix.map(([dim, claude, codex]) => (
               <tr>
-                <th>比較軸</th>
-                <th>Claude Code (Anthropic)</th>
-                <th>OpenAI Codex CLI</th>
+                <th scope="row">{dim}</th>
+                <td>{claude}</td>
+                <td>{codex}</td>
               </tr>
-            </thead>
-            <tbody>
-              {matrix.map(([dim, claude, codex]) => (
-                <tr>
-                  <td><strong>{dim}</strong></td>
-                  <td>{claude}</td>
-                  <td>{codex}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ja-box">
-          <h2 class="ja-h2">実務でのハイブリッド併用パターン</h2>
-          <ul style="margin:0;padding-left:20px;line-height:1.85;font-size:14px;">
-            <li><strong>メイン設計＋リファクタリング</strong>：Claude Code（Max 5x $100）でローカルのテストとビルドを回しながら完走させる</li>
-            <li><strong>セカンドオピニオン＋並列バッチ修正</strong>：Codex（Plus $20 または Pro $200）でクロスレビュー・ドキュメント更新・単体テスト量産を並列処理する</li>
-            <li><strong>コスト最適化</strong>：具体的な人数別の月額試算は <a href="/ja/calculator/team-budget/">チーム予算シミュレーター</a>、最新の契約コスパ倍率は <a href="/ja/reports/ai-subscription-index/">契約価値指数ランキング</a> をご活用ください</li>
-          </ul>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
-  </main>
+    <section class="cmp-section">
+      <h2>実務でのハイブリッド併用パターン</h2>
+      <div class="cmp-choice-grid">
+        <article class="cmp-choice-card">
+          <h3>メイン設計とリファクタリング</h3>
+          <p>Claude Code（Max 5x $100）でローカルのテストとビルドを回しながら完走させます。</p>
+        </article>
+        <article class="cmp-choice-card">
+          <h3>セカンドオピニオンと並列バッチ修正</h3>
+          <p>Codex（Plus $20 または Pro $200）でクロスレビュー・ドキュメント更新・単体テストの作成を並列処理します。</p>
+        </article>
+      </div>
+      <div class="rep-cta-row">
+        <a class="pill" href="/ja/calculator/team-budget/">チーム予算シミュレーター →</a>
+        <a class="pill outline" href="/ja/reports/ai-subscription-index/">契約価値指数ランキング →</a>
+      </div>
+    </section>
+  </section>
 </JaBaseLayout>

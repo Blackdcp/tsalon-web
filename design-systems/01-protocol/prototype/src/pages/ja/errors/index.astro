@@ -8,48 +8,56 @@ const description = 'Claude 5時間制限・週間ペース警告・OpenAI Codex
 
 const guides = [
   {
+    symptom: 'Claude の5時間制限',
     code: 'Claude 5-Hour Limit Reached',
     enSlug: 'claude-5-hour-limit-reached',
     cause: '5時間ローリング枠の消費上限に到達（ロック時刻ではなく初回送信時刻から5時間後に回復）。',
     fix: '次サイクルまで重い Opus 呼び出しを控え、/compact でコンテキストを圧縮してから再開する。',
   },
   {
+    symptom: 'Claude の週間上限警告',
     code: 'On pace to hit your weekly limit early',
     enSlug: 'claude-on-pace-hit-weekly-limit-early',
     cause: '過去数日の消費ペースが7日間上限を上回っている警告（まだ完全ロックではない）。',
     fix: '日常の定型編集を Sonnet へ切り替え、Opus は設計レビューと難所デバッグに限定する。',
   },
   {
+    symptom: 'Antigravity の 429 エラー',
     code: 'Google Antigravity: RESOURCE_EXHAUSTED (429) third-party quota reached',
     enSlug: 'antigravity-429-third-party-quota-reached',
     cause: 'モデル別クォータプール（特に外部パートナー枠）が一時上限に達した状態。',
     fix: '別モデルプール（Gemini Flash 系等）へ一時切替するか、日次リセット（17:00 JST / 夏時間 16:00 JST）まで待機する。',
   },
   {
+    symptom: 'Prompt Cache の失効',
     code: 'Prompt cache has expired. Higher cost expected',
     enSlug: 'prompt-cache-expired-higher-cost-expected',
     cause: 'キャッシュ TTL（通常5分〜1時間）経過またはプロンプト先頭の動的変更によりキャッシュ一致が失効。',
     fix: 'システムプロンプト・ツール定義・CLAUDE.md を必ず先頭に固定し、動的コンテキストは末尾へ配置する。',
   },
   {
+    symptom: 'Codex リセットカードの未着',
     code: 'Codex usage limit & Reset Card not received',
     enSlug: 'codex-usage-limit-and-reset-card',
     cause: '5時間バースト枠または週間上限に到達。公式グローバルリセットカードは対象バッチ限定で配布される。',
     fix: 'WhenReset ライブ監視で公式配布履歴を確認し、無関係な IP 変更やログアウト連打は行わない。',
   },
   {
+    symptom: 'Cursor の高速枠消費',
     code: 'Cursor 500 Fast Requests Exhausted',
     enSlug: 'cursor-fast-requests-exhausted',
     cause: 'Pro 契約の月500回 Fast Requests を使い切り、Slow Queue 待機または Max Mode 従量課金へ移行。',
     fix: '30日更新日を確認し、重い複数ファイル改修には Claude Code / Codex を併用して消費を分散する。',
   },
   {
+    symptom: 'リセット後もロック中',
     code: 'Models still locked after quota reset (100% remaining)',
     enSlug: 'models-still-locked-after-quota-reset',
     cause: 'UI 上の表示が100%へ戻っても、クライアント側セッションキャッシュや週間上限フラグが残存している状態。',
     fix: 'IDE / CLI を完全再起動し、別モデルで1回軽量テストを投げてセッション状態を更新する。',
   },
   {
+    symptom: 'GitHub Copilot の月次上限',
     code: 'GitHub Copilot AI Credits / Premium Requests Reset',
     enSlug: 'github-copilot-ai-credits-reset-limit',
     cause: '月次 Premium Requests / AI Credits 上限に到達（毎月1日 09:00 JST にリセット）。',
@@ -75,55 +83,58 @@ const jsonLd = {
   jaPath="/ja/errors/"
   jsonLd={jsonLd}
 >
-  <main class="v2-main instruments research">
-    <section class="theatre instrument-stage" data-dark>
-      <div class="wrap">
-        <header class="rep-hero tool-head">
-          <div class="rep-meta">
-            <span class="mono rep-tag">429 ERROR WIKI · JA</span>
-            <span class="mono rep-date">原文エラーメッセージ逆引き対応</span>
-          </div>
-          <h1>AI コーディング 429 レート制限・エラー逆引き辞典</h1>
-          <p class="rep-lead">
-            Claude Code・OpenAI Codex・Google Antigravity・Cursor・GitHub Copilot で作業が止まったとき、UI の原文エラーメッセージから原因と最短復旧手順をすぐ確認できる実践リファレンスです。
-          </p>
-        </header>
+  <section class="theatre instrument-stage" data-dark>
+    <div class="wrap">
+      <nav class="tool-crumb" aria-label="パンくず">
+        <a href="/ja/whenreset/">T Salon 日本語</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">429 エラー辞典</span>
+      </nav>
+      <header class="errors-hero tool-head">
+        <div class="rep-meta">
+          <span class="mono rep-tag">429 ERROR WIKI · JA</span>
+          <span class="mono rep-date">原文エラーメッセージ逆引き対応</span>
+        </div>
+        <h1>AI コーディング 429 レート制限・<wbr />エラー逆引き辞典</h1>
+        <p class="rep-lead">
+          Claude Code・OpenAI Codex・Google Antigravity・Cursor・GitHub Copilot で作業が止まったとき、UI の原文エラーメッセージから原因と最短復旧手順をすぐ確認できる実践リファレンスです。
+        </p>
+        <nav class="symptoms" aria-label="症状から探す">
+          {guides.map((guide) => <a href={`#${guide.enSlug}`}>{guide.symptom}</a>)}
+        </nav>
+      </header>
+    </div>
+  </section>
+  <div class="fade-out" aria-hidden="true"></div>
+  <section class="studio wrap">
+    <section>
+      <h2>頻出エラーと制限メッセージの対処法</h2>
+      <ul class="errors-grid">
+        {guides.map((guide) => (
+          <li id={guide.enSlug}>
+            <a class="error-card" href={`/en/errors/${guide.enSlug}/`}>
+              <div class="error-card-top"><code lang="en">{guide.code}</code></div>
+              <h3>{guide.symptom}</h3>
+              <p><strong>原因</strong>　{guide.cause}</p>
+              <p><strong>対処法</strong>　{guide.fix}</p>
+              <span class="error-card-link">詳細ガイド（英語） →</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section>
+      <h2>あわせて確認したい関連ツール</h2>
+      <div class="other-errors-grid">
+        <a class="other-error-card" href="/ja/whenreset/">
+          <span>429 · 利用枠の回復時刻を計算</span>
+          <h3>WhenReset 日本語版（JST） →</h3>
+        </a>
+        <a class="other-error-card" href="/ja/models/deprecations/">
+          <span>404 · model_not_found</span>
+          <h3>2027 モデル終了カウントダウン →</h3>
+        </a>
       </div>
     </section>
-
-    <section class="ja-section">
-      <div class="wrap">
-        <h2 class="ja-h2">頻出エラー＆制限メッセージ 即効対処一覧</h2>
-        <div class="ja-table-wrap">
-          <table class="ja-table">
-            <thead>
-              <tr>
-                <th>エラー原文 / 症状</th>
-                <th>原因</th>
-                <th>最短の対処法</th>
-                <th>詳細（英語）</th>
-              </tr>
-            </thead>
-            <tbody>
-              {guides.map((g) => (
-                <tr>
-                  <td><code>{g.code}</code></td>
-                  <td>{g.cause}</td>
-                  <td>{g.fix}</td>
-                  <td><a href={`/en/errors/${g.enSlug}/`}>詳細ガイド →</a></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ja-box">
-          <h2 class="ja-h2">あわせて確認したい関連ツール</h2>
-          <p style="margin:0;font-size:14px;line-height:1.8;">
-            リセット時刻の計算は <a href="/ja/whenreset/">WhenReset 日本語版（JST）</a>、モデル廃止（404 <code>model_not_found</code>）の確認は <a href="/ja/models/deprecations/">2027 モデル終了カウントダウン</a> をご覧ください。
-          </p>
-        </div>
-      </div>
-    </section>
-  </main>
+  </section>
 </JaBaseLayout>

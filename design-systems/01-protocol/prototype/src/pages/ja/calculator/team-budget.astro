@@ -30,36 +30,45 @@ const jsonLd = {
   jaPath="/ja/calculator/team-budget/"
   jsonLd={jsonLd}
 >
-  <main class="v2-main instruments research">
-    <section class="theatre instrument-stage" data-dark>
-      <div class="wrap">
-        <header class="rep-hero tool-head">
-          <div class="rep-meta">
-            <span class="mono rep-tag">TEAM FINOPS · BROWSER ONLY</span>
-            <span class="mono rep-date">USD / JPY 目安換算対応</span>
-          </div>
-          <h1>チーム向け AI コーディング予算シミュレーター（シート費＋API超過）</h1>
-          <p class="rep-lead">
-            月額シート料金（$20〜$200/人）だけでは見落としがちな「従量 API 超過コスト」と「Prompt Cache ヒット率による3倍以上の請求差」をブラウザだけで即時試算。稟議書・予算計画用の Markdown 表をワンクリック出力できます。
-          </p>
-        </header>
-      </div>
-    </section>
-
-    <section class="ja-section">
-      <div class="wrap">
-        <div class="ja-box">
-          <h2 class="ja-h2">チーム条件とモデル負荷を入力</h2>
-          <div class="ja-form-grid">
-            <label class="ja-field">
+  <section class="theatre instrument-stage" data-dark>
+    <div class="wrap">
+      <nav class="tool-crumb" aria-label="パンくず">
+        <a href="/ja/whenreset/">T Salon 日本語</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">チーム予算試算</span>
+      </nav>
+      <header class="calc-hero tool-head">
+        <div class="rep-meta">
+          <span class="mono rep-tag">TEAM FINOPS · BROWSER ONLY</span>
+          <span class="mono rep-date">USD / JPY 目安換算対応</span>
+        </div>
+        <h1>チーム向け AI コーディング<wbr />予算<wbr />シミュレーター<wbr />（シート費＋<wbr />API超過）</h1>
+        <p class="rep-lead">
+          月額シート料金（$20〜$200/人）だけでは見落としがちな「従量 API 超過コスト」と「Prompt Cache ヒット率による3倍以上の請求差」をブラウザだけで即時試算。稟議書・予算計画用の Markdown 表をワンクリック出力できます。
+        </p>
+        <div class="rep-cta-row">
+          <a class="pill" href="#budget">チーム予算を試算する →</a>
+          <a class="pill outline" href="#cache">キャッシュの影響</a>
+        </div>
+      </header>
+    </div>
+  </section>
+  <div class="fade-out" aria-hidden="true"></div>
+  <section class="studio wrap">
+    <section id="budget">
+      <h2>チーム条件とモデル負荷を入力</h2>
+      <div class="calc-workspace">
+        <div class="calc-controls-panel">
+          <div class="lt-grid-2 budget-inputs">
+            <label class="lt-form-row">
               <span>エンジニア人数</span>
               <input id="ja-tb-devs" type="number" min="1" max="500" value="12" />
             </label>
-            <label class="ja-field">
+            <label class="lt-form-row">
               <span>月額シート単価（USD / 人）</span>
               <input id="ja-tb-seat" type="number" min="0" step="5" value="40" />
             </label>
-            <label class="ja-field">
+            <label class="lt-form-row">
               <span>従量 API モデル</span>
               <select id="ja-tb-model">
                 {models.map((m, idx) => (
@@ -67,54 +76,82 @@ const jsonLd = {
                 ))}
               </select>
             </label>
-            <label class="ja-field">
-              <span>1人1日あたり API トークン（百万）</span>
+            <label class="lt-form-row">
+              <span>API トークン（百万 / 人 / 日）</span>
               <input id="ja-tb-mtok" type="number" min="0" step="1" value="15" />
             </label>
-            <label class="ja-field">
-              <span>Prompt Cache ヒット率（%）</span>
+            <label class="lt-form-row">
+              <span>キャッシュヒット率（%）</span>
               <input id="ja-tb-cache" type="number" min="0" max="95" step="5" value="85" />
             </label>
-            <label class="ja-field">
+            <label class="lt-form-row">
               <span>為替レート目安（円 / USD）</span>
               <input id="ja-tb-fx" type="number" min="100" max="220" step="1" value="155" />
             </label>
           </div>
-
-          <div class="ja-kpi-grid">
-            <div class="ja-kpi dark">
-              <span>チーム月額総予算（USD）</span>
-              <strong id="ja-tb-total" class="mono">$0</strong>
-            </div>
-            <div class="ja-kpi">
-              <span>月額目安（日本円）</span>
-              <strong id="ja-tb-jpy" class="mono">¥0</strong>
-            </div>
-            <div class="ja-kpi">
-              <span>シート固定費 / API 従量費</span>
-              <strong id="ja-tb-split" class="mono">-</strong>
-            </div>
-            <div class="ja-kpi">
-              <span>年間予算見込み（12ヶ月）</span>
-              <strong id="ja-tb-annual" class="mono">$0</strong>
-            </div>
-          </div>
-
-          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-            <button type="button" id="ja-tb-copy" class="ja-btn">稟議用 Markdown 表をコピー</button>
-            <span id="ja-tb-copied" class="mono" style="font-size:12px;opacity:.75;"></span>
-          </div>
         </div>
-
-        <h2 class="ja-h2">なぜ Prompt Cache ヒット率が月額請求を3倍以上変えるのか</h2>
-        <div class="ja-box" style="margin-top:0;">
-          <p style="margin:0;font-size:14px;line-height:1.8;">
-            Claude Code や Codex のようなエージェント型コーディングでは、毎ターン巨大なシステム指示・リポジトリ構造・ツール定義を再送信します。キャッシュヒット率 <strong>85%</strong> を維持できる環境ではキャッシュ読込単価が最大90%割引されますが、プロンプト先頭に毎回変わる時刻や動的メモリを差し込むと完全一致キャッシュが毎回失効し、同じ開発量でも API 請求額が <strong>3倍以上</strong> に跳ね上がります。
-          </p>
+        <div class="calc-summary-panel theatre">
+          <div class="bill-headline" aria-live="polite">
+            <div class="kpi-box">
+              <span class="kpi-label">チーム月額総予算（USD）</span>
+              <strong id="ja-tb-total" class="kpi-value">$0</strong>
+            </div>
+          </div>
+          <div class="summary-kpis">
+            <div class="kpi-box">
+              <span class="kpi-label">月額目安（日本円）</span>
+              <strong id="ja-tb-jpy" class="kpi-value">¥0</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">年間予算見込み（12ヶ月）</span>
+              <strong id="ja-tb-annual" class="kpi-value">$0</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">シート固定費 / API 従量費</span>
+              <strong id="ja-tb-split" class="kpi-value">—</strong>
+            </div>
+          </div>
+          <div>
+            <button type="button" id="ja-tb-copy" class="pill">稟議用 Markdown 表をコピー</button>
+            <span id="ja-tb-copied" class="card-hint" role="status"></span>
+          </div>
         </div>
       </div>
     </section>
-  </main>
+    <section class="rep-section" id="cache">
+      <h2>なぜ Prompt Cache ヒット率が月額請求を3倍以上変えるのか</h2>
+      <p>
+        Claude Code や Codex のようなエージェント型コーディングでは、毎ターン巨大なシステム指示・リポジトリ構造・ツール定義を再送信します。キャッシュヒット率 <strong>85%</strong> を維持できる環境ではキャッシュ読込単価が最大90%割引されますが、プロンプト先頭に毎回変わる時刻や動的メモリを差し込むと完全一致キャッシュが毎回失効し、同じ開発量でも API 請求額が <strong>3倍以上</strong> に跳ね上がります。
+      </p>
+    </section>
+  </section>
+
+  <style>
+    .budget-inputs {
+      margin-top: 0;
+      align-items: end;
+      font-weight: 600;
+    }
+    .budget-inputs label:has(select),
+    .budget-inputs label:has(#ja-tb-mtok) {
+      grid-column: 1 / -1;
+    }
+    .budget-inputs :is(input, select) {
+      min-height: 48px;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--color-canvas);
+      font-weight: 400;
+    }
+    @media (max-width: 520px) {
+      .budget-inputs,
+      .summary-kpis {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
 
   <script is:inline define:vars={{ models }}>
     (() => {

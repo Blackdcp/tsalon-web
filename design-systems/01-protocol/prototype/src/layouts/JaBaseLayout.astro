@@ -1,4 +1,5 @@
 ---
+import { ORGANIZERS } from '../lib/community';
 import '../../assets/tokens.css';
 import '../../assets/v2.css';
 
@@ -30,13 +31,19 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 const ga4MeasurementId = 'G-E2TDGW26H0';
 const adsenseClientId = 'ca-pub-9912575932665397';
 
-const jaNav = [
-  ['/ja/whenreset/', 'リセット監視'],
-  ['/ja/models/deprecations/', 'モデル終了日'],
-  ['/ja/calculator/team-budget/', 'チーム予算試算'],
-  ['/ja/reports/ai-subscription-index/', '契約価値指数'],
-  ['/ja/compare/claude-code-vs-codex/', 'Claude vs Codex'],
-  ['/ja/errors/', '429 対処辞典'],
+const jaNav = {
+  reset: ['/ja/whenreset/', 'リセット'],
+  models: ['/ja/models/deprecations/', 'モデル終了'],
+  budget: ['/ja/calculator/team-budget/', 'チーム予算'],
+  report: ['/ja/reports/ai-subscription-index/', '契約指数'],
+  compare: ['/ja/compare/claude-code-vs-codex/', 'Claude vs Codex'],
+  errors: ['/ja/errors/', '429 対策'],
+} as const;
+const columns = [
+  { title: '利用制限', links: [jaNav.reset, jaNav.errors] },
+  { title: 'コスト', links: [jaNav.budget, jaNav.report] },
+  { title: 'モデル選定', links: [jaNav.models, jaNav.compare] },
+  { title: 'その他（英語）', links: [['/en/mcp/', 'Remote MCP'], ['/en/tools/', '全ツール一覧']] },
 ];
 ---
 <!doctype html>
@@ -82,7 +89,7 @@ const jaNav = [
       <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     ))}
     <link rel="stylesheet" href="/assets/subpages-legacy.min.css?v=6" />
-    <link rel="stylesheet" href="/assets/v2-tools.min.css?v=6" />
+    <script is:inline src="/assets/v2.min.js?v=8" defer></script>
     <script is:inline define:vars={{ ga4MeasurementId }}>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -104,112 +111,136 @@ const jaNav = [
       })();
     </script>
   </head>
-  <body class="ja-body">
-    <header class="ja-header">
-      <div class="wrap ja-head-inner">
-        <a class="ja-brand" href="/ja/whenreset/" aria-label="T Salon 日本語ツールハブ">
-          <strong>T Salon</strong>
-          <span class="mono ja-badge">JP Tools</span>
+  <body>
+    <link rel="stylesheet" href="/assets/v2-tools.min.css?v=6" />
+    <a class="skip" href="#main-content">本文へ移動</a>
+    <header id="mast">
+      <div class="bar">
+        <a class="logo" href="/ja/whenreset/" aria-label="T Salon 日本語ツール">
+          <img class="wordmark brand-dark" src="/images/logo-dark-sm.webp" alt="T Salon" width="340" height="140" decoding="async" />
+          <img class="wordmark brand-white" src="/images/logo-white-sm.webp" alt="T Salon" width="340" height="140" decoding="async" />
         </a>
-        <nav class="ja-nav" aria-label="日本語ツールメニュー">
-          {jaNav.map(([href, label]) => (
-            <a href={href} class={jaPath === href ? 'active' : ''}>{label}</a>
+        <nav id="navigation" aria-label="日本語ツールメニュー">
+          {Object.values(jaNav).map(([href, label]) => (
+            <a href={href} aria-current={jaPath === href ? 'page' : undefined}
+              data-active={jaPath === href ? 'true' : undefined}>{label}</a>
           ))}
         </nav>
-        <div class="ja-lang-switch mono" aria-label="言語切替">
-          <a href={zhPath}>中文</a>
-          <span>·</span>
-          <a href={enPath}>EN</a>
-          <span>·</span>
-          <strong aria-current="page">日本語</strong>
+        <div class="utilities">
+          <button type="button" class="finder" aria-label="サイト内検索（中国語）" aria-haspopup="dialog"
+            aria-controls="search" aria-keyshortcuts="Meta+K Control+K">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.5" />
+              <path d="M15 15l5 5" stroke-linecap="round" />
+            </svg>
+            <span>検索</span>
+            <kbd>⌘K</kbd>
+          </button>
+          <div class="languages" role="group" aria-label="言語切替">
+            <a class="lang" href={zhPath} hreflang="zh-Hans" lang="zh-CN" data-locale-choice="zh">中文</a>
+            <span aria-hidden="true">·</span>
+            <a class="lang" href={enPath} hreflang="en" lang="en" data-locale-choice="en">EN</a>
+            <span aria-hidden="true">·</span>
+            <strong aria-current="page">日本語</strong>
+          </div>
+          <button type="button" class="menu" aria-controls="navigation" aria-expanded="false" aria-label="メニュー"></button>
         </div>
       </div>
     </header>
 
-    <slot />
+    <main id="main-content" class="v2-main instruments" tabindex="-1">
+      <slot />
+    </main>
 
-    <footer class="ja-footer">
-      <div class="wrap ja-foot-inner">
-        <div>
-          <strong>T Salon Developer Community</strong>
-          <p>2016年設立の独立系エンジニアコミュニティ。ログイン不要・完全無料の AI 開発ユーティリティと実測ベンチマークを公開しています。</p>
+    <footer id="foot">
+      <div class="wrap">
+        <div class="foot-grid">
+          <div class="foot-brand">
+            <a class="foot-logo" href="/ja/whenreset/" aria-label="T Salon">
+              <img class="wordmark brand-dark" src="/images/logo-dark-sm.webp" alt="T Salon" width="340" height="140" loading="lazy" decoding="async" />
+            </a>
+            <p>2016年設立の独立系エンジニアコミュニティ。ログイン不要・完全無料の AI 開発ユーティリティと実測ベンチマークを公開しています。</p>
+            <a class="foot-organizers" href="/en/about/#organizers">
+              <span class="organizer-faces" aria-hidden="true">
+                {ORGANIZERS.map((person) => (
+                  <img class="organizer-avatar" src={person.avatar} width="30" height="30" alt="" loading="lazy" decoding="async" />
+                ))}
+              </span>
+              <span>MM · EyreFree · Black</span>
+            </a>
+          </div>
+          {columns.map(({ title, links }) => (
+            <div>
+              <b>{title}</b>
+              {links.map(([href, label]) => <a href={href}>{label}</a>)}
+            </div>
+          ))}
         </div>
-        <div class="ja-foot-links">
-          <a href="/ja/whenreset/">WhenReset (JST)</a>
-          <a href="/ja/models/deprecations/">モデル終了カウントダウン</a>
-          <a href="/ja/calculator/team-budget/">チーム予算試算</a>
-          <a href="/ja/reports/ai-subscription-index/">契約価値指数</a>
-          <a href="/ja/compare/claude-code-vs-codex/">Claude vs Codex</a>
-          <a href="/ja/errors/">429 対処辞典</a>
-          <a href="/en/mcp/">Remote MCP (EN)</a>
-          <a href="/en/tools/">全ツール一覧 (EN)</a>
+        <div class="colophon">
+          <p>
+            © 2016–2026 T Salon · 2016年設立の開発者コミュニティ ·{' '}
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">苏ICP备15023694号-3</a>
+          </p>
+          <div class="colophon-links">
+            <div>
+              <a href="/en/privacy/">プライバシー</a>
+              <span aria-hidden="true">·</span>
+              <a href="/en/terms/">利用規約</a>
+              <span aria-hidden="true">·</span>
+              <a href="/en/contact/">お問い合わせ</a>
+            </div>
+            <div>
+              <a href="/en/llms.txt">llms.txt</a>
+              <span aria-hidden="true">·</span>
+              <a href="/en/rss.xml">RSS</a>
+              <span aria-hidden="true">·</span>
+              <a href="/sitemap.xml">Sitemap</a>
+            </div>
+          </div>
         </div>
       </div>
     </footer>
+    <dialog id="search" aria-label="サイト内検索（中国語）">
+      <div class="search-head">
+        <input type="search" autocomplete="off" placeholder="記事・登壇者・ツールを検索（中国語）" aria-label="検索" />
+        <button type="button" data-close aria-label="閉じる">Esc</button>
+      </div>
+      <div class="hits" aria-live="polite"></div>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <script is:inline>
+      document.querySelectorAll('[data-locale-choice]').forEach((link) => {
+        link.addEventListener('click', () => {
+          link.search = location.search;
+          link.hash = location.hash;
+          try { localStorage.setItem('tsalon-locale', link.dataset.localeChoice); } catch {}
+        });
+      });
+    </script>
   </body>
 </html>
 
-<style is:global>
-  .ja-body {
-    font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', system-ui, -apple-system, sans-serif;
-    background: var(--bg, #f7f7f4);
-    color: var(--ink, #141413);
-    margin: 0;
+<style>
+  html {
+    --font-sans: Inter, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif;
   }
-  .ja-header {
-    position: sticky; top: 0; z-index: 40;
-    background: rgba(247,247,244,0.92); backdrop-filter: blur(10px);
-    border-bottom: 1px solid rgba(20,20,19,0.09);
-  }
-  .ja-head-inner {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 14px; padding: 12px 0;
-  }
-  .ja-brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; font-size: 16px; }
-  .ja-badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #141413; color: #fff; }
-  .ja-nav { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; }
-  .ja-nav a { text-decoration: none; color: rgba(20,20,19,0.74); padding: 4px 2px; border-bottom: 2px solid transparent; }
-  .ja-nav a:hover, .ja-nav a.active { color: #141413; border-bottom-color: #141413; font-weight: 600; }
-  .ja-lang-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-  .ja-lang-switch a { text-decoration: none; color: rgba(20,20,19,0.68); }
-  .ja-lang-switch a:hover { color: #141413; text-decoration: underline; }
-  .ja-footer { border-top: 1px solid rgba(20,20,19,0.1); padding: 36px 0 56px; margin-top: 48px; background: #efeee8; }
-  .ja-foot-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; align-items: flex-start; }
-  .ja-foot-inner p { margin: 6px 0 0; font-size: 13px; opacity: 0.78; max-width: 480px; line-height: 1.65; }
-  .ja-foot-links { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; max-width: 520px; }
-  .ja-foot-links a { text-decoration: none; color: #141413; opacity: 0.8; }
-  .ja-foot-links a:hover { opacity: 1; text-decoration: underline; }
+  body { font-family: var(--font-sans); background: var(--color-canvas); }
+  main :global(h1) { word-break: keep-all; }
+  main :global(.symptoms a) { font-family: var(--font-sans); }
+  .languages { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .languages a { padding-block: 10px; }
+  .languages a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .languages span { opacity: .55; }
 
-  .ja-section { padding: 44px 0 64px; }
-  .ja-h2 { font-size: clamp(20px, 2.3vw, 26px); margin: 34px 0 14px; letter-spacing: -0.015em; }
-  .ja-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 20px; }
-  .ja-dark-card {
-    padding: 18px; border-radius: 14px; background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.14); color: #fff;
+  @media (min-width: 891px) {
+    #navigation { gap: clamp(12px, 4vw - 24px, 36px); white-space: nowrap; }
+    .bar { column-gap: 12px; }
   }
-  .ja-dark-card strong { display: block; font-size: 16px; margin: 6px 0; }
-  .ja-dark-card p { margin: 0; font-size: 13px; opacity: 0.82; line-height: 1.6; }
-  .ja-table-wrap { overflow-x: auto; border: 1px solid #e2e0d8; border-radius: 14px; background: #fff; }
-  .ja-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .ja-table th, .ja-table td { padding: 13px 15px; border-bottom: 1px solid #eceae2; text-align: left; vertical-align: top; line-height: 1.6; }
-  .ja-table th { font-size: 12px; opacity: 0.72; background: rgba(0,0,0,0.025); }
-  .ja-box { margin-top: 28px; padding: 24px; border-radius: 16px; border: 1px solid #e2e0d8; background: #fff; }
-  .ja-box .ja-h2 { margin-top: 0; }
-  .ja-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-  .ja-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-  .ja-field input, .ja-field select { padding: 9px 12px; border-radius: 10px; border: 1px solid #d5d2c8; font-size: 14px; background: #fff; }
-  .ja-btn {
-    padding: 9px 16px; border-radius: 10px; border: 1px solid #141413; background: #141413; color: #fff;
-    font-size: 13px; font-weight: 600; cursor: pointer;
+  @media (max-width: 1220px) {
+    .finder { width: 34px; min-height: 34px; padding: 0; justify-content: center; }
+    .finder kbd, .finder span { display: none; }
   }
-  .ja-btn.ghost { background: transparent; color: #141413; }
-  .ja-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 18px; }
-  .ja-kpi { padding: 14px 16px; border-radius: 12px; background: #f6f5f0; border: 1px solid #e5e3db; }
-  .ja-kpi.dark { background: #141413; color: #fff; border-color: #141413; }
-  .ja-kpi span { display: block; font-size: 12px; opacity: 0.75; margin-bottom: 4px; }
-  .ja-kpi strong { font-size: 20px; }
-  .ja-faq { display: grid; gap: 10px; }
-  .ja-faq details { border: 1px solid #e2e0d8; border-radius: 12px; padding: 14px 18px; background: #fff; }
-  .ja-faq summary { font-weight: 600; cursor: pointer; }
-  .ja-faq p { margin: 10px 0 0; font-size: 14px; line-height: 1.7; opacity: 0.86; }
+  @media (max-width: 890px) {
+    #navigation { max-height: calc(100dvh - var(--header-height)); overflow-y: auto; }
+  }
 </style>
