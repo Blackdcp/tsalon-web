@@ -138,7 +138,8 @@ const jsonLd = {
       overflow-wrap: anywhere;
     }
     .tool-table-wrap code + code { margin-top: var(--space-2); }
-    .tool-table-wrap td code { color: var(--color-signal); }
+    .tool-table-wrap td code { color: var(--color-signal); white-space: nowrap; }
+    .tool-table-wrap td:last-child { white-space: nowrap; }
   </style>
 
   <script is:inline>
