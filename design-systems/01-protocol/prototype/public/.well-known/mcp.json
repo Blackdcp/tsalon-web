@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "tech.tsalon/whenreset",
+  "version": "1.2.0",
+  "title": "WhenReset (T Salon)",
+  "description": "Zero-auth Streamable HTTP MCP server for AI coding quota reset radars, 5-hour window recovery timers, coding model token cost benchmarks, and developer community events.",
+  "websiteUrl": "https://www.tsalon.tech/en/mcp/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Code-T/ai-coding-quotas"
+  },
+  "supportedProtocolVersions": [
+    "2025-11-25",
+    "2025-06-18"
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.tsalon.tech/api/reset/mcp",
+      "auth": {
+        "required": false,
+        "types": []
+      }
+    }
+  ]
+}

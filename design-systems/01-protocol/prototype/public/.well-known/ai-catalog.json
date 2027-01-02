@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.ai-catalog.io/schemas/v0.9/ai-catalog.schema.json",
+  "publisher": {
+    "@type": "Organization",
+    "name": "T Salon Developer Community",
+    "url": "https://www.tsalon.tech"
+  },
+  "resources": [
+    {
+      "identifier": "urn:air:tech.tsalon:server:whenreset-mcp",
+      "type": "application/vnd.modelcontextprotocol.server+json",
+      "title": "T Salon WhenReset MCP Server",
+      "description": "Zero-auth Streamable HTTP MCP server providing live AI coding quota reset forecasts (OpenAI Codex, Claude, Grok, Gemini), 5-hour rolling window recovery calculations, coding model cost estimates, and developer community events.",
+      "url": "https://www.tsalon.tech/api/reset/mcp",
+      "documentationUrl": "https://www.tsalon.tech/en/mcp/",
+      "representativeQueries": [
+        "check latest OpenAI Codex, Claude, Grok, and Gemini quota reset events",
+        "calculate 5-hour rolling window recovery time from first message timestamp",
+        "estimate monthly coding model API and prompt cache token costs",
+        "list upcoming T Salon AI developer hackathons and community events"
+      ]
+    }
+  ]
+}
