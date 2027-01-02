@@ -1,0 +1,276 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CommunityConversionCard from './CommunityConversionCard.astro';
+import {
+  MODEL_DEPRECATIONS,
+  type ModelDeprecationEntry,
+} from '../data/model-deprecations';
+
+interface Props {
+  locale: 'zh' | 'en';
+  item: ModelDeprecationEntry;
+}
+
+const { locale, item } = Astro.props;
+const isEn = locale === 'en';
+const prefix = isEn ? '/en' : '';
+const pagePath = `${prefix}/models/migrate/${item.slug}/`;
+const altPath = isEn ? `/models/migrate/${item.slug}/` : `/en/models/migrate/${item.slug}/`;
+const mdTwinPath = `${prefix}/models/migrate/${item.slug}.md`;
+const canonicalUrl = new URL(pagePath, Astro.site).toString();
+
+const heading = isEn ? item.nameEn : item.nameZh;
+const title = `${heading} | T Salon`;
+const description = (isEn ? item.directVerdictEn : item.directVerdictZh).slice(0, 175);
+const breaks = isEn ? item.breakingChangesEn : item.breakingChangesZh;
+const faqs = isEn ? item.faqEn : item.faqZh;
+const related = MODEL_DEPRECATIONS.filter((m) => m.slug !== item.slug).slice(0, 4);
+const migLabels = isEn
+  ? {
+      inPrefix: 'Shutdown ',
+      inMid: ' (D-',
+      inSuffix: ' days)',
+      todayPrefix: 'Shutdown ',
+      todaySuffix: ' (Today)',
+      agoPrefix: 'Retired ',
+      agoMid: ' (',
+      agoSuffix: 'd ago)',
+    }
+  : {
+      inPrefix: '停服日 ',
+      inMid: '（剩余 ',
+      inSuffix: ' 天）',
+      todayPrefix: '停服日 ',
+      todaySuffix: '（今日）',
+      agoPrefix: '已于 ',
+      agoMid: ' 停服（',
+      agoSuffix: ' 天前）',
+    };
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: heading,
+    description,
+    datePublished: item.verifiedAsOf,
+    dateModified: item.verifiedAsOf,
+    inLanguage: isEn ? 'en-US' : 'zh-CN',
+    url: canonicalUrl,
+    author: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
+    publisher: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : '首页', item: new URL(`${prefix}/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 2, name: isEn ? 'Model Deprecations' : '大模型停服倒计时', item: new URL(`${prefix}/models/deprecations/`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 3, name: item.legacyIds[0], item: canonicalUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  alternatePath={altPath}
+  languageSwitchPath={altPath}
+  locale={locale}
+  jsonLd={jsonLd}
+  ogType="article"
+  extraAlternates={[
+    { type: 'text/markdown', title: isEn ? 'Markdown version' : '纯文本 Markdown 镜像', href: mdTwinPath },
+  ]}
+>
+  <main class="v2-main instruments research">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <nav class="rep-breadcrumb tool-crumb" aria-label={isEn ? 'Breadcrumb' : '面包屑导航'}>
+          <a href={`${prefix}/tools/`}>{isEn ? 'Tools' : '工具'}</a>
+          <span>/</span>
+          <a href={`${prefix}/models/deprecations/`}>{isEn ? 'Model Deprecations' : '大模型停服倒计时'}</a>
+          <span>/</span>
+          <span>{item.legacyIds[0]}</span>
+        </nav>
+
+        <header class="rep-hero tool-head">
+          <div class="rep-meta">
+            <span class="mono rep-tag">{item.providerLabel} · {isEn ? item.platformEn : item.platformZh}</span>
+            <span class="mono rep-date" data-mig-countdown={item.shutdownDate}>{item.shutdownDate}</span>
+          </div>
+          <h1>{heading}</h1>
+          <p class="rep-lead">{isEn ? item.directVerdictEn : item.directVerdictZh}</p>
+          <div class="mig-summary-strip">
+            <div>
+              <span class="mono mig-lbl">{isEn ? 'SHUTDOWN DATE' : '官方停服日期'}</span>
+              <strong>{isEn ? item.shutdownTimezoneNoteEn : item.shutdownTimezoneNoteZh}</strong>
+            </div>
+            <div>
+              <span class="mono mig-lbl">{isEn ? 'RECOMMENDED REPLACEMENT' : '推荐替代模型'}</span>
+              <strong><code>{item.replacementId}</code></strong>
+            </div>
+            <div>
+              <span class="mono mig-lbl">{isEn ? 'COST / IMPACT' : '成本与变更结论'}</span>
+              <strong>{isEn ? item.costDeltaEn : item.costDeltaZh}</strong>
+            </div>
+          </div>
+        </header>
+      </div>
+    </section>
+
+    <section class="mig-body">
+      <div class="wrap mig-wrap">
+        <h2>{isEn ? 'Affected Model IDs & Snapshots' : '受影响的模型 ID 与快照清单'}</h2>
+        <div class="mig-id-row">
+          {item.legacyIds.map((id) => <code class="mig-id-pill">{id}</code>)}
+        </div>
+        <p class="mig-meta-note">
+          {isEn ? 'Official documentation: ' : '官方停服文档来源：'}
+          <a href={item.officialDocUrl} target="_blank" rel="noopener noreferrer">{item.officialDocLabel} ↗</a>
+          {' · '}
+          <a href={mdTwinPath}>{isEn ? 'Plain Markdown (.md)' : '纯文本 .md 镜像'}</a>
+        </p>
+
+        <h2>{isEn ? 'Reference Pricing Comparison (USD per 1M Tokens)' : '迁移前后参考单价对比（美元 / 百万 Token）'}</h2>
+        <div class="mig-table-wrap">
+          <table class="mig-table">
+            <thead>
+              <tr>
+                <th>{isEn ? 'Dimension' : '计费维度'}</th>
+                <th>{isEn ? `Deprecated (${item.legacyIds[0]})` : `旧模型（${item.legacyIds[0]}）`}</th>
+                <th>{isEn ? `Replacement (${item.replacementId})` : `推荐替代（${item.replacementId}）`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{isEn ? 'Fresh Input' : '新输入 Input'}</td>
+                <td class="mono">${item.legacyPricing.input}</td>
+                <td class="mono"><strong>${item.replacementPricing.input}</strong></td>
+              </tr>
+              <tr>
+                <td>{isEn ? 'Cached Input Read' : '缓存读取 Cache Read'}</td>
+                <td class="mono">${item.legacyPricing.cacheRead}</td>
+                <td class="mono"><strong>${item.replacementPricing.cacheRead}</strong></td>
+              </tr>
+              <tr>
+                <td>{isEn ? 'Output' : '输出 Output'}</td>
+                <td class="mono">${item.legacyPricing.output}</td>
+                <td class="mono"><strong>${item.replacementPricing.output}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mig-meta-note">{isEn ? item.pricingBasisNoteEn : item.pricingBasisNoteZh}</p>
+
+        <h2>{isEn ? 'Before & After Code Migration Diff' : '迁移前后代码对照'}</h2>
+        <div class="mig-code-grid">
+          <div class="mig-code-card before">
+            <div class="mig-code-head mono">{isEn ? 'Before (Deprecated)' : '迁移前（即将停服 / 已停服）'}</div>
+            <pre><code>{item.beforeCode}</code></pre>
+          </div>
+          <div class="mig-code-card after">
+            <div class="mig-code-head mono">{isEn ? 'After (Recommended)' : '迁移后（推荐替代）'}</div>
+            <pre><code>{item.afterCode}</code></pre>
+          </div>
+        </div>
+
+        <h2>{isEn ? 'Breaking Changes & Production Rollout Checklist' : '破坏性变更与上线核对清单'}</h2>
+        <ul class="mig-checklist">
+          {breaks.map((b) => <li>{b}</li>)}
+        </ul>
+
+        <h2>{isEn ? 'Frequently Asked Questions' : '常见迁移问题'}</h2>
+        <div class="mig-faq">
+          {faqs.map((f) => (
+            <details open>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+
+        <h2>{isEn ? 'Other Tracked Model Shutdowns' : '其他近期模型停服迁移指南'}</h2>
+        <div class="mig-related">
+          {related.map((r) => (
+            <a href={`${prefix}/models/migrate/${r.slug}/`}>
+              <span class="mono">{r.providerLabel} · {r.shutdownDate}</span>
+              <strong>{r.legacyIds[0]} → {r.replacementId}</strong>
+            </a>
+          ))}
+        </div>
+
+        <CommunityConversionCard locale={locale} context="whenreset" />
+      </div>
+    </section>
+  </main>
+
+  <script is:inline define:vars={{ migLabels }}>
+    (() => {
+      const badge = document.querySelector('[data-mig-countdown]');
+      if (!badge) return;
+      const iso = badge.getAttribute('data-mig-countdown');
+      if (!iso) return;
+      const now = new Date();
+      const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      const [y, m, d] = iso.split('-').map(Number);
+      const days = Math.round((Date.UTC(y, m - 1, d) - todayUtc) / 86400000);
+      if (days > 0) {
+        badge.textContent = `${migLabels.inPrefix}${iso}${migLabels.inMid}${days}${migLabels.inSuffix}`;
+      } else if (days === 0) {
+        badge.textContent = `${migLabels.todayPrefix}${iso}${migLabels.todaySuffix}`;
+      } else {
+        badge.textContent = `${migLabels.agoPrefix}${iso}${migLabels.agoMid}${Math.abs(days)}${migLabels.agoSuffix}`;
+      }
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .mig-summary-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
+    margin-top: 22px; padding: 18px; border-radius: 14px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+  }
+  .mig-lbl { display: block; font-size: 11px; opacity: 0.65; margin-bottom: 5px; letter-spacing: .04em; }
+  .mig-summary-strip strong { font-size: 14px; line-height: 1.45; }
+  .mig-body { padding: 48px 0 72px; }
+  .mig-wrap { max-width: 920px; }
+  .mig-wrap h2 { font-size: 22px; margin: 34px 0 14px; letter-spacing: -0.02em; }
+  .mig-id-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mig-id-pill { padding: 5px 10px; border-radius: 8px; background: rgba(0,0,0,0.06); font-size: 13px; }
+  .mig-meta-note { font-size: 13px; opacity: 0.78; margin-top: 10px; }
+  .mig-table-wrap { overflow-x: auto; border: 1px solid var(--border, #e4e2da); border-radius: 12px; background: #fff; }
+  .mig-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .mig-table th, .mig-table td { padding: 12px 16px; border-bottom: 1px solid #eceae2; text-align: left; }
+  .mig-table th { background: rgba(0,0,0,0.025); font-size: 12px; opacity: 0.75; }
+  .mig-code-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .mig-code-card { border-radius: 12px; overflow: hidden; border: 1px solid var(--border, #e4e2da); background: #141413; color: #f5f5f4; }
+  .mig-code-head { padding: 9px 14px; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .mig-code-card.before .mig-code-head { background: rgba(220,38,38,0.22); color: #fecaca; }
+  .mig-code-card.after .mig-code-head { background: rgba(16,185,129,0.2); color: #a7f3d0; }
+  .mig-code-card pre { margin: 0; padding: 14px; overflow-x: auto; font-size: 13px; line-height: 1.55; }
+  .mig-checklist { padding-left: 20px; line-height: 1.8; font-size: 15px; }
+  .mig-faq { display: grid; gap: 10px; }
+  .mig-faq details { border: 1px solid var(--border, #e4e2da); border-radius: 12px; padding: 14px 18px; background: #fff; }
+  .mig-faq summary { font-weight: 600; cursor: pointer; }
+  .mig-faq p { margin: 10px 0 0; font-size: 14px; line-height: 1.65; opacity: 0.85; }
+  .mig-related { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 36px; }
+  .mig-related a {
+    display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px;
+    border: 1px solid var(--border, #e4e2da); background: #fff; text-decoration: none; color: inherit;
+  }
+  .mig-related a:hover { border-color: #141413; }
+  .mig-related span { font-size: 12px; opacity: 0.65; }
+  .mig-related strong { font-size: 13px; }
+</style>

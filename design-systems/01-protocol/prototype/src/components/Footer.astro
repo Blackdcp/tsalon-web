@@ -31,6 +31,7 @@ const columns = [
     href: route('/tools/'),
     links: [
       [route('/whenreset/'), 'WhenReset'],
+      [route('/models/deprecations/'), en ? 'Model deprecations' : '大模型停服倒计时'],
       [route('/tokenrank/'), 'TokenRank'],
       [route('/calculator/'), en ? 'Cost calculator' : '成本计算器'],
       [route('/errors/'), '429 Wiki'],
@@ -96,6 +97,8 @@ const columns = [
           <a href={route('/contact/')}>{en ? 'Contact' : '联系'}</a>
         </div>
         <div>
+          <a href="/ja/whenreset/">{en ? 'Japanese (JA)' : '日语版 (JA)'}</a>
+          <span aria-hidden="true">·</span>
           <a href={route('/llms.txt')}>llms.txt</a>
           <span aria-hidden="true">·</span>
           <a href={route('/rss.xml')}>RSS</a>

@@ -68,8 +68,17 @@ const topSegment = cleanRoute.replace(/^\/+|\/+$/g, '').split('/')[0] || '';
 const TOOL_SEGMENTS = new Set([
   'tools', 'submit', 'mcp', 'whenreset', 'tokenrank',
   'calculator', 'compare', 'errors', 'reports', 'templates',
-  'privacy', 'terms',
+  'models', 'privacy', 'terms',
 ]);
+const JA_PILOT_ROUTES = new Set([
+  '/whenreset/',
+  '/models/deprecations/',
+  '/calculator/team-budget/',
+  '/reports/ai-subscription-index/',
+  '/errors/',
+  '/compare/claude-code-vs-codex/',
+]);
+const jaUrl = JA_PILOT_ROUTES.has(cleanRoute) ? new URL(`/ja${cleanRoute}`, Astro.site) : undefined;
 const needsArticlesCss = topSegment === 'articles' || topSegment === 'topics' || topSegment === 'tools';
 const needsToolsCss = TOOL_SEGMENTS.has(topSegment);
 const needsLegacyCss =
@@ -140,6 +149,7 @@ const adsenseClientId = 'ca-pub-9912575932665397';
     ))}
     {alternate && zhUrl && <link rel="alternate" hreflang="zh-Hans" href={zhUrl} />}
     {alternate && enUrl && <link rel="alternate" hreflang="en" href={enUrl} />}
+    {jaUrl && <link rel="alternate" hreflang="ja" href={jaUrl} />}
     {alternate && zhUrl && <link rel="alternate" hreflang="x-default" href={zhUrl} />}
     <meta name="robots" content={noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large'} />
     <meta property="og:type" content={ogType} />

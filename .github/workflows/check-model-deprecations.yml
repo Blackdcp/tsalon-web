@@ -1,0 +1,43 @@
+name: Weekly AI Model Deprecation Monitor
+
+on:
+  schedule:
+    # Every Monday at 02:00 UTC (10:00 Beijing / 11:00 JST)
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-deprecations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run model deprecation staleness check
+        id: check
+        working-directory: design-systems/01-protocol/prototype
+        env:
+          DEPRECATION_REPORT_PATH: /tmp/deprecation-report.md
+        run: node scripts/check-model-deprecations.mjs
+
+      - name: Open or update reminder issue when shutdown dates flip
+        if: steps.check.outputs.needs_attention == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TITLE="chore(models): weekly AI model deprecation status update needed"
+          EXISTING=$(gh issue list --repo "${{ github.repository }}" --state open --search "in:title $TITLE" --json number --jq '.[0].number')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --repo "${{ github.repository }}" --body-file /tmp/deprecation-report.md
+          else
+            gh issue create --repo "${{ github.repository }}" --title "$TITLE" --body-file /tmp/deprecation-report.md
+          fi

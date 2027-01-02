@@ -39,6 +39,14 @@ export async function getPublishedUrls() {
 }
 
 const PRIORITY_ORDER = [
+  // Wave 3 (2027-01-02): Model Deprecation & Migration Radar (non-WhenReset pillar)
+  'https://www.tsalon.tech/models/deprecations/',
+  'https://www.tsalon.tech/models/migrate/openai-gpt-4o-and-gpt-4-1/',
+  'https://www.tsalon.tech/models/migrate/qwen3-5-plus-dashscope/',
+  'https://www.tsalon.tech/models/migrate/claude-opus-4-5/',
+  'https://www.tsalon.tech/models/migrate/dashscope-deepseek-r1-distill-and-third-party/',
+  'https://www.tsalon.tech/models/migrate/gemini-3-6-and-3-7-flash/',
+  'https://www.tsalon.tech/models/migrate/openai-tts-1-and-gpt-4o-mini-tts/',
   // Round 1 48-hour new-release zero-competition engineering cards (2026-12-26)
   'https://www.tsalon.tech/compare/claude-opus-5-6-vs-gpt-6-3-astra/',
   'https://www.tsalon.tech/articles/qwen4-35b-a3b-gguf-vram-engram-guide/',

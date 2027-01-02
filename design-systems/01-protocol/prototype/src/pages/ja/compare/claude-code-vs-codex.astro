@@ -1,0 +1,89 @@
+---
+import JaBaseLayout from '../../../layouts/JaBaseLayout.astro';
+
+export const prerender = true;
+
+const title = 'Claude Code vs OpenAI Codex CLI 徹底比較（2026–2027）：制限・料金・使い分け | T Salon';
+const description = 'ターミナル型 AI コーディングの二大主力 Claude Code と OpenAI Codex CLI を、5時間制限・週間上限・Prompt Cache 効率・クラウドサンドボックス・月額コスト（$20/$100/$200）で徹底比較。';
+
+const matrix = [
+  ['月額料金帯', 'Pro $20 / Max 5x $100 / Max 20x $200', 'ChatGPT Plus $20 / Pro $200（＋API 従量）'],
+  ['クォータ制限構造', '5時間ローリング枠＋7日間上限（Ultra/認証上位で5時間枠緩和あり）', '5時間バースト枠＋週間プール＋不定期の公式リセットカード'],
+  ['実行環境と強み', 'ローカル端末直結・複数ファイル一括リファクタリング・フック／MCP 拡張が強力', 'ローカル CLI＋並列クラウドサンドボックスでの非同期 PR 作成に強い'],
+  ['Prompt Cache 割引', 'キャッシュ読込 90% 割引（長尺セッション維持で圧倒的に有利）', 'キャッシュ読込最大 90% 割引（静的プレフィックス固定が重要）'],
+  ['向いている開発者', '既存大型リポジトリの深い改修・テスト駆動ループ・IDE 外での高速反復', '複数タスクの並列クラウド投げ込み・ChatGPT 契約との一元化'],
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: 'Claude Code vs OpenAI Codex CLI 徹底比較（2026–2027）',
+    inLanguage: 'ja',
+    url: 'https://www.tsalon.tech/ja/compare/claude-code-vs-codex/',
+    description,
+    author: { '@type': 'Organization', name: 'T Salon', url: 'https://www.tsalon.tech/' },
+  },
+];
+---
+
+<JaBaseLayout
+  title={title}
+  description={description}
+  zhPath="/compare/claude-code-vs-codex/"
+  enPath="/en/compare/claude-code-vs-codex/"
+  jaPath="/ja/compare/claude-code-vs-codex/"
+  jsonLd={jsonLd}
+>
+  <main class="v2-main instruments research">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <header class="rep-hero tool-head">
+          <div class="rep-meta">
+            <span class="mono rep-tag">1V1 COMPARISON · 2026–2027</span>
+            <span class="mono rep-date">TERMINAL CODING AGENTS</span>
+          </div>
+          <h1>Claude Code vs OpenAI Codex CLI 徹底比較（料金・制限・実務使い分け）</h1>
+          <p class="rep-lead">
+            <strong>結論</strong>：ローカルの大規模リポジトリを対話しながら一気にリファクタリングするなら <strong>Claude Code（Max $100/$200）</strong>、並列クラウドサンドボックスへ複数 Issue を非同期で投げたいなら <strong>OpenAI Codex CLI（Pro $200）</strong> が優位です。
+          </p>
+        </header>
+      </div>
+    </section>
+
+    <section class="ja-section">
+      <div class="wrap">
+        <h2 class="ja-h2">項目別スペック・コスト比較表</h2>
+        <div class="ja-table-wrap">
+          <table class="ja-table">
+            <thead>
+              <tr>
+                <th>比較軸</th>
+                <th>Claude Code (Anthropic)</th>
+                <th>OpenAI Codex CLI</th>
+              </tr>
+            </thead>
+            <tbody>
+              {matrix.map(([dim, claude, codex]) => (
+                <tr>
+                  <td><strong>{dim}</strong></td>
+                  <td>{claude}</td>
+                  <td>{codex}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ja-box">
+          <h2 class="ja-h2">実務でのハイブリッド併用パターン</h2>
+          <ul style="margin:0;padding-left:20px;line-height:1.85;font-size:14px;">
+            <li><strong>メイン設計＋リファクタリング</strong>：Claude Code（Max 5x $100）でローカルのテストとビルドを回しながら完走させる</li>
+            <li><strong>セカンドオピニオン＋並列バッチ修正</strong>：Codex（Plus $20 または Pro $200）でクロスレビュー・ドキュメント更新・単体テスト量産を並列処理する</li>
+            <li><strong>コスト最適化</strong>：具体的な人数別の月額試算は <a href="/ja/calculator/team-budget/">チーム予算シミュレーター</a>、最新の契約コスパ倍率は <a href="/ja/reports/ai-subscription-index/">契約価値指数ランキング</a> をご活用ください</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</JaBaseLayout>

@@ -1,0 +1,128 @@
+---
+import JaBaseLayout from '../../../layouts/JaBaseLayout.astro';
+import {
+  DEPRECATIONS_VERIFIED_DATE,
+  MODEL_DEPRECATIONS,
+} from '../../../data/model-deprecations';
+
+export const prerender = true;
+
+const title = '2027 主要 AI モデル廃止・提供終了（Deprecation）カウントダウン＆移行先対照表 | T Salon';
+const description = 'OpenAI GPT-4o / GPT-4.1 / TTS-1・Anthropic Claude Opus 4.5・Google Gemini 3.6/3.7 Flash・Alibaba Cloud Qwen3.5 の公式 API 終了日をリアルタイムカウントダウンし、推奨後継モデルと注意点を確認できます。';
+
+const upcoming = MODEL_DEPRECATIONS
+  .filter((m) => m.status === 'upcoming')
+  .sort((a, b) => a.shutdownDate.localeCompare(b.shutdownDate));
+const retired = MODEL_DEPRECATIONS
+  .filter((m) => m.status === 'retired')
+  .sort((a, b) => b.shutdownDate.localeCompare(a.shutdownDate));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: '2027 主要 AI モデル API 廃止・移行スケジュール（日本語版）',
+  inLanguage: 'ja',
+  dateModified: DEPRECATIONS_VERIFIED_DATE,
+  url: 'https://www.tsalon.tech/ja/models/deprecations/',
+  description,
+  license: 'https://creativecommons.org/licenses/by/4.0/',
+};
+---
+
+<JaBaseLayout
+  title={title}
+  description={description}
+  zhPath="/models/deprecations/"
+  enPath="/en/models/deprecations/"
+  jaPath="/ja/models/deprecations/"
+  jsonLd={jsonLd}
+>
+  <main class="v2-main instruments research">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <header class="rep-hero tool-head">
+          <div class="rep-meta">
+            <span class="mono rep-tag">MODEL DEPRECATIONS · 2027</span>
+            <span class="mono rep-date">公式確認日: {DEPRECATIONS_VERIFIED_DATE}</span>
+          </div>
+          <h1>2027 主要 AI モデル提供終了カウントダウン＆移行先対照表</h1>
+          <p class="rep-lead">
+            2027年1月〜3月は OpenAI（GPT-4o / GPT-4.1 / TTS-1）・Anthropic（Claude Opus 4.5）・Google（Gemini 3.6/3.7 Flash）・Alibaba Cloud（Qwen3.5 / DeepSeek 蒸留）の API 終了が集中しています。本番エラーを防ぐため終了日と推奨後継モデルを一覧化しました。
+          </p>
+        </header>
+
+        <div class="ja-card-grid">
+          {upcoming.slice(0, 6).map((item) => (
+            <a class="ja-dark-card" style="text-decoration:none;" href={`/en/models/migrate/${item.slug}/`}>
+              <span class="mono" data-ja-days={item.shutdownDate}>{item.providerLabel} · {item.shutdownDate}</span>
+              <strong>{item.legacyIds[0]} → {item.replacementId}</strong>
+              <p>{item.costDeltaJa}</p>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="ja-section">
+      <div class="wrap">
+        <h2 class="ja-h2">API モデル提供終了・推奨移行先一覧（公式確認済み）</h2>
+        <div class="ja-table-wrap">
+          <table class="ja-table">
+            <thead>
+              <tr>
+                <th>ベンダー / 環境</th>
+                <th>終了対象モデル ID</th>
+                <th>公式終了日</th>
+                <th>推奨移行先</th>
+                <th>コスト・破壊的変更のポイント</th>
+                <th>コード差分（EN）</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...upcoming, ...retired].map((item) => (
+                <tr>
+                  <td>
+                    <strong>{item.providerLabel}</strong>
+                    <div style="font-size:12px;opacity:.7;">{item.platformJa}</div>
+                  </td>
+                  <td>
+                    {item.legacyIds.slice(0, 3).map((id) => (
+                      <code style="display:inline-block;margin:2px 4px 2px 0;padding:2px 6px;background:rgba(0,0,0,.05);border-radius:5px;font-size:12px;">{id}</code>
+                    ))}
+                  </td>
+                  <td class="mono">
+                    <strong>{item.shutdownDate}</strong>
+                    <div style="font-size:12px;opacity:.75;">{item.shutdownTimezoneNoteJa}</div>
+                  </td>
+                  <td><code style="font-weight:600;color:#065f46;background:rgba(16,185,129,.12);padding:2px 6px;border-radius:5px;">{item.replacementId}</code></td>
+                  <td>{item.costDeltaJa}</td>
+                  <td>
+                    <a href={`/en/models/migrate/${item.slug}/`}>移行ガイド →</a>
+                    <div style="font-size:12px;margin-top:4px;"><a href={item.officialDocUrl} target="_blank" rel="noopener noreferrer">公式ドキュメント ↗</a></div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script is:inline>
+    (() => {
+      const now = new Date();
+      const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      document.querySelectorAll('[data-ja-days]').forEach((el) => {
+        const iso = el.getAttribute('data-ja-days');
+        if (!iso) return;
+        const [y, m, d] = iso.split('-').map(Number);
+        const days = Math.round((Date.UTC(y, m - 1, d) - todayUtc) / 86400000);
+        const prefix = el.textContent?.split('·')[0]?.trim() || '';
+        if (days > 0) el.textContent = `${prefix} · あと ${days} 日（${iso}）`;
+        else if (days === 0) el.textContent = `${prefix} · 本日終了（${iso}）`;
+        else el.textContent = `${prefix} · 終了済（${iso}）`;
+      });
+    })();
+  </script>
+</JaBaseLayout>

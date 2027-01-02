@@ -1,0 +1,191 @@
+---
+import JaBaseLayout from '../../../layouts/JaBaseLayout.astro';
+import { CALCULATOR_MODELS } from '../../../lib/cost-calculator.mjs';
+
+export const prerender = true;
+
+const title = 'チーム向け AI コーディング予算シミュレーター（シート費＋APIトークン試算） | T Salon';
+const description = '5名・12名・30名・100名規模の開発チーム向けに、Claude Max・Codex・Cursor・Copilot の月額シート固定費と従量 API トークン超過・Prompt Cache ヒット率をまとめて試算。USD/JPY 換算と Markdown 出力対応。';
+
+const models = CALCULATOR_MODELS;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'T Salon チーム向け AI コーディング予算シミュレーター',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any (Web)',
+  inLanguage: 'ja',
+  url: 'https://www.tsalon.tech/ja/calculator/team-budget/',
+  description,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+---
+
+<JaBaseLayout
+  title={title}
+  description={description}
+  zhPath="/calculator/team-budget/"
+  enPath="/en/calculator/team-budget/"
+  jaPath="/ja/calculator/team-budget/"
+  jsonLd={jsonLd}
+>
+  <main class="v2-main instruments research">
+    <section class="theatre instrument-stage" data-dark>
+      <div class="wrap">
+        <header class="rep-hero tool-head">
+          <div class="rep-meta">
+            <span class="mono rep-tag">TEAM FINOPS · BROWSER ONLY</span>
+            <span class="mono rep-date">USD / JPY 目安換算対応</span>
+          </div>
+          <h1>チーム向け AI コーディング予算シミュレーター（シート費＋API超過）</h1>
+          <p class="rep-lead">
+            月額シート料金（$20〜$200/人）だけでは見落としがちな「従量 API 超過コスト」と「Prompt Cache ヒット率による3倍以上の請求差」をブラウザだけで即時試算。稟議書・予算計画用の Markdown 表をワンクリック出力できます。
+          </p>
+        </header>
+      </div>
+    </section>
+
+    <section class="ja-section">
+      <div class="wrap">
+        <div class="ja-box">
+          <h2 class="ja-h2">チーム条件とモデル負荷を入力</h2>
+          <div class="ja-form-grid">
+            <label class="ja-field">
+              <span>エンジニア人数</span>
+              <input id="ja-tb-devs" type="number" min="1" max="500" value="12" />
+            </label>
+            <label class="ja-field">
+              <span>月額シート単価（USD / 人）</span>
+              <input id="ja-tb-seat" type="number" min="0" step="5" value="40" />
+            </label>
+            <label class="ja-field">
+              <span>従量 API モデル</span>
+              <select id="ja-tb-model">
+                {models.map((m, idx) => (
+                  <option value={idx}>{m.label}</option>
+                ))}
+              </select>
+            </label>
+            <label class="ja-field">
+              <span>1人1日あたり API トークン（百万）</span>
+              <input id="ja-tb-mtok" type="number" min="0" step="1" value="15" />
+            </label>
+            <label class="ja-field">
+              <span>Prompt Cache ヒット率（%）</span>
+              <input id="ja-tb-cache" type="number" min="0" max="95" step="5" value="85" />
+            </label>
+            <label class="ja-field">
+              <span>為替レート目安（円 / USD）</span>
+              <input id="ja-tb-fx" type="number" min="100" max="220" step="1" value="155" />
+            </label>
+          </div>
+
+          <div class="ja-kpi-grid">
+            <div class="ja-kpi dark">
+              <span>チーム月額総予算（USD）</span>
+              <strong id="ja-tb-total" class="mono">$0</strong>
+            </div>
+            <div class="ja-kpi">
+              <span>月額目安（日本円）</span>
+              <strong id="ja-tb-jpy" class="mono">¥0</strong>
+            </div>
+            <div class="ja-kpi">
+              <span>シート固定費 / API 従量費</span>
+              <strong id="ja-tb-split" class="mono">-</strong>
+            </div>
+            <div class="ja-kpi">
+              <span>年間予算見込み（12ヶ月）</span>
+              <strong id="ja-tb-annual" class="mono">$0</strong>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="ja-tb-copy" class="ja-btn">稟議用 Markdown 表をコピー</button>
+            <span id="ja-tb-copied" class="mono" style="font-size:12px;opacity:.75;"></span>
+          </div>
+        </div>
+
+        <h2 class="ja-h2">なぜ Prompt Cache ヒット率が月額請求を3倍以上変えるのか</h2>
+        <div class="ja-box" style="margin-top:0;">
+          <p style="margin:0;font-size:14px;line-height:1.8;">
+            Claude Code や Codex のようなエージェント型コーディングでは、毎ターン巨大なシステム指示・リポジトリ構造・ツール定義を再送信します。キャッシュヒット率 <strong>85%</strong> を維持できる環境ではキャッシュ読込単価が最大90%割引されますが、プロンプト先頭に毎回変わる時刻や動的メモリを差し込むと完全一致キャッシュが毎回失効し、同じ開発量でも API 請求額が <strong>3倍以上</strong> に跳ね上がります。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script is:inline define:vars={{ models }}>
+    (() => {
+      const devsEl = document.getElementById('ja-tb-devs');
+      const seatEl = document.getElementById('ja-tb-seat');
+      const modelEl = document.getElementById('ja-tb-model');
+      const mtokEl = document.getElementById('ja-tb-mtok');
+      const cacheEl = document.getElementById('ja-tb-cache');
+      const fxEl = document.getElementById('ja-tb-fx');
+      const totalEl = document.getElementById('ja-tb-total');
+      const jpyEl = document.getElementById('ja-tb-jpy');
+      const splitEl = document.getElementById('ja-tb-split');
+      const annualEl = document.getElementById('ja-tb-annual');
+      const copyBtn = document.getElementById('ja-tb-copy');
+      const copiedEl = document.getElementById('ja-tb-copied');
+
+      let lastMd = '';
+
+      const fmtUsd = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+      const fmtJpy = (v) => `¥${Math.round(v).toLocaleString('ja-JP')}`;
+
+      const recalc = () => {
+        const devs = Math.max(1, Number(devsEl?.value || 12));
+        const seat = Math.max(0, Number(seatEl?.value || 40));
+        const m = models[Number(modelEl?.value || 0)] || models[0];
+        const mtokDay = Math.max(0, Number(mtokEl?.value || 0));
+        const cachePct = Math.min(95, Math.max(0, Number(cacheEl?.value || 85))) / 100;
+        const fx = Math.max(100, Number(fxEl?.value || 155));
+
+        const workDays = 22;
+        const monthlyRawM = devs * mtokDay * workDays;
+        const outRatio = 0.02;
+        const inRatio = 1 - outRatio;
+        const cachedM = monthlyRawM * inRatio * cachePct;
+        const freshM = monthlyRawM * inRatio * (1 - cachePct);
+        const outM = monthlyRawM * outRatio;
+
+        const p = m.pricing || { input: 3, cacheRead: 0.3, output: 15 };
+        const apiCost = freshM * p.input + cachedM * p.cacheRead + outM * p.output;
+        const seatCost = devs * seat;
+        const total = seatCost + apiCost;
+
+        if (totalEl) totalEl.textContent = fmtUsd(total);
+        if (jpyEl) jpyEl.textContent = fmtJpy(total * fx);
+        if (splitEl) splitEl.textContent = `${fmtUsd(seatCost)} / ${fmtUsd(apiCost)}`;
+        if (annualEl) annualEl.textContent = fmtUsd(total * 12);
+
+        lastMd = [
+          `| 項目 | 金額（USD） | 目安（JPY @${fx}） |`,
+          `| --- | ---: | ---: |`,
+          `| エンジニア人数 | ${devs} 名 | - |`,
+          `| シート固定費 ($${seat}/人) | ${fmtUsd(seatCost)} | ${fmtJpy(seatCost * fx)} |`,
+          `| 従量 API 費 (${m.label}, Cache ${Math.round(cachePct * 100)}%) | ${fmtUsd(apiCost)} | ${fmtJpy(apiCost * fx)} |`,
+          `| **月額合計** | **${fmtUsd(total)}** | **${fmtJpy(total * fx)}** |`,
+          `| **年間見込み（12ヶ月）** | **${fmtUsd(total * 12)}** | **${fmtJpy(total * 12 * fx)}** |`,
+          '',
+          `Source: https://www.tsalon.tech/ja/calculator/team-budget/`,
+        ].join('\n');
+      };
+
+      [devsEl, seatEl, modelEl, mtokEl, cacheEl, fxEl].forEach((el) => {
+        el?.addEventListener('input', recalc);
+        el?.addEventListener('change', recalc);
+      });
+      copyBtn?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(lastMd).then(() => {
+          if (copiedEl) copiedEl.textContent = 'コピーしました';
+          setTimeout(() => { if (copiedEl) copiedEl.textContent = ''; }, 2500);
+        });
+      });
+      recalc();
+    })();
+  </script>
+</JaBaseLayout>

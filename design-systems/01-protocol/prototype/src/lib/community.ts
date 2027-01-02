@@ -347,6 +347,23 @@ export const BUILTIN_TOOLS: BuiltinTool[] = [
     featured: true,
   },
   {
+    path: '/models/deprecations/',
+    group: 0,
+    symbol: 'radar',
+    nameZh: '大模型停服倒计时',
+    nameEn: 'Model Deprecation Radar',
+    descZh: '2027 全球 OpenAI / Claude / Gemini / 阿里云百炼官方 API 停服倒计时、替代方案与成本差试算',
+    descEn: 'Live 2027 API shutdown countdowns, drop-in replacements, and cost delta estimates for OpenAI, Claude, Gemini, and Alibaba Cloud.',
+    featured: true,
+    subLinks: [
+      ['/models/deprecations/', '2027 全量停服与替代总表', '2027 deprecation matrix'],
+      ['/models/migrate/openai-gpt-4o-and-gpt-4-1/', 'GPT-4o / 4.1 停服迁移', 'GPT-4o & 4.1 migration'],
+      ['/models/migrate/claude-opus-4-5/', 'Claude Opus 4.5 退场迁移', 'Claude Opus 4.5 migration'],
+      ['/models/migrate/qwen3-5-plus-dashscope/', '阿里云百炼 Qwen3.5 下线', 'DashScope Qwen3.5 retirement'],
+      ['/models/migrate/gemini-3-6-and-3-7-flash/', 'Gemini 3.6/3.7 Flash 迁移', 'Gemini 3.6/3.7 Flash migration'],
+    ],
+  },
+  {
     path: '/mcp/',
     group: 2,
     symbol: 'link',

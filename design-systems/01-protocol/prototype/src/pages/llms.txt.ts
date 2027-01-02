@@ -85,6 +85,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- [AI 编程省 Token 与高缓存命中率配置模板库](${origin}/templates/): 开源可直接复制的 CLAUDE.md、AGENTS.md、.cursorrules 与 WhenReset .mcp.json 配置模板。`,
     `- [AI 编程成本与团队预算计算器](${origin}/calculator/): [个人 API vs 订阅盈亏计算器](${origin}/calculator/) & [团队席位费 + Token 消耗联合预算计算器](${origin}/calculator/team-budget/)（支持 5/12/30/100+ 工程师预算导出）。`,
     `- [T Salon AI 编程数据基准与价值指数](${origin}/reports/): [Token 与缓存效率基准报告](${origin}/reports/) & [2026 AI 编程订阅“每美元 API 价值”排行榜](${origin}/reports/ai-subscription-index/)。`,
+    `- [T Salon 全球大模型 API 停服倒计时与替代迁移雷达（2027）](${origin}/models/deprecations/): 实时追踪 OpenAI GPT-4o/4.1/TTS-1、Anthropic Claude Opus 4.5、Google Gemini 3.6/3.7 Flash 与阿里云百炼 Qwen3.5/DeepSeek-R1 蒸馏版停服日、代码迁移与月度成本差（JSON 数据集：${origin}/models/deprecations.json；纯文本镜像：${origin}/models/deprecations.md）。`,
     `- [AI 编程限流与原文报错速查库（429 Wiki，21 篇）](${origin}/errors/): 覆盖 Claude 5 小时限流、On pace to hit weekly limit early、Antigravity 429 third-party quota reached、Grok Imagine 生图/视频限流、GitHub Copilot AI credits、Prompt cache expired、Codex Tibo 发卡追踪与重置后仍锁定排查。`,
     '',
     '## 开发者工具提交协议（支持人工与 AI Agent）',

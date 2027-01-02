@@ -17,14 +17,23 @@ function enrichHreflang(xml) {
       const parsed = new URL(loc);
       const pathname = parsed.pathname;
       const isEn = pathname === '/en/' || pathname.startsWith('/en/');
-      const zhPath = isEn ? (pathname === '/en/' ? '/' : pathname.slice(3)) : pathname;
-      const enPath = isEn ? pathname : (pathname === '/' ? '/en/' : `/en${pathname}`);
-      const zhUrl = `${ORIGIN}${zhPath}`;
-      const enUrl = `${ORIGIN}${enPath}`;
-      if (locs.has(zhUrl) && locs.has(enUrl)) {
+      const isJa = pathname === '/ja/' || pathname.startsWith('/ja/');
+      const basePath = isEn
+        ? (pathname === '/en/' ? '/' : pathname.slice(3))
+        : isJa
+          ? (pathname === '/ja/' ? '/' : pathname.slice(3))
+          : pathname;
+      const zhUrl = `${ORIGIN}${basePath}`;
+      const enUrl = `${ORIGIN}${basePath === '/' ? '/en/' : `/en${basePath}`}`;
+      const jaUrl = `${ORIGIN}${basePath === '/' ? '/ja/' : `/ja${basePath}`}`;
+      const hasZh = locs.has(zhUrl);
+      const hasEn = locs.has(enUrl);
+      const hasJa = locs.has(jaUrl);
+      if (hasZh && hasEn) {
         const links = [
           `<xhtml:link rel="alternate" hreflang="zh-Hans" href="${zhUrl}"/>`,
           `<xhtml:link rel="alternate" hreflang="en" href="${enUrl}"/>`,
+          ...(hasJa ? [`<xhtml:link rel="alternate" hreflang="ja" href="${jaUrl}"/>`] : []),
           `<xhtml:link rel="alternate" hreflang="x-default" href="${zhUrl}"/>`,
         ].join('');
         return `<url><loc>${loc}</loc>${lastmod}${links}</url>`;
